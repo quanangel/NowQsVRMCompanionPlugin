@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-19T14:16:20.013Z",
+  "plugins": [
+    {
+      "id": "demo.echo",
+      "name": {
+        "zh": "回声演示",
+        "en": "Echo Demo"
+      },
+      "version": "0.5.0",
+      "apiVersion": "1",
+      "description": {
+        "zh": "回显演示：命令 / 工具栏 / 配置 / 事件 / 工具 / UI 面板",
+        "en": "Echo demo: commands / toolbar / config / events / tools / UI panel"
+      },
+      "author": "NowQs",
+      "platforms": [],
+      "tags": [
+        "demo",
+        "示例",
+        "面板"
+      ],
+      "icon": "",
+      "ref": "main",
+      "subdir": "demo.echo",
+      "download": "http://git.nowqs.top/NowQs/vrm-companion-plugin/archive/main.zip",
+      "changelog": {
+        "zh": "回声演示插件：命令、工具栏、配置、事件、LLM 工具与 UI 面板示例。",
+        "en": "Echo demo plugin: commands, toolbar, config, events, LLM tools and UI panel example."
+      },
+      "minAppVersion": "0.107.0",
+      "commands": [
+        "echo",
+        "time"
+      ],
+      "permissions": [],
+      "hasPanel": true
+    },
+    {
+      "id": "nowqs.notes",
+      "name": {
+        "zh": "便签待办提醒",
+        "en": "Notes · Todos · Reminders"
+      },
+      "version": "1.2.0",
+      "apiVersion": "1",
+      "description": {
+        "zh": "Markdown 便签、待办清单、定时提醒；增删查改齐全，支持命令面板 / LLM 工具 / 技能调用",
+        "en": "Markdown notes, todo lists and timed reminders; full CRUD, usable from the command palette / LLM tools / skills"
+      },
+      "author": "NowQs",
+      "platforms": [],
+      "tags": [
+        "notes",
+        "todo",
+        "便签",
+        "待办",
+        "提醒"
+      ],
+      "icon": "",
+      "ref": "main",
+      "subdir": "nowqs.notes",
+      "download": "http://git.nowqs.top/NowQs/vrm-companion-plugin/archive/main.zip",
+      "changelog": {
+        "zh": "Markdown 便签、待办清单与定时提醒，支持命令面板、LLM 工具和技能调用。",
+        "en": "Markdown notes, todo lists and timed reminders, usable from the palette, LLM tools and skills."
+      },
+      "minAppVersion": "0.107.0",
+      "commands": [
+        "note_add",
+        "note_list",
+        "note_get",
+        "note_update",
+        "note_delete",
+        "todo_add",
+        "todo_list",
+        "todo_update",
+        "todo_delete",
+        "remind_add",
+        "remind_list",
+        "remind_update",
+        "remind_delete",
+        "prefs_set",
+        "board"
+      ],
+      "permissions": [
+        "notify"
+      ],
+      "hasPanel": true
+    },
+    {
+      "id": "nowqs.screen",
+      "name": {
+        "zh": "截屏贴图",
+        "en": "Screen & Pin"
+      },
+      "version": "1.23.3",
+      "apiVersion": "1",
+      "description": {
+        "zh": "区域/全屏截屏（eSearch 风格选区标注：移动/矩形/椭圆/箭头/画笔/文字/马赛克/取色器/模糊，8 色 3 线宽、圆角/羽化、F2 四则运算精调、框选后自动识字/翻译/复制/贴图）、屏幕贴图（缩放/可见度/置顶）、离线识字（OCR）、屏幕翻译、录屏（ffmpeg 画面+系统声音/麦克风/系统+麦克风同录/无声、摄像头+虚拟背景抠像、区域选区 F2 自定义大小、光标高亮/击键浮显提示、编辑器预览/逐帧/裁剪/变速/多段删除/分段变速/鼠标缩放跟随/六格式导出）、以图搜图（百度，失败兜底剪贴板+引擎页）、复制/另存/管理；参考 eSearch，支持命令面板 / LLM 工具 / 技能调用。Linux（记录 127/139/144）：截屏核心链可用——X11 ffmpeg x11grab / xdg-desktop-portal Screenshot（GNOME）/ wlroots grim 三级梯，选区与标注编辑器已移植（记录 139，对齐 Windows：9 工具、8 色 3 线宽、圆角/羽化、F2 精调），OCR=tesseract、剪贴板=xclip/wl-copy、另存=zenity（缺省自动存 Pictures）、打开=xdg-open；录屏已移植（记录 144/146/147：Wayland GNOME Screencast / X11 x11grab + pulse 系统/麦克风音频、web 录屏工具栏倒计时自隐、播放主动发现 XAUTHORITY；光标/击键提示/摄像头/滚动截屏待移植）",
+        "en": "Region/fullscreen capture (eSearch-style selection annotation: move/rect/ellipse/arrow/pen/text/mosaic/color picker/blur, 8 colors × 3 line widths, corner radius/feather, F2 arithmetic fine-tuning, auto OCR/translate/copy/pin after selection), screen pinning (zoom/opacity/always-on-top), offline OCR, screen translation, screen recording (ffmpeg video + system audio/mic/both/no audio, camera + virtual background chroma key, region selection with F2 custom size, cursor highlight/keystroke overlay hints, editor preview/frame-step/trim/speed/multi-cut/segment speed/mouse-follow zoom/6-format export), reverse image search (Baidu, clipboard + engine page fallback), copy/save-as/manage; eSearch-inspired, usable from the command palette / LLM tools / skills. Linux (records 127/139/144): capture core chain works — X11 ffmpeg x11grab / xdg-desktop-portal Screenshot (GNOME) / wlroots grim fallback ladder, region selection and annotation editor ported (record 139, aligned with Windows: 9 tools, 8 colors × 3 line widths, radius/feather, F2 fine-tuning), OCR=tesseract, clipboard=xclip/wl-copy, save-as=zenity (auto-saves to Pictures when absent), open=xdg-open; recording ported (records 144/146/147: Wayland GNOME Screencast / X11 x11grab + pulse system/mic audio, web recording toolbar with countdown auto-hide, XAUTHORITY discovery for playback; cursor/keystroke hints, camera and scroll capture not yet ported)"
+      },
+      "author": "NowQs",
+      "platforms": [
+        "windows",
+        "linux"
+      ],
+      "tags": [
+        "screenshot",
+        "ocr",
+        "translate",
+        "截屏",
+        "贴图",
+        "翻译"
+      ],
+      "icon": "",
+      "ref": "main",
+      "subdir": "nowqs.screen",
+      "download": "http://git.nowqs.top/NowQs/vrm-companion-plugin/archive/main.zip",
+      "changelog": {
+        "zh": "截屏、贴图、离线 OCR、屏幕翻译与录屏编辑器（Windows / Linux）。",
+        "en": "Screenshot, pin, offline OCR, screen translation and recording editor (Windows / Linux)."
+      },
+      "minAppVersion": "0.107.0",
+      "commands": [
+        "screen_capture",
+        "screen_scroll",
+        "screen_list",
+        "screen_get",
+        "screen_pin",
+        "screen_copy",
+        "screen_saveas",
+        "screen_delete",
+        "screen_folder",
+        "screen_ocr",
+        "screen_translate",
+        "screen_copytext",
+        "screen_record",
+        "screen_record_stop",
+        "screen_record_toggle",
+        "screen_devices",
+        "screen_record_edit",
+        "screen_record_info",
+        "screen_record_frame",
+        "screen_record_export",
+        "screen_record_play",
+        "screen_record_delete",
+        "screen_search",
+        "screen_prefs",
+        "screen_board",
+        "screen_select_frame",
+        "screen_select_done",
+        "screen_select_cancel",
+        "screen_ui_log",
+        "screen_rec_status",
+        "screen_rec_start",
+        "screen_rec_cancel"
+      ],
+      "permissions": [
+        "notify",
+        "translate",
+        "network"
+      ],
+      "hasPanel": true
+    },
+    {
+      "id": "com.example.template",
+      "name": {
+        "zh": "插件模板",
+        "en": "Plugin Template"
+      },
+      "version": "1.0.0",
+      "apiVersion": "1",
+      "description": {
+        "zh": "复制此目录并修改，作为新插件的起点",
+        "en": "Copy this directory and edit it as the starting point for a new plugin"
+      },
+      "author": "your-name",
+      "platforms": [],
+      "tags": [
+        "template",
+        "模板",
+        "开发"
+      ],
+      "icon": "",
+      "ref": "main",
+      "subdir": "plugin-template",
+      "download": "http://git.nowqs.top/NowQs/vrm-companion-plugin/archive/main.zip",
+      "changelog": {
+        "zh": "新插件脚手架：双语清单、RPC 示例与 i18n UI 面板，可复制后作为开发起点。",
+        "en": "New plugin scaffold: bilingual manifest, RPC example and i18n UI panel to copy as a starting point."
+      },
+      "minAppVersion": "0.107.0",
+      "commands": [
+        "greet"
+      ],
+      "permissions": [
+        "chat.append"
+      ],
+      "hasPanel": true
+    }
+  ]
+}

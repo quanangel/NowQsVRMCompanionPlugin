@@ -1,0 +1,8 @@
+{
+  "tags": ["notes", "todo", "便签", "待办", "提醒"],
+  "changelog": {
+    "zh": "Markdown 便签、待办清单与定时提醒，支持命令面板、LLM 工具和技能调用。",
+    "en": "Markdown notes, todo lists and timed reminders, usable from the palette, LLM tools and skills."
+  },
+  "minAppVersion": "0.107.0"
+}

@@ -1,0 +1,8 @@
+{
+  "tags": ["demo", "示例", "面板"],
+  "changelog": {
+    "zh": "回声演示插件：命令、工具栏、配置、事件、LLM 工具与 UI 面板示例。",
+    "en": "Echo demo plugin: commands, toolbar, config, events, LLM tools and UI panel example."
+  },
+  "minAppVersion": "0.107.0"
+}

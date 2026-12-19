@@ -1,0 +1,8 @@
+{
+  "tags": ["screenshot", "ocr", "translate", "截屏", "贴图", "翻译"],
+  "changelog": {
+    "zh": "截屏、贴图、离线 OCR、屏幕翻译与录屏编辑器（Windows / Linux）。",
+    "en": "Screenshot, pin, offline OCR, screen translation and recording editor (Windows / Linux)."
+  },
+  "minAppVersion": "0.107.0"
+}

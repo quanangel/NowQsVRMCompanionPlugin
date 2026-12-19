@@ -35,11 +35,21 @@
 
 任选一种方式安装：
 
-1. **复制目录**：把插件目录（如 `nowqs.notes`）整个复制到上述 `plugins\` 目录，然后重启应用或在 **设置 → 插件** 点击刷新。
-2. **zip 安装**：将插件目录压缩为 zip（`manifest.json` 位于压缩包根目录或单层子目录），在 **设置 → 插件 → 安装 zip** 中选择安装包。
-3. **开发调试**：直接编辑仓库中的插件文件，再复制/链接到插件目录；`plugin-template` 可作为新插件起点。
+1. **插件市场**：在主程序 **插件管理 → 插件市场** 中浏览官方源并一键安装；安装/更新时下载本仓库归档并抽取对应插件目录。
+2. **复制目录**：把插件目录（如 `nowqs.notes`）整个复制到上述 `plugins\` 目录，然后重启应用或在 **插件管理 → 已安装** 点击刷新。
+3. **zip 安装**：将插件目录压缩为 zip（`manifest.json` 位于压缩包根目录或单层子目录），在 **插件管理 → 已安装 → 安装 zip** 中选择安装包。
+4. **开发调试**：直接编辑仓库中的插件文件，再复制/链接到插件目录；`plugin-template` 可作为新插件起点。
 
-升级插件时，请替换插件目录中的 `manifest.json`、`plugin.js`、`ui/`、`cs/` 等程序文件；用户数据保存在主程序配置目录下的 `plugin-data/<插件 ID>/`，不会被覆盖。
+升级插件时，请替换插件目录中的 `manifest.json`、`plugin.js`、`ui/`、`cs/` 等程序文件；用户数据保存在主程序配置目录下的 `plugin-data/<插件 ID>/`，不会被覆盖。卸载插件默认保留配置与 `plugin-data/<插件 ID>/` 数据。
+
+## 插件市场索引
+
+仓库内的 [`market/index.json`](market/index.json) 是主程序插件市场的官方索引，包含每个插件的双语名称/描述、版本、平台、标签、命令与权限摘要、`ref`、`subdir`、下载地址（本仓库 `archive/main.zip`）与更新日志。
+
+- 发布或更新插件时：修改对应插件的 `manifest.json`（版本等），在插件目录的 `market.json` 中维护 `tags` / `icon` / `changelog` / `minAppVersion`（可选，`download` 可覆盖默认下载地址）。
+- 运行 `node scripts/build-market-index.js` 重新生成 `market/index.json` 并提交。
+- 第三方市场只需提供兼容 `schemaVersion: 1` 的 `index.json`，并在主程序插件市场页的「市场源管理」中添加索引 URL；客户端只接受 `http`/`https` 源，按源独立缓存并在离线时回退缓存。
+- 索引条目中的 `download` 指向 zip：可以是包含 `subdir/manifest.json` 的仓库归档（推荐，主程序按 `subdir` 抽取），也可以是根目录/单层子目录含 `manifest.json` 的单插件 zip。安装时仍校验清单 ID、`apiVersion`、平台门禁、32MB 上限与 zip-slip 防护。
 
 ## 开发文档
 
