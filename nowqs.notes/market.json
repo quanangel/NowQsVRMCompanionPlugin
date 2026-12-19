@@ -1,8 +1,8 @@
 {
-  "tags": ["notes", "todo", "便签", "待办", "提醒"],
+  "tags": ["notes", "markdown", "便签", "笔记"],
   "changelog": {
-    "zh": "Markdown 便签、待办清单与定时提醒，支持命令面板、LLM 工具和技能调用；面板适配浅/深主题与中/英双语。",
-    "en": "Markdown notes, todo lists and timed reminders, usable from the palette, LLM tools and skills; panel supports light/dark themes and zh/en UI."
+    "zh": "从便签待办提醒拆分为独立便签插件：Markdown 便签增删查改、独立窗口与预览；面板适配浅/深主题与中/英双语；自动读取旧版合并数据中的便签，旧数据文件保留不动。",
+    "en": "Split into a standalone notes plugin: Markdown notes CRUD with standalone windows and preview; panel supports light/dark themes and zh/en UI; automatically imports notes from the legacy combined plugin data while keeping the legacy file untouched."
   },
   "minAppVersion": "0.107.0"
 }

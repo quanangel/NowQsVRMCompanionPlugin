@@ -1,0 +1,8 @@
+{
+  "tags": ["todo", "task", "待办", "清单"],
+  "changelog": {
+    "zh": "从便签待办提醒拆分出的独立待办插件：截止日期、优先级与完成状态，独立窗口；面板适配浅/深主题与中/英双语；自动读取旧版合并数据中的待办，旧数据文件保留不动。",
+    "en": "Standalone todos plugin split out of the combined notes plugin: due dates, priorities and completion state with standalone windows; panel supports light/dark themes and zh/en UI; automatically imports todos from the legacy combined data while keeping the legacy file untouched."
+  },
+  "minAppVersion": "0.107.0"
+}

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-19T17:23:49.503Z",
+  "updatedAt": "2026-12-19T18:21:24.399Z",
   "plugins": [
     {
       "id": "demo.echo",
@@ -40,31 +40,30 @@
     {
       "id": "nowqs.notes",
       "name": {
-        "zh": "便签待办提醒",
-        "en": "Notes · Todos · Reminders"
+        "zh": "便签",
+        "en": "Notes"
       },
-      "version": "1.2.1",
+      "version": "2.0.0",
       "apiVersion": "1",
       "description": {
-        "zh": "Markdown 便签、待办清单、定时提醒；增删查改齐全，支持命令面板 / LLM 工具 / 技能调用",
-        "en": "Markdown notes, todo lists and timed reminders; full CRUD, usable from the command palette / LLM tools / skills"
+        "zh": "Markdown 便签；增删查改齐全，支持命令面板 / LLM 工具 / 技能调用与独立窗口、Markdown 预览",
+        "en": "Markdown notes; full CRUD, usable from the command palette / LLM tools / skills, with standalone windows and Markdown preview"
       },
       "author": "NowQs",
       "platforms": [],
       "tags": [
         "notes",
-        "todo",
+        "markdown",
         "便签",
-        "待办",
-        "提醒"
+        "笔记"
       ],
       "icon": "",
       "ref": "main",
       "subdir": "nowqs.notes",
       "download": "http://git.nowqs.top/NowQs/vrm-companion-plugin/archive/main.zip",
       "changelog": {
-        "zh": "Markdown 便签、待办清单与定时提醒，支持命令面板、LLM 工具和技能调用；面板适配浅/深主题与中/英双语。",
-        "en": "Markdown notes, todo lists and timed reminders, usable from the palette, LLM tools and skills; panel supports light/dark themes and zh/en UI."
+        "zh": "从便签待办提醒拆分为独立便签插件：Markdown 便签增删查改、独立窗口与预览；面板适配浅/深主题与中/英双语；自动读取旧版合并数据中的便签，旧数据文件保留不动。",
+        "en": "Split into a standalone notes plugin: Markdown notes CRUD with standalone windows and preview; panel supports light/dark themes and zh/en UI; automatically imports notes from the legacy combined plugin data while keeping the legacy file untouched."
       },
       "minAppVersion": "0.107.0",
       "commands": [
@@ -73,16 +72,48 @@
         "note_get",
         "note_update",
         "note_delete",
-        "todo_add",
-        "todo_list",
-        "todo_update",
-        "todo_delete",
+        "note_prefs_set",
+        "note_board"
+      ],
+      "permissions": [],
+      "hasPanel": true
+    },
+    {
+      "id": "nowqs.reminders",
+      "name": {
+        "zh": "提醒",
+        "en": "Reminders"
+      },
+      "version": "1.0.0",
+      "apiVersion": "1",
+      "description": {
+        "zh": "定时提醒：到点主动弹出气泡并在对话中通知，可选语音朗读；支持命令面板 / LLM 工具 / 技能调用与独立窗口",
+        "en": "Timed reminders: notifies proactively with a bubble and chat message when due, optional speech; usable from the command palette / LLM tools / skills, with standalone windows"
+      },
+      "author": "NowQs",
+      "platforms": [],
+      "tags": [
+        "reminder",
+        "alarm",
+        "提醒",
+        "定时"
+      ],
+      "icon": "",
+      "ref": "main",
+      "subdir": "nowqs.reminders",
+      "download": "http://git.nowqs.top/NowQs/vrm-companion-plugin/archive/main.zip",
+      "changelog": {
+        "zh": "从便签待办提醒拆分出的独立提醒插件：定时到点气泡/对话通知与可选朗读，独立窗口；面板适配浅/深主题与中/英双语；自动读取旧版合并数据中的提醒，旧数据文件保留不动。",
+        "en": "Standalone reminders plugin split out of the combined notes plugin: timed bubble/chat notifications with optional speech and standalone windows; panel supports light/dark themes and zh/en UI; automatically imports reminders from the legacy combined data while keeping the legacy file untouched."
+      },
+      "minAppVersion": "0.107.0",
+      "commands": [
         "remind_add",
         "remind_list",
         "remind_update",
         "remind_delete",
-        "prefs_set",
-        "board"
+        "remind_prefs_set",
+        "remind_board"
       ],
       "permissions": [
         "notify"
@@ -162,6 +193,46 @@
         "translate",
         "network"
       ],
+      "hasPanel": true
+    },
+    {
+      "id": "nowqs.todos",
+      "name": {
+        "zh": "待办",
+        "en": "Todos"
+      },
+      "version": "1.0.0",
+      "apiVersion": "1",
+      "description": {
+        "zh": "待办清单：截止日期、优先级、完成状态；增删查改齐全，支持命令面板 / LLM 工具 / 技能调用与独立窗口",
+        "en": "Todo lists with due dates, priorities and completion state; full CRUD, usable from the command palette / LLM tools / skills, with standalone windows"
+      },
+      "author": "NowQs",
+      "platforms": [],
+      "tags": [
+        "todo",
+        "task",
+        "待办",
+        "清单"
+      ],
+      "icon": "",
+      "ref": "main",
+      "subdir": "nowqs.todos",
+      "download": "http://git.nowqs.top/NowQs/vrm-companion-plugin/archive/main.zip",
+      "changelog": {
+        "zh": "从便签待办提醒拆分出的独立待办插件：截止日期、优先级与完成状态，独立窗口；面板适配浅/深主题与中/英双语；自动读取旧版合并数据中的待办，旧数据文件保留不动。",
+        "en": "Standalone todos plugin split out of the combined notes plugin: due dates, priorities and completion state with standalone windows; panel supports light/dark themes and zh/en UI; automatically imports todos from the legacy combined data while keeping the legacy file untouched."
+      },
+      "minAppVersion": "0.107.0",
+      "commands": [
+        "todo_add",
+        "todo_list",
+        "todo_update",
+        "todo_delete",
+        "todo_prefs_set",
+        "todo_board"
+      ],
+      "permissions": [],
       "hasPanel": true
     },
     {

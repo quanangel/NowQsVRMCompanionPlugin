@@ -9,7 +9,9 @@
 | 目录 | 插件 ID | 版本 | 平台 | 说明 |
 |------|---------|------|------|------|
 | [`nowqs.screen`](nowqs.screen/) | `nowqs.screen` | 1.23.4 | Windows / Linux | 截屏、贴图、离线 OCR、屏幕翻译、录屏 + 编辑器（Linux 已移植核心链路；摄像头/光标击键提示/滚动截屏待移植） |
-| [`nowqs.notes`](nowqs.notes/) | `nowqs.notes` | 1.2.1 | 全平台 | Markdown 便签、待办清单、定时提醒 + 完整面板 UI |
+| [`nowqs.notes`](nowqs.notes/) | `nowqs.notes` | 2.0.0 | 全平台 | Markdown 便签 + 面板 UI（「窗口」独立显示 / 独立编辑窗；记录 189 拆分自原便签待办提醒） |
+| [`nowqs.todos`](nowqs.todos/) | `nowqs.todos` | 1.0.0 | 全平台 | 待办清单：截止日期、优先级、完成状态 + 面板 UI |
+| [`nowqs.reminders`](nowqs.reminders/) | `nowqs.reminders` | 1.0.0 | 全平台 | 定时提醒：到点气泡与对话通知、可选朗读 + 面板 UI |
 | [`demo.echo`](demo.echo/) | `demo.echo` | 0.5.1 | 全平台 | 最小回声演示：命令、工具栏、配置、事件、工具、UI 面板 |
 | [`plugin-template`](plugin-template/) | `com.example.template` | 1.0.1 | 全平台 | 新插件脚手架：双语清单、RPC 示例与适配浅/深主题、中/英双语的 UI 面板 |
 
@@ -41,6 +43,19 @@
 4. **开发调试**：直接编辑仓库中的插件文件，再复制/链接到插件目录；`plugin-template` 可作为新插件起点。
 
 升级插件时，请替换插件目录中的 `manifest.json`、`plugin.js`、`ui/`、`cs/` 等程序文件；用户数据保存在主程序配置目录下的 `plugin-data/<插件 ID>/`，不会被覆盖。卸载插件默认保留配置与 `plugin-data/<插件 ID>/` 数据。
+
+### 从「便签待办提醒」拆分升级（记录 189）
+
+原合并插件 `nowqs.notes`（1.x，便签/待办/提醒）已拆分为三个独立插件，均按 `git` 目录/市场 `subdir` 独立安装：
+
+| 插件 ID | 目录 | 数据文件 | 迁移来源（旧 `nowqs.notes/data.json`） |
+|---------|------|----------|------------------------------------------|
+| `nowqs.notes` | `nowqs.notes/` | `plugin-data/nowqs.notes/notes.json` | `notes` |
+| `nowqs.todos` | `nowqs.todos/` | `plugin-data/nowqs.todos/todos.json` | `todos` |
+| `nowqs.reminders` | `nowqs.reminders/` | `plugin-data/nowqs.reminders/reminders.json` | `reminders`（含旧面板偏好中的提醒条目） |
+
+- 三个插件首次启动且自身数据文件不存在时，会自动读取旧版 `plugin-data/nowqs.notes/data.json` 对应字段并写入各自数据文件；**旧 `data.json` 保留不动**，不会删除或改写。
+- 已安装旧版合并插件的用户请先移除/替换插件目录中的 `nowqs.notes/`（或用插件市场更新 `nowqs.notes` 至 2.0.0），再安装 `nowqs.todos`、`nowqs.reminders`。旧版 `nowqs.notes` 1.x 的 `todo_*`、`remind_*` 命令与提醒朗读配置 `speakReminders` 已迁至 `nowqs.todos`、`nowqs.reminders`。
 
 ## 插件市场索引
 

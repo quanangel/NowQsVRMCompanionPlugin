@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>提醒</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body { background: transparent; color: #2b3242; color-scheme: light; font: 12px/1.6 "Segoe UI", "Microsoft YaHei", "Noto Sans CJK SC", "PingFang SC", sans-serif; padding: 12px; min-height: 100vh; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+  button { font: inherit; color: #3c4356; background: rgba(255,255,255,.85); border: 1px solid rgba(30,40,90,.14); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+  button:not(:disabled):hover { background: #fff; border-color: rgba(30,40,90,.22); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid rgba(124,92,255,.55); outline-offset: 1px; }
+  button.primary { color: #fff; background: linear-gradient(135deg,#6a7bff,#8b5cf6); border: none; box-shadow: 0 2px 8px rgba(124,92,255,.35); }
+  button.primary:not(:disabled):hover { filter: brightness(1.06); }
+  button.danger { color: #e05a6a; background: #fdecec; border-color: rgba(224,90,106,.3); }
+  button.danger:not(:disabled):hover { background: #fbdcdc; }
+  #remind-new { color: #6a6ff0; background: #eef0ff; border-color: rgba(106,111,240,.35); }
+  #remind-new:not(:disabled):hover { background: #e4e7ff; }
+  input, textarea, select { font: inherit; color: #2b3242; background: rgba(255,255,255,.9); border: 1px solid rgba(30,40,90,.14); border-radius: 8px; padding: 5px 8px; min-width: 0; }
+  input:focus, textarea:focus, select:focus { outline: 1px solid rgba(124,92,255,.5); }
+  textarea { width: 100%; resize: vertical; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(120,130,160,.28); border-radius: 4px; }
+  .bar { display: flex; gap: 6px; margin-bottom: 8px; align-items: center; flex-wrap: wrap; }
+  .bar input[type="text"], .bar input:not([type]) { flex: 1 1 120px; }
+  .card { background: rgba(255,255,255,.7); border: 1px solid rgba(30,40,90,.08); border-radius: 12px; padding: 10px; margin-bottom: 8px; box-shadow: 0 2px 10px rgba(70,80,160,.08); }
+  .hint { color: #8a91a3; font-size: 11px; }
+  .err { color: #e05a6a; margin-bottom: 8px; white-space: pre-wrap; }
+  .row { display: flex; gap: 6px; align-items: center; padding: 4px 0; border-bottom: 1px dashed rgba(30,40,90,.1); flex-wrap: wrap; }
+  .row:last-child { border-bottom: none; }
+  .row .txt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .row button { padding: 2px 8px; }
+  .due { color: #8a91a3; font-size: 11px; }
+  .fired { color: #3aa76d; font-size: 11px; }
+  .opline { display: flex; align-items: center; gap: 6px; color: #8a91a3; font-size: 11px; }
+  .opline input[type="range"] { -webkit-appearance: none; appearance: none; width: 110px; height: 14px; padding: 0; border: none; border-radius: 7px; background: linear-gradient(90deg,#6a7bff,#8b5cf6); }
+  .opline input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; margin-top: -2px; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(30,40,90,.35); cursor: pointer; }
+  #vw-upd { margin-left: auto; }
+  .vw-title { color: #1c2333; font-size: 15px; margin: 4px 0 8px; word-break: break-word; }
+  #page-list { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  #page-list > section { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  #remind-list { flex: 1; overflow-y: auto; min-height: 0; }
+  #page-list > section > .hint:last-child { margin-top: 8px; }
+  /* 深色主题（设置→通用→主题）：与设置界面一致的暗色 */
+  body[data-theme="dark"] { background: #0e111a; color: #cdd4e6; color-scheme: dark; }
+  body[data-theme="dark"] button { color: #cdd4e6; background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.12); }
+  body[data-theme="dark"] button:not(:disabled):hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.2); }
+  body[data-theme="dark"] button:focus-visible, body[data-theme="dark"] input:focus-visible, body[data-theme="dark"] textarea:focus-visible, body[data-theme="dark"] select:focus-visible { outline-color: rgba(124,199,255,.6); }
+  body[data-theme="dark"] button.primary { color: #7cc7ff; background: rgba(124,199,255,.12); border: 1px solid rgba(124,199,255,.4); box-shadow: none; }
+  body[data-theme="dark"] button.primary:not(:disabled):hover { filter: none; background: rgba(124,199,255,.2); }
+  body[data-theme="dark"] button.danger { color: #ffb4b4; background: rgba(255,180,180,.1); border-color: rgba(255,180,180,.3); }
+  body[data-theme="dark"] button.danger:not(:disabled):hover { background: rgba(255,180,180,.18); }
+  body[data-theme="dark"] #remind-new { color: #7cc7ff; background: rgba(124,199,255,.12); border-color: rgba(124,199,255,.4); }
+  body[data-theme="dark"] #remind-new:not(:disabled):hover { background: rgba(124,199,255,.2); }
+  body[data-theme="dark"] input, body[data-theme="dark"] textarea, body[data-theme="dark"] select { color: #e6ebf7; background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.12); }
+  body[data-theme="dark"] input:focus, body[data-theme="dark"] textarea:focus, body[data-theme="dark"] select:focus { outline-color: rgba(124,199,255,.5); }
+  body[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.16); }
+  body[data-theme="dark"] .card { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.08); box-shadow: none; }
+  body[data-theme="dark"] .hint { color: #8891a8; }
+  body[data-theme="dark"] .err { color: #ffb4b4; }
+  body[data-theme="dark"] .row { border-bottom-color: rgba(255,255,255,.06); }
+  body[data-theme="dark"] .due { color: #8891a8; }
+  body[data-theme="dark"] .fired { color: #9be3b0; }
+  body[data-theme="dark"] .opline { color: #8891a8; }
+  body[data-theme="dark"] .vw-title { color: #aab6d4; }
+</style>
+</head>
+<body>
+  <div id="err" class="err" hidden></div>
+
+  <!-- 提醒列表面板 -->
+  <section id="page-list">
+    <section>
+      <div class="bar"><button id="remind-new">＋ 新建提醒</button></div>
+      <div id="remind-list" class="card"></div>
+      <div class="hint" id="remind-hint">到点会弹出气泡并在对话中通知（可朗读）；应用需保持运行</div>
+    </section>
+  </section>
+
+  <!-- 独立编辑窗口 -->
+  <section id="page-edit" hidden>
+    <div class="bar">
+      <button id="ef-save" class="primary">保存</button>
+      <button id="ef-cancel">取消</button>
+      <span class="hint" id="ef-id"></span>
+    </div>
+    <div class="bar"><input id="ef-rtext" type="text" placeholder="提醒内容…"></div>
+    <div class="bar"><input id="ef-at" type="text" placeholder="YYYY-MM-DD HH:mm 或 +10m"></div>
+  </section>
+
+  <!-- 独立视图窗口 -->
+  <section id="page-view" hidden>
+    <div class="bar">
+      <button id="vw-edit" class="primary">编辑</button>
+      <span class="opline"><span id="vw-op-label">可见度</span> <input id="vw-op" type="range" min="20" max="100" step="5" value="100"></span>
+      <span class="hint" id="vw-upd"></span>
+    </div>
+    <h2 id="vw-title" class="vw-title"></h2>
+    <div id="vw-body"></div>
+  </section>
+
+<script>
+'use strict'
+// ---------- i18n（中/英）：init.language 初始化，宿主 language 消息活刷新 ----------
+let LANG = 'zh'
+const m = (zh, en) => (LANG === 'en' ? en : zh)
+function editTitle(id) { return (id ? m('编辑', 'Edit ') : m('新建', 'New ')) + m('提醒', 'Reminder') }
+function applyStatic() {
+  document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN'
+  document.title = m('提醒', 'Reminders')
+  $('remind-new').textContent = m('＋ 新建提醒', '+ New reminder')
+  $('remind-hint').textContent = m('到点会弹出气泡并在对话中通知（可朗读）；应用需保持运行', 'At the due time a bubble pops up and chat is notified (optional speech); the app must stay running')
+  $('ef-save').textContent = m('保存', 'Save')
+  $('ef-cancel').textContent = m('取消', 'Cancel')
+  $('ef-rtext').placeholder = m('提醒内容…', 'Reminder text…')
+  $('ef-at').placeholder = m('YYYY-MM-DD HH:mm 或 +10m', 'YYYY-MM-DD HH:mm or +10m')
+  $('vw-edit').textContent = m('编辑', 'Edit')
+  $('vw-op-label').textContent = m('可见度', 'Opacity')
+}
+// ---------- 宿主桥 ----------
+let seq = 1
+const pend = new Map()
+function invoke(name, args) {
+  return new Promise((res, rej) => {
+    const id = seq++
+    pend.set(id, { res, rej })
+    parent.postMessage({ vrc: true, type: 'invoke', id, name, args: JSON.stringify(args || {}) }, '*')
+  })
+}
+function post(msg) { parent.postMessage(Object.assign({ vrc: true }, msg), '*') }
+window.addEventListener('message', (e) => {
+  const d = e.data
+  if (!d || d.vrc !== true) return
+  if (d.type === 'init') { void boot(d) }
+  else if (d.type === 'theme') { document.body.dataset.theme = d.theme === 'dark' ? 'dark' : 'light' }
+  else if (d.type === 'language') {
+    LANG = d.language === 'en' ? 'en' : 'zh'
+    applyStatic()
+    if (booted) {
+      renderReminds()
+      if (route.page === 'view') renderView()
+      if (route.page === 'edit') {
+        $('ef-id').textContent = route.id ? m('编号 ', 'ID ') + route.id : m('新建', 'New reminder')
+        post({ type: 'title', text: editTitle(route.id) })
+      }
+    }
+  }
+  else if (d.type === 'pin-toggle') { void togglePin() }
+  else if (d.type === 'size-save') { void saveSize(Number(d.width), Number(d.height)) }
+  else if (d.type === 'result') {
+    const p = pend.get(d.id)
+    pend.delete(d.id)
+    if (!p) return
+    if (d.error) p.rej(new Error(d.error)); else p.res(d.text)
+  }
+})
+post({ type: 'ready' })
+
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+
+// ---------- 状态与路由 ----------
+let board = { reminders: [], prefs: { panelTopmost: false, opacity: {}, size: {} } }
+let route = { page: 'list', kind: 'remind', id: '' }
+let booted = false
+let pinned = false // 编辑/视图窗口自身置顶（不持久化）
+const $ = (id) => document.getElementById(id)
+let errTimer = null
+function showErr(e) {
+  const el = $('err')
+  el.textContent = String(e && e.message ? e.message : e)
+  el.hidden = false
+  if (errTimer) clearTimeout(errTimer)
+  errTimer = setTimeout(() => { el.hidden = true }, 4000)
+}
+function fmt(ms) {
+  const d = new Date(ms), p = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+}
+function postPin(on) {
+  // 置顶按钮在宿主标题栏（关闭按钮旁），这里只声明状态
+  post({ type: 'pin', on })
+}
+// 可见度：滑杆在视图窗，整窗透显由宿主根节点 opacity 实现；按提醒 id 持久化；编辑窗恒 100%
+function opFromPrefs() {
+  const v = (board.prefs.opacity || {})[route.id]
+  return Number.isFinite(v) ? v : 100
+}
+function applyOpacity(slider) {
+  const v = opFromPrefs()
+  slider.value = v
+  post({ type: 'opacity', value: v / 100 })
+  slider.addEventListener('input', () => post({ type: 'opacity', value: Number(slider.value) / 100 }))
+  slider.addEventListener('change', async () => {
+    const val = Number(slider.value)
+    post({ type: 'opacity', value: val / 100 })
+    if (!route.id) return
+    if (!board.prefs.opacity) board.prefs.opacity = {}
+    board.prefs.opacity[route.id] = val
+    try { await invoke('remind_prefs_set', { opacity: { [route.id]: val } }) } catch (e) { showErr(e) }
+  })
+}
+// 尺寸：宿主拖角调整后经 size-save 下发，按提醒 id 持久化；启动时恢复
+function applySize() {
+  const wh = (board.prefs.size || {})[route.id]
+  if (Array.isArray(wh)) post({ type: 'size', width: wh[0], height: wh[1] })
+}
+async function saveSize(w, h) {
+  if (!route.id) return
+  if (!Number.isFinite(w) || !Number.isFinite(h)) return
+  if (!board.prefs.size) board.prefs.size = {}
+  board.prefs.size[route.id] = [w, h]
+  try { await invoke('remind_prefs_set', { size: { [route.id]: [w, h] } }) } catch (e) { showErr(e) }
+}
+async function refresh() {
+  try {
+    board = JSON.parse(await invoke('remind_board'))
+    if (!board.prefs) board.prefs = { panelTopmost: false }
+    renderReminds()
+    if (route.page === 'view') renderView()
+    if (route.page === 'list') postPin(!!board.prefs.panelTopmost)
+  } catch (e) { showErr(e) }
+}
+async function act(name, args) {
+  try { await invoke(name, args); await refresh() } catch (e) { showErr(e) }
+}
+function openPage(page, id) {
+  let title
+  if (page === 'view') {
+    const it = board.reminders.find((x) => x.id === id)
+    title = it ? it.text : m('提醒', 'Reminder')
+  } else {
+    title = editTitle(id)
+  }
+  const size = page === 'view' ? [420, 320] : [420, 380]
+  post({ type: 'open', page, kind: 'remind', id, title, width: size[0], height: size[1] })
+}
+
+async function boot(d) {
+  route = { page: d.page || 'list', kind: 'remind', id: d.id || '' }
+  document.body.dataset.theme = d.theme === 'dark' ? 'dark' : 'light'
+  if (d.language) LANG = d.language === 'en' ? 'en' : 'zh'
+  applyStatic()
+  if (booted) { await refresh(); return }
+  booted = true
+  $('page-list').hidden = route.page !== 'list'
+  $('page-edit').hidden = route.page !== 'edit'
+  $('page-view').hidden = route.page !== 'view'
+  if (route.page === 'edit') {
+    $('ef-id').textContent = route.id ? m('编号 ', 'ID ') + route.id : m('新建', 'New reminder')
+    postPin(pinned)
+    post({ type: 'title', text: editTitle(route.id) })
+    try {
+      board = JSON.parse(await invoke('remind_board'))
+      const item = route.id ? (board.reminders || []).find((x) => x.id === route.id) : null
+      if (route.id && !item) showErr(m('提醒不存在：', 'Reminder not found: ') + route.id)
+      if (item) { $('ef-rtext').value = item.text; $('ef-at').value = fmt(item.at) }
+      applySize()
+    } catch (e) { showErr(e) }
+    return
+  }
+  if (route.page === 'view') {
+    postPin(pinned)
+    post({ type: 'title', text: m('提醒', 'Reminder') })
+    await refresh()
+    applyOpacity($('vw-op'))
+    applySize()
+    setInterval(() => { void refresh() }, 5000)
+    return
+  }
+  // 列表面板：应用持久化置顶偏好 + 定时刷新（编辑在别的窗口发生时同步）
+  await refresh()
+  post({ type: 'topmost', on: !!board.prefs.panelTopmost })
+  setInterval(() => { void refresh() }, 5000)
+}
+
+// ---------- 列表渲染 ----------
+function renderReminds() {
+  const list = [...board.reminders].sort((a, b) => a.at - b.at)
+  $('remind-list').innerHTML = list.length ? list.map((r) => `
+    <div class="row">
+      <span class="due">${fmt(r.at)}</span>
+      <span class="txt">${esc(r.text)}</span>
+      ${r.firedAt ? '<span class="fired">' + m('已提醒', 'Fired') + '</span>' : '<span class="due">' + m('待触发', 'Pending') + '</span>'}
+      <button data-view="${r.id}" title="${m('独立窗口显示', 'Open in own window')}">${m('窗口', 'Window')}</button>
+      <button data-edit="${r.id}">${m('编辑', 'Edit')}</button>
+      <button data-del="${r.id}" class="danger">×</button>
+    </div>`).join('') : '<div class="hint">' + m('暂无提醒', 'No reminders yet') + '</div>'
+}
+$('remind-list').addEventListener('click', (e) => {
+  const b = e.target.closest('button')
+  if (!b) return
+  if (b.dataset.view) openPage('view', b.dataset.view)
+  else if (b.dataset.edit) openPage('edit', b.dataset.edit)
+  else if (b.dataset.del) void act('remind_delete', { id: b.dataset.del })
+})
+$('remind-new').onclick = () => openPage('edit', '')
+
+// ---------- 置顶开关（按钮在宿主标题栏，点击经 pin-toggle 消息下发） ----------
+async function togglePin() {
+  if (route.page === 'list') {
+    const on = !board.prefs.panelTopmost
+    try {
+      await invoke('remind_prefs_set', { panelTopmost: on })
+      board.prefs.panelTopmost = on
+      post({ type: 'topmost', on })
+      postPin(on)
+    } catch (e) { showErr(e) }
+  } else {
+    pinned = !pinned
+    post({ type: 'topmost', on: pinned })
+    postPin(pinned)
+  }
+}
+
+// ---------- 编辑窗口 ----------
+$('ef-cancel').onclick = () => post({ type: 'close' })
+$('ef-save').onclick = async () => {
+  try {
+    const t = $('ef-rtext').value.trim()
+    const at = $('ef-at').value
+    if (!t || !at) { showErr(m('内容与时间都不能为空', 'Text and time are both required')); return }
+    const args = { text: t, at: at.replace('T', ' ') }
+    if (route.id) args.id = route.id
+    const text = await invoke(route.id ? 'remind_update' : 'remind_add', args)
+    post({ type: 'toast', text })
+    post({ type: 'close' })
+  } catch (e) { showErr(e) }
+}
+
+// ---------- 视图窗口 ----------
+function renderView() {
+  const r = board.reminders.find((x) => x.id === route.id)
+  if (!r) {
+    $('vw-title').textContent = m('提醒不存在', 'Reminder not found')
+    $('vw-body').innerHTML = '<div class="hint">' + m('可能已被删除', 'It may have been deleted') + '</div>'
+    $('vw-upd').textContent = ''
+    return
+  }
+  $('vw-title').textContent = r.text
+  $('vw-body').innerHTML = `<p>⏰ ${fmt(r.at)}${r.firedAt ? m(' · 已提醒', ' · fired') : m(' · 待触发', ' · pending')}</p>`
+  $('vw-upd').textContent = ''
+  post({ type: 'title', text: r.text })
+}
+$('vw-edit').onclick = () => openPage('edit', route.id)
+
+applyStatic()
+</script>
+</body>
+</html>
