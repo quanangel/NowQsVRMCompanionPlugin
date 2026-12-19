@@ -1,0 +1,1335 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>截屏 · 贴图</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body { background: transparent; color: #2b3242; font: 12px/1.6 "Segoe UI", "Microsoft YaHei", sans-serif; padding: 12px; min-height: 100vh; display: flex; flex-direction: column; }
+  button { font: inherit; color: #3c4356; background: rgba(255,255,255,.85); border: 1px solid rgba(30,40,90,.14); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+  button:hover { background: #fff; border-color: rgba(30,40,90,.22); }
+  button.primary { color: #fff; background: linear-gradient(135deg,#6a7bff,#8b5cf6); border: none; box-shadow: 0 2px 8px rgba(124,92,255,.35); }
+  button.primary:hover { filter: brightness(1.06); }
+  button.danger { color: #e05a6a; background: #fdecec; border-color: rgba(224,90,106,.3); }
+  button.danger:hover { background: #fbdcdc; }
+  select { font: inherit; color: #3c4356; background: rgba(255,255,255,.85); border: 1px solid rgba(30,40,90,.14); border-radius: 8px; padding: 4px 6px; cursor: pointer; }
+  .bar { display: flex; gap: 6px; margin-bottom: 8px; align-items: center; flex-wrap: wrap; }
+  .hint { color: #8a91a3; font-size: 11px; }
+  .err { color: #e05a6a; margin-bottom: 8px; white-space: pre-wrap; }
+  .checkline { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .checkline input { accent-color: #7c5cff; }
+  .bar .check { display: flex; gap: 6px; align-items: center; margin-left: auto; color: #5a6478; font-size: 11px; cursor: pointer; }
+  .bar .check input { accent-color: #7c5cff; }
+  /* 说明块：默认隐藏，宿主标题栏「?」图标按钮开关 */
+  #help-block { margin-top: 8px; max-height: 250px; overflow-y: auto; background: rgba(255,255,255,.7); border: 1px solid rgba(30,40,90,.1); border-radius: 8px; padding: 8px 10px; font-size: 11px; line-height: 1.7; color: #5a6478; }
+  #help-block h4 { font-size: 11px; color: #3c4356; margin: 6px 0 2px; }
+  #help-block h4:first-child { margin-top: 0; }
+  #help-block p { margin: 0 0 4px; }
+  .row { display: flex; gap: 6px; align-items: center; padding: 5px 0; border-bottom: 1px dashed rgba(30,40,90,.1); }
+  .row:last-child { border-bottom: none; }
+  .row .txt { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row button { padding: 2px 8px; }
+  #page-list { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  #shot-list { flex: 1; overflow-y: auto; min-height: 0; }
+  #page-list > .hint:last-child { margin-top: 8px; }
+  /* 贴图窗口 */
+  #page-pin { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .pinbar { flex-wrap: wrap; }
+  .pinbar button { padding: 2px 8px; }
+  #zoom-pct { min-width: 40px; text-align: center; }
+  .opline { display: flex; align-items: center; gap: 6px; color: #8a91a3; font-size: 11px; margin-left: auto; }
+  .opline input[type="range"] { -webkit-appearance: none; appearance: none; width: 90px; height: 14px; padding: 0; border: none; border-radius: 7px; background: linear-gradient(90deg,#6a7bff,#8b5cf6); }
+  .opline input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; margin-top: -2px; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(30,40,90,.35); cursor: pointer; }
+  #pin-wrap { flex: 1; overflow: auto; min-height: 0; display: flex; }
+  #pin-img { display: block; margin: auto; user-select: none; -webkit-user-drag: none; box-shadow: 0 2px 12px rgba(30,40,90,.25); }
+  /* 识字窗口 */
+  #page-ocr { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  #ocr-meta { margin-left: auto; }
+  #ocr-text { flex: 1; min-height: 0; resize: none; font: 12px/1.7 Consolas, "Microsoft YaHei", monospace; color: #2b3242; background: rgba(255,255,255,.85); border: 1px solid rgba(30,40,90,.14); border-radius: 8px; padding: 8px 10px; outline: none; }
+  #ocr-text:focus { border-color: rgba(124,92,255,.5); }
+  #aa-line { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #8a91a3; margin: 4px 0; flex-wrap: wrap; }
+  #aa-line button { padding: 2px 8px; }
+  #aa-line button.on { color: #7c5cff; border-color: rgba(124,92,255,.55); background: rgba(124,92,255,.12); }
+  /* 深色主题（设置→通用→主题）：与设置界面一致的暗色 */
+  body[data-theme="dark"] { background: #0e111a; color: #cdd4e6; }
+  body[data-theme="dark"] button { color: #cdd4e6; background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.12); }
+  body[data-theme="dark"] button:hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.2); }
+  body[data-theme="dark"] button.primary { color: #7cc7ff; background: rgba(124,199,255,.12); border: 1px solid rgba(124,199,255,.4); box-shadow: none; }
+  body[data-theme="dark"] button.primary:hover { filter: none; background: rgba(124,199,255,.2); }
+  body[data-theme="dark"] button.danger { color: #ffb4b4; background: rgba(255,180,180,.1); border-color: rgba(255,180,180,.3); }
+  body[data-theme="dark"] button.danger:hover { background: rgba(255,180,180,.18); }
+  body[data-theme="dark"] select { color: #cdd4e6; background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.12); }
+  body[data-theme="dark"] .hint { color: #8891a8; }
+  body[data-theme="dark"] .err { color: #ffb4b4; }
+  body[data-theme="dark"] .checkline input { accent-color: #7aa2ff; }
+  body[data-theme="dark"] #aa-line button.on { color: #7cc7ff; background: rgba(124,199,255,.15); border-color: rgba(124,199,255,.4); }
+  body[data-theme="dark"] .bar .check { color: #8891a8; }
+  body[data-theme="dark"] #help-block { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.1); color: #8891a8; }
+  body[data-theme="dark"] #help-block h4 { color: #cdd4e6; }
+  body[data-theme="dark"] .row { border-bottom-color: rgba(255,255,255,.06); }
+  body[data-theme="dark"] .opline { color: #8891a8; }
+  body[data-theme="dark"] #pin-img { box-shadow: 0 2px 12px rgba(0,0,0,.5); }
+  body[data-theme="dark"] #ocr-text { color: #cdd4e6; background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.12); }
+  body[data-theme="dark"] #ocr-text:focus { border-color: rgba(124,199,255,.5); }
+  /* 选区覆盖层（记录 127 Linux）：整窗 canvas 冻结帧，无内边距 */
+  body.select-mode { padding: 0; overflow: hidden; }
+  #page-select { position: fixed; inset: 0; }
+  /* 记录 137：opacity .99 破坏 surface opaque region——不透明全屏页触发 mutter 全屏直扫
+     （unredirect）：本地显示器直扫 WebKit 缓冲正常，但合成场景侧为黑占位→所有远程/
+     portal/pipewire 捕获整屏黑（实机本地好/远程黑的根因）。.999 会被 WebKit 舍入为
+     不透明（255×.999≈255）无效；.99 可靠破区强制合成路径（1% 透显肉眼无差） */
+  #sel-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; opacity: .99; }
+  #sel-info { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); max-width: 92vw;
+    background: rgba(14,17,26,.82); color: #e8ecf6; font-size: 12px; line-height: 1.5; padding: 5px 14px;
+    border-radius: 999px; border: 1px solid rgba(255,255,255,.18); pointer-events: none; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; box-shadow: 0 4px 16px rgba(0,0,0,.35); }
+  /* 记录 139：标注编辑器（对齐 Windows ScreenCap）——竖排工具栏/弹层/放大镜/F2/文字输入 */
+  /* 记录 142：全局 button 浅底（light 主题 rgba(255,255,255,.85)）会盖掉工具栏深色底→
+     白图标白底不可见；工具栏/弹层按钮必须显式透明底＋去边框，并放大按钮/图标 */
+  #sel-toolbar { position: absolute; display: flex; flex-direction: column; gap: 5px; padding: 8px;
+    background: rgba(24,28,44,.92); border: 1px solid rgba(255,255,255,.16); border-radius: 10px;
+    box-shadow: 0 6px 20px rgba(0,0,0,.4); z-index: 5; }
+  #sel-toolbar button { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+    background: transparent; border: none; padding: 0;
+    border-radius: 7px; color: #e8ecf6; font-size: 13px; line-height: 1; }
+  #sel-toolbar button:hover { background: rgba(255,255,255,.14); }
+  #sel-toolbar button.on { background: #6a7bff; color: #fff; }
+  #sel-toolbar button svg { display: block; width: 20px; height: 20px; }
+  #sel-toolbar .swatch { width: 16px; height: 16px; border-radius: 4px; border: 1px solid rgba(255,255,255,.5); }
+  #sel-toolbar .sep { height: 1px; background: rgba(255,255,255,.16); margin: 2px 0; }
+  .sel-pop { position: absolute; display: flex; gap: 6px; padding: 8px; background: rgba(24,28,44,.95);
+    border: 1px solid rgba(255,255,255,.16); border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.4); z-index: 6; }
+  .sel-pop button { min-width: 26px; height: 26px; padding: 0 6px; border-radius: 6px; color: #e8ecf6; font-size: 12px;
+    background: transparent; border: none;
+    display: flex; align-items: center; justify-content: center; }
+  .sel-pop button:hover { background: rgba(255,255,255,.14); }
+  .sel-pop button.on { outline: 2px solid #6a7bff; }
+  .sel-pop .swatch { width: 18px; height: 18px; border-radius: 4px; border: 1px solid rgba(255,255,255,.5); }
+  #sel-mag { position: absolute; z-index: 7; pointer-events: none; background: rgba(14,17,26,.9);
+    border: 1px solid rgba(255,255,255,.25); border-radius: 8px; padding: 4px; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+  #sel-mag canvas { display: block; border-radius: 4px; image-rendering: pixelated; }
+  #sel-mag .mag-label { color: #e8ecf6; font-size: 11px; margin-top: 3px; white-space: nowrap; }
+  #sel-f2, #sel-text { position: absolute; z-index: 8; display: flex; gap: 6px; align-items: center;
+    background: rgba(24,28,44,.95); border: 1px solid rgba(255,255,255,.2); border-radius: 8px; padding: 6px; }
+  #sel-f2 label { color: #9aa3b8; font-size: 11px; }
+  #sel-f2 input, #sel-text input { width: 64px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2);
+    border-radius: 5px; color: #e8ecf6; font-size: 12px; padding: 3px 5px; }
+  #sel-text input { width: 180px; }
+  /* 记录 144：录屏 web 工具栏（recbar 小窗） */
+  .rb-box { display: flex; flex-direction: column; gap: 10px; }
+  .rb-info { font-size: 12px; color: #6b7280; }
+  body[data-theme="dark"] .rb-info { color: #9aa3b8; }
+  .rb-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .rb-row select { flex: 1; }
+  .rb-btns { display: flex; gap: 8px; }
+  .rb-count { font-size: 40px; font-weight: 700; text-align: center; color: #6a7bff; line-height: 1.2; }
+  .rb-time { font-size: 13px; font-weight: 600; }
+</style>
+</head>
+<body>
+  <div id="err" class="err" hidden></div>
+
+  <!-- 列表面板 -->
+  <section id="page-list">
+    <div class="bar">
+      <button id="cap-region" class="primary" title="拖拽选区后标注（矩形/椭圆/箭头/画笔/文字/马赛克/取色器/模糊，圆角/羽化），回车确认、Esc 取消、Ctrl+Z 撤销；未选区时单击复制色值；F2 四则运算精调">区域截屏</button>
+      <button id="cap-full" title="截取光标所在屏幕全屏">全屏截屏</button>
+      <button id="cap-scroll" title="拖拽选区，松开后自动滚动目标窗口并逐帧拼接长图（到底自动停止）；方向见右侧下拉">滚动截屏</button>
+      <select id="scroll-dir" title="滚动拼接方向：竖向=长页/长文档；横向=宽表/宽代码；对角=两者兼有">
+        <option value="v">竖向</option>
+        <option value="h">横向</option>
+        <option value="d">对角</option>
+      </select>
+      <button id="open-folder" style="margin-left:auto" title="打开截屏文件夹">文件夹</button>
+    </div>
+    <div class="bar">
+      <button id="ocr-region" title="拖拽选区，离线识别文字">识字</button>
+      <button id="tr-region" title="拖拽选区，识别并翻译">翻译</button>
+      <button id="rec-region" title="拖拽选区录屏（需 ffmpeg）；声音/录屏提示/全屏在录屏工具栏设置，选框录屏期间保留；快捷键同功能">录屏</button>
+      <button id="rec-camera" title="摄像头录屏；设备/虚拟背景/声音在录屏工具栏设置">摄像头</button>
+      <label class="check" title="截屏完成后自动打开贴图窗口"><input type="checkbox" id="auto-pin"> <span id="auto-pin-label">截屏后自动贴图</span></label>
+    </div>
+    <div class="bar" id="rec-live" hidden>
+      <button id="rec-stop" class="danger" title="停止录屏并保存（录屏工具栏同效）">停止</button>
+      <span id="rec-time" class="hint"></span>
+    </div>
+    <div id="aa-line" title="区域截屏确认后立即执行（eSearch 式框选后自动操作）；自动贴图仅在关闭「截屏后自动贴图」时补开"><span id="aa-label">框选后</span>
+      <button id="aa-none">不执行</button>
+      <button id="aa-ocr">自动识字</button>
+      <button id="aa-translate">自动翻译</button>
+      <button id="aa-copy">自动复制</button>
+      <button id="aa-pin">自动贴图</button>
+    </div>
+    <div id="shot-list"></div>
+    <div id="rec-section" hidden>
+      <div class="hint" style="margin-top:8px" id="rec-hint">录屏（声音/提示/摄像头设置在录屏工具栏）</div>
+      <div id="rec-list"></div>
+    </div>
+    <div id="help-block" hidden role="region" aria-label="使用说明">
+      <h4>截屏</h4>
+      <p>区域截屏：拖拽选区后进入标注（移动/矩形/椭圆/箭头/画笔/文字/马赛克/取色器/模糊，8 色 3 线宽、圆角/羽化；Ctrl+Z 撤销、方向键微调选区、Shift+方向键 ×10、F2 输入四则运算式精调 X/Y/W/H（+10、*2、100+20，首位运算符相对当前值）），回车确认、Esc/右键取消；工具栏竖排于选区右侧（色块/线宽/圆角/羽化点开弹层），放大镜实时显示坐标与像素色值（未选区时同样可用，单击即复制色值），顶部信息栏显示选区坐标与尺寸。全屏截屏：光标所在屏幕。</p>
+      <h4>框选后 / 滚动截屏</h4>
+      <p>「框选后」可设确认即自动识字/翻译/复制/贴图（自动贴图仅在关闭「截屏后自动贴图」时补开）。「滚动截屏」选区松开后自动滚动拼接长图（竖/横/对角的下拉，到底自动停）。</p>
+      <h4>贴图 / 识字 / 翻译 / 搜图</h4>
+      <p>「贴图」浮动窗：滚轮缩放、双击 1:1/适应、滑杆调可见度；「识字」离线 OCR；「翻译」识别后送入翻译窗口；「搜图」上传百度识图（失败自动复制图片并开引擎页手动粘贴）。</p>
+      <h4>录屏 / 摄像头</h4>
+      <p>「录屏」需 PATH 中有 ffmpeg，单次上限 10 分钟；选区松开后 F2 精调/自定义大小、Enter 确认，确认后选框保留并带录屏工具栏（声音来源：系统/麦克风/系统+麦克风同录/无声；录屏提示：光标高亮环+点击脉冲、击键浮显，透明覆盖层录进画面、钩子只读、击键不写盘、默认关；「全屏」=光标所在屏；「停止」结束；工具栏/选框本身录不进画面）。「摄像头」工具栏设设备/虚拟背景（抠像色/容差/背景色或图片路径）后「开始」。录屏快捷键与面板「录屏」按钮同功能：选区开始、再按停止、选区中再按取消。</p>
+      <h4>编辑</h4>
+      <p>录屏列表「编辑」=预览/±1帧逐帧/存帧/时间+画面裁剪/变速（音画同步）/多段删除/分段变速/自动缩放聚焦鼠标/导出 MP4/WebM/GIF/WebP/APNG/AVIF。</p>
+    </div>
+  </section>
+
+  <!-- 贴图窗口 -->
+  <section id="page-pin" hidden>
+    <div class="bar pinbar">
+      <button id="zoom-out" title="缩小">－</button>
+      <button id="zoom-in" title="放大">＋</button>
+      <button id="zoom-one" title="原始大小">1:1</button>
+      <button id="zoom-fit" title="适应窗口">适应</button>
+      <span class="hint" id="zoom-pct">100%</span>
+      <button id="pin-copy">复制</button>
+      <button id="pin-saveas">另存</button>
+      <button id="pin-ocr" title="离线识别图中文字">识字</button>
+      <button id="pin-search" title="以图搜图（百度识图）">搜图</button>
+      <span class="opline"><input type="range" id="pin-op" min="20" max="100" title="可见度"></span>
+    </div>
+    <div id="pin-wrap"><img id="pin-img" alt="截屏"></div>
+    <div class="hint" style="margin-top:6px" id="pin-hint">滚轮缩放 · 双击 1:1/适应 · 滑杆调可见度</div>
+  </section>
+
+  <!-- 识字窗口 -->
+  <section id="page-ocr" hidden>
+    <div class="bar">
+      <button id="ocr-copy" class="primary">复制文本</button>
+      <button id="ocr-translate">翻译</button>
+      <button id="ocr-pin">贴图</button>
+      <span class="hint" id="ocr-meta"></span>
+    </div>
+    <textarea id="ocr-text" spellcheck="false" placeholder="识别结果"></textarea>
+    <div class="hint" style="margin-top:6px" id="ocr-hint">可直接编辑后复制/翻译；离线 OCR 跟随系统语言包，小字/艺术字可能有误差</div>
+  </section>
+
+  <!-- 编辑窗口 -->
+  <section id="page-edit" hidden>
+    <div class="bar">
+      <button id="ed-back">关闭</button>
+      <span class="hint" id="ed-title"></span>
+    </div>
+    <video id="ed-video" preload="metadata" style="width:100%;max-height:360px;background:#000"></video>
+    <div class="bar">
+      <button id="ed-play">播放</button>
+      <button id="ed-prev" title="上一帧（1/30s）">-1帧</button>
+      <button id="ed-next" title="下一帧（1/30s）">+1帧</button>
+      <span class="hint" id="ed-time">0.00 / 0.00s</span>
+      <input type="range" id="ed-seek" min="0" max="1000" value="0" style="flex:1" title="时间轴">
+      <button id="ed-frame" title="当前帧存为截屏">存帧</button>
+    </div>
+    <div class="row"><span id="lbl-trim">时间裁剪</span>
+      <button id="ed-in" title="当前时间设为入点">设入点</button><input type="number" id="ed-start" step="0.1" min="0" value="0" style="width:70px">
+      → <button id="ed-out" title="当前时间设为出点">设出点</button><input type="number" id="ed-end" step="0.1" min="0" style="width:70px"> <span id="lbl-sec">秒</span>
+    </div>
+    <div class="row"><span id="lbl-crop">画面裁剪</span> x<input type="number" id="ed-cx" min="0" value="0" style="width:64px"> y<input type="number" id="ed-cy" min="0" value="0" style="width:64px"> w<input type="number" id="ed-cw" min="0" value="0" style="width:64px"> h<input type="number" id="ed-ch" min="0" value="0" style="width:64px">
+      <button id="ed-crop-clear">清除</button><span class="hint" id="crop-hint">0=不裁</span>
+    </div>
+    <div class="row"><span id="lbl-speed">变速</span>
+      <select id="ed-speed"><option>0.25</option><option>0.5</option><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option><option>3</option><option>4</option></select>
+      <span id="lbl-format">格式</span> <select id="ed-format"><option value="mp4">MP4</option><option value="webm">WebM</option><option value="gif">GIF</option><option value="webp">WebP</option><option value="apng">APNG</option><option value="avif">AVIF</option></select>
+      <span id="ed-anim-opts" hidden><span id="lbl-fps">帧率</span><input type="number" id="ed-fps" min="1" max="30" value="12" style="width:50px"> <span id="lbl-width">宽</span><input type="number" id="ed-width" min="16" max="1920" value="640" style="width:64px"></span>
+    </div>
+    <div class="row"><span id="lbl-cuts">多段删除</span> <button id="ed-cut-add" title="把当前入/出点区间加入删除段">删除段</button><span id="ed-cuts" class="hint"></span></div>
+    <div class="row"><span id="lbl-speeds">分段变速</span> <button id="ed-speed-add" title="当前入/出点区间按变速值加速">加速段</button><span id="ed-speeds" class="hint"></span></div>
+    <div class="row"><label><input type="checkbox" id="ed-zoom"> <span id="lbl-zoom">自动缩放聚焦鼠标</span></label>
+      <select id="ed-zoom-factor"><option>1.5</option><option selected>2</option><option>3</option><option>4</option></select>
+      <span class="hint" id="ed-zoom-hint"></span></div>
+    <div class="row"><button id="ed-export" class="primary">导出</button><span class="hint" id="ed-prog"></span></div>
+    <div class="hint" id="edit-hint">预览走本地回环流（Range _seek）；±1帧逐帧查看、存帧登记为截屏；入/出点=时间裁剪、x/y/w/h=画面裁剪（自动偶数）；「删除段」把入/出区间加入多段删除（点段块移除）、「加速段」按变速值分段加速（点段块移除）；变速 setpts+atempo 链保音画同步；「自动缩放聚焦鼠标」按录屏鼠标轨迹逐帧跟随放大（需轨迹）；动图格式（GIF/WebP/APNG/AVIF）默认 12fps 宽 640 无声；导出异步、进度见此，完成登记录屏列表</div>
+  </section>
+
+  <!-- 选区覆盖层（记录 127 Linux：宿主全屏无标题栏子页；冻结帧上拖拽选区，页内裁剪回传） -->
+  <section id="page-select" hidden>
+    <canvas id="sel-canvas"></canvas>
+    <div id="sel-info"></div>
+    <div id="sel-toolbar" hidden></div>
+    <div id="sel-pop-color" class="sel-pop" hidden></div>
+    <div id="sel-pop-width" class="sel-pop" hidden></div>
+    <div id="sel-pop-radius" class="sel-pop" hidden></div>
+    <div id="sel-pop-feather" class="sel-pop" hidden></div>
+    <div id="sel-mag" hidden><canvas id="sel-mag-cv" width="121" height="121"></canvas><div class="mag-label" id="sel-mag-label"></div></div>
+    <div id="sel-f2" hidden>
+      <label>X</label><input id="sel-f2-x"><label>Y</label><input id="sel-f2-y">
+      <label>W</label><input id="sel-f2-w"><label>H</label><input id="sel-f2-h">
+    </div>
+    <div id="sel-text" hidden><input id="sel-text-input" placeholder="文字 / text"></div>
+  </section>
+
+  <!-- 记录 144：Linux 录屏 web 工具栏（小窗 chrome=true；开始前三秒倒计时自隐防录进画面） -->
+  <section id="page-recbar" hidden>
+    <div class="rb-box">
+      <div id="rb-info" class="rb-info"></div>
+      <div id="rb-pre">
+        <label class="rb-row"><span id="rb-src-label">声音来源</span>
+          <select id="rb-source">
+            <option value="system">系统声音</option>
+            <option value="mic">麦克风</option>
+            <option value="both">系统+麦克风</option>
+            <option value="none">无声</option>
+          </select></label>
+        <label class="rb-row"><input type="checkbox" id="rb-full"><span id="rb-full-label">全屏（光标所在屏幕）</span></label>
+        <label class="rb-row"><input type="checkbox" id="rb-hide" checked><span id="rb-hide-label">倒计时 3 秒后自隐工具栏（推荐，避免录进画面）</span></label>
+        <div class="rb-btns"><button id="rb-start" class="primary">开始</button><button id="rb-cancel">取消</button></div>
+        <div id="rb-count" class="rb-count" hidden></div>
+      </div>
+      <div id="rb-live" hidden>
+        <div id="rb-time" class="rb-time"></div>
+        <div class="rb-btns"><button id="rb-stop" class="danger">停止</button><button id="rb-hidenow">隐藏工具栏</button></div>
+      </div>
+      <div class="hint" id="rb-hint"></div>
+    </div>
+  </section>
+
+<script>
+'use strict'
+// ---------- i18n（中/英）：init.language 初始化，宿主 language 消息活刷新 ----------
+let LANG = 'zh'
+const tr = (zh, en) => (LANG === 'en' ? en : zh)
+function srcLabel(s) {
+  return s === 'system' ? tr('系统声音', 'System audio') : s === 'mic' ? tr('麦克风', 'Microphone') : s === 'both' ? tr('系统+麦克风', 'System + mic') : tr('无声', 'No audio')
+}
+function audioLabel(s) {
+  return s === 'system' ? tr('🔊系统', '🔊System') : s === 'mic' ? tr('🎤麦克风', '🎤Mic') : s === 'both' ? '🔊+🎤' : tr('🔇无声', '🔇Muted')
+}
+// 说明块 zh 基线取自 markup，en 覆盖、切回 zh 还原
+const HELP_ZH = {
+  h: Array.from(document.querySelectorAll('#help-block h4')).map((x) => x.textContent),
+  p: Array.from(document.querySelectorAll('#help-block p')).map((x) => x.textContent),
+}
+const HELP_EN = {
+  h: ['Capture', 'After selection / Scroll capture', 'Pin / OCR / Translate / Image search', 'Recording / Camera', 'Editor'],
+  p: [
+    'Region capture: drag a selection to annotate (move/rectangle/ellipse/arrow/pen/text/mosaic/picker/blur, 8 colors and 3 widths, corner radius/feather; Ctrl+Z undo, arrow keys nudge, Shift+arrows ×10, F2 enters arithmetic to fine-tune X/Y/W/H (+10, *2, 100+20 — a leading operator is relative to the current value)); Enter confirms, Esc/right-click cancels. The toolbar sits vertically to the right of the selection (color/width/radius/feather open popups); the magnifier shows live coordinates and pixel color (also works without a selection; a click copies the color value); the top info bar shows selection coordinates and size. Fullscreen capture: the monitor under the cursor.',
+    '"After selection" can auto OCR/translate/copy/pin on confirm (auto-pin only kicks in when "Auto-pin after capture" is off). "Scroll capture" auto-scrolls and stitches a long image after you release the selection (vertical/horizontal/diagonal dropdown; auto-stops at the end).',
+    '"Pin" floating window: wheel to zoom, double-click for 1:1/fit, slider for opacity. "OCR" is offline recognition. "Translate" sends recognized text to the translate window. "Search" uploads to Baidu image search (on failure it copies the image and opens the engine page for manual paste).',
+    '"Record" needs ffmpeg in PATH; max 10 minutes per take. After releasing the selection use F2 to fine-tune/custom size and Enter to confirm; the selection box then stays with a recording toolbar (audio source: system/microphone/both/none; recording hints: cursor highlight ring + click pulse and keystroke overlay — a transparent overlay recorded into the video, hooks are read-only, keystrokes are never written to disk, off by default; "Fullscreen" = the monitor under the cursor; "Stop" ends the take; the toolbar/selection box themselves are not recorded). "Camera": set device/virtual background (key color/tolerance/background color or image path) in the toolbar, then "Start". The recording shortcut matches the panel "Record" button: start a selection, press again to stop, press during selection to cancel.',
+    '"Edit" in the recordings list = preview / ±1-frame stepping / save frame / time + frame crop / speed change (audio stays in sync) / multi-segment cuts / per-segment speed / auto-zoom following the mouse / export MP4/WebM/GIF/WebP/APNG/AVIF.',
+  ],
+}
+function applyStatic() {
+  document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN'
+  document.title = tr('截屏 · 贴图', 'Screenshots · Pins')
+  const T = (id, zh, en) => { $(id).textContent = tr(zh, en) }
+  const TT = (id, zh, en) => { $(id).title = tr(zh, en) }
+  TT('cap-region', '拖拽选区后标注（矩形/椭圆/箭头/画笔/文字/马赛克/取色器/模糊，圆角/羽化），回车确认、Esc 取消、Ctrl+Z 撤销；未选区时单击复制色值；F2 四则运算精调', 'Drag a selection to annotate (rectangle/ellipse/arrow/pen/text/mosaic/picker/blur, radius/feather); Enter confirms, Esc cancels, Ctrl+Z undoes; without a selection a click copies the color value; F2 fine-tunes with arithmetic')
+  T('cap-region', '区域截屏', 'Region')
+  TT('cap-full', '截取光标所在屏幕全屏', 'Capture the full screen under the cursor')
+  T('cap-full', '全屏截屏', 'Fullscreen')
+  TT('cap-scroll', '拖拽选区，松开后自动滚动目标窗口并逐帧拼接长图（到底自动停止）；方向见右侧下拉', 'Drag a selection; after release the target window auto-scrolls and stitches a long image (auto-stops at the end); direction in the dropdown')
+  T('cap-scroll', '滚动截屏', 'Scroll')
+  TT('scroll-dir', '滚动拼接方向：竖向=长页/长文档；横向=宽表/宽代码；对角=两者兼有', 'Scroll stitching direction: vertical = long pages/documents; horizontal = wide tables/code; diagonal = both')
+  const sd = $('scroll-dir')
+  sd.options[0].textContent = tr('竖向', 'Vertical')
+  sd.options[1].textContent = tr('横向', 'Horizontal')
+  sd.options[2].textContent = tr('对角', 'Diagonal')
+  TT('open-folder', '打开截屏文件夹', 'Open the screenshots folder')
+  T('open-folder', '文件夹', 'Folder')
+  TT('ocr-region', '拖拽选区，离线识别文字', 'Drag a selection to recognize text offline')
+  T('ocr-region', '识字', 'OCR')
+  TT('tr-region', '拖拽选区，识别并翻译', 'Drag a selection to recognize and translate')
+  T('tr-region', '翻译', 'Translate')
+  TT('rec-region', '拖拽选区录屏（需 ffmpeg）；声音/录屏提示/全屏在录屏工具栏设置，选框录屏期间保留；快捷键同功能', 'Drag a selection to record (needs ffmpeg); audio/hints/fullscreen are set in the recording toolbar; the selection box stays during recording; the shortcut does the same')
+  T('rec-region', '录屏', 'Record')
+  TT('rec-camera', '摄像头录屏；设备/虚拟背景/声音在录屏工具栏设置', 'Record the camera; device/virtual background/audio are set in the recording toolbar')
+  T('rec-camera', '摄像头', 'Camera')
+  $('auto-pin').parentElement.title = tr('截屏完成后自动打开贴图窗口', 'Automatically open a pin window after capture')
+  T('auto-pin-label', '截屏后自动贴图', 'Auto-pin after capture')
+  TT('rec-stop', '停止录屏并保存（录屏工具栏同效）', 'Stop and save the recording (same as the recording toolbar)')
+  T('rec-stop', '停止', 'Stop')
+  $('aa-line').title = tr('区域截屏确认后立即执行（eSearch 式框选后自动操作）；自动贴图仅在关闭「截屏后自动贴图」时补开', 'Runs right after a region capture is confirmed (eSearch-style post-selection action); auto-pin only kicks in when "Auto-pin after capture" is off')
+  T('aa-label', '框选后', 'After selection')
+  T('aa-none', '不执行', 'None')
+  T('aa-ocr', '自动识字', 'Auto OCR')
+  T('aa-translate', '自动翻译', 'Auto translate')
+  T('aa-copy', '自动复制', 'Auto copy')
+  T('aa-pin', '自动贴图', 'Auto pin')
+  T('rec-hint', '录屏（声音/提示/摄像头设置在录屏工具栏）', 'Recordings (audio/hints/camera settings are in the recording toolbar)')
+  $('help-block').setAttribute('aria-label', tr('使用说明', 'Usage'))
+  const hh = document.querySelectorAll('#help-block h4')
+  const hp = document.querySelectorAll('#help-block p')
+  hh.forEach((x, i) => { x.textContent = LANG === 'en' ? HELP_EN.h[i] : HELP_ZH.h[i] })
+  hp.forEach((x, i) => { x.textContent = LANG === 'en' ? HELP_EN.p[i] : HELP_ZH.p[i] })
+  TT('zoom-out', '缩小', 'Zoom out')
+  TT('zoom-in', '放大', 'Zoom in')
+  TT('zoom-one', '原始大小', 'Actual size')
+  TT('zoom-fit', '适应窗口', 'Fit window')
+  T('zoom-fit', '适应', 'Fit')
+  T('pin-copy', '复制', 'Copy')
+  T('pin-saveas', '另存', 'Save as')
+  TT('pin-ocr', '离线识别图中文字', 'Recognize text in the image offline')
+  T('pin-ocr', '识字', 'OCR')
+  TT('pin-search', '以图搜图（百度识图）', 'Search by image (Baidu image search)')
+  T('pin-search', '搜图', 'Search')
+  TT('pin-op', '可见度', 'Opacity')
+  $('pin-img').alt = tr('截屏', 'Screenshot')
+  T('pin-hint', '滚轮缩放 · 双击 1:1/适应 · 滑杆调可见度', 'Wheel to zoom · double-click for 1:1/fit · slider for opacity')
+  T('ocr-copy', '复制文本', 'Copy text')
+  T('ocr-translate', '翻译', 'Translate')
+  T('ocr-pin', '贴图', 'Pin')
+  $('ocr-text').placeholder = tr('识别结果', 'Recognized text')
+  T('ocr-hint', '可直接编辑后复制/翻译；离线 OCR 跟随系统语言包，小字/艺术字可能有误差', 'Edit directly, then copy/translate; offline OCR follows the system language packs — small or stylized text may be inaccurate')
+  T('ed-back', '关闭', 'Close')
+  T('ed-play', '播放', 'Play')
+  TT('ed-prev', '上一帧（1/30s）', 'Previous frame (1/30s)')
+  T('ed-prev', '-1帧', '-1f')
+  TT('ed-next', '下一帧（1/30s）', 'Next frame (1/30s)')
+  T('ed-next', '+1帧', '+1f')
+  TT('ed-seek', '时间轴', 'Timeline')
+  TT('ed-frame', '当前帧存为截屏', 'Save the current frame as a screenshot')
+  T('ed-frame', '存帧', 'Save frame')
+  T('lbl-trim', '时间裁剪', 'Time trim')
+  TT('ed-in', '当前时间设为入点', 'Set the in point to the current time')
+  T('ed-in', '设入点', 'Set in')
+  TT('ed-out', '当前时间设为出点', 'Set the out point to the current time')
+  T('ed-out', '设出点', 'Set out')
+  T('lbl-sec', '秒', 's')
+  T('lbl-crop', '画面裁剪', 'Frame crop')
+  T('ed-crop-clear', '清除', 'Clear')
+  T('crop-hint', '0=不裁', '0 = no crop')
+  T('lbl-speed', '变速', 'Speed')
+  T('lbl-format', '格式', 'Format')
+  T('lbl-fps', '帧率', 'FPS')
+  T('lbl-width', '宽', 'Width')
+  T('lbl-cuts', '多段删除', 'Cut segments')
+  TT('ed-cut-add', '把当前入/出点区间加入删除段', 'Add the current in/out range as a cut segment')
+  T('ed-cut-add', '删除段', 'Add cut')
+  T('lbl-speeds', '分段变速', 'Speed segments')
+  TT('ed-speed-add', '当前入/出点区间按变速值加速', 'Speed up the current in/out range by the speed value')
+  T('ed-speed-add', '加速段', 'Add speed')
+  T('lbl-zoom', '自动缩放聚焦鼠标', 'Auto-zoom to follow the mouse')
+  T('ed-export', '导出', 'Export')
+  T('edit-hint', '预览走本地回环流（Range _seek）；±1帧逐帧查看、存帧登记为截屏；入/出点=时间裁剪、x/y/w/h=画面裁剪（自动偶数）；「删除段」把入/出区间加入多段删除（点段块移除）、「加速段」按变速值分段加速（点段块移除）；变速 setpts+atempo 链保音画同步；「自动缩放聚焦鼠标」按录屏鼠标轨迹逐帧跟随放大（需轨迹）；动图格式（GIF/WebP/APNG/AVIF）默认 12fps 宽 640 无声；导出异步、进度见此，完成登记录屏列表', 'Preview streams from the local loopback server (Range _seek); ±1-frame stepping, saved frames are registered as screenshots; in/out points = time trim, x/y/w/h = frame crop (auto-even); "Add cut" adds the in/out range to multi-segment cuts (click a segment block to remove it), "Add speed" speeds up segments by the speed value (click to remove); speed uses a setpts+atempo chain to keep audio in sync; "Auto-zoom to follow the mouse" zooms frame by frame along the recorded mouse track (track required); animated formats (GIF/WebP/APNG/AVIF) default to 12fps, width 640, no audio; export is async — progress shows here and the result is registered in the recordings list')
+}
+// ---------- 宿主桥 ----------
+let seq = 1
+const pend = new Map()
+function invoke(name, args) {
+  return new Promise((res, rej) => {
+    const id = seq++
+    pend.set(id, { res, rej })
+    parent.postMessage({ vrc: true, type: 'invoke', id, name, args: JSON.stringify(args || {}) }, '*')
+  })
+}
+function post(msg) { parent.postMessage(Object.assign({ vrc: true }, msg), '*') }
+window.addEventListener('message', (e) => {
+  const d = e.data
+  if (!d || d.vrc !== true) return
+  if (d.type === 'init') { void boot(d) }
+  else if (d.type === 'theme') { document.body.dataset.theme = d.theme === 'dark' ? 'dark' : 'light' }
+  else if (d.type === 'language') {
+    LANG = d.language === 'en' ? 'en' : 'zh'
+    applyStatic()
+    if (booted) {
+      renderShots(); renderRecs(); renderRec()
+      if (route.page === 'edit' && edInfo) {
+        $('ed-title').textContent = edInfo.id + ' · ' + edInfo.w + '×' + edInfo.h + ' · ' + edInfo.duration + 's · ' + audioLabel(edInfo.audio) + ' · ' + edInfo.format
+        $('ed-zoom-hint').textContent = edInfo.hasMouse ? tr('已录鼠标轨迹，导出逐帧跟随光标', 'Mouse track recorded; export follows the cursor frame by frame') : tr('该录屏无鼠标轨迹（旧录屏/摄像头）', 'No mouse track for this recording (older recording/camera)')
+        renderEdSegs(); edSyncTime(); renderEditProg()
+        post({ type: 'title', text: tr('编辑 · ' + route.id, 'Edit · ' + route.id) })
+      }
+      if (route.page === 'pin' && shot) post({ type: 'title', text: tr('贴图 · ' + shot.id + '（' + shot.w + '×' + shot.h + '）', 'Pin · ' + shot.id + ' (' + shot.w + '×' + shot.h + ')') })
+      if (route.page === 'ocr') void loadOcr()
+      if (route.page === 'select' && selImg) selInfo(selHint())
+    }
+  }
+  else if (d.type === 'pin-toggle') { void togglePin() }
+  else if (d.type === 'help-toggle') { toggleHelp() }
+  else if (d.type === 'size-save') { void saveSize(Number(d.width), Number(d.height)) }
+  else if (d.type === 'result') {
+    const p = pend.get(d.id)
+    pend.delete(d.id)
+    if (!p) return
+    if (d.error) p.rej(new Error(d.error)); else p.res(d.text)
+  }
+})
+post({ type: 'ready' })
+
+// ---------- 状态与路由 ----------
+let board = { shots: [], recordings: [], recording: null, prefs: { panelTopmost: false, autoPin: true, recSource: 'system', opacity: {}, size: {}, zoom: {} } }
+let route = { page: 'list', kind: '', id: '' }
+let booted = false
+let pinned = false // 贴图窗自身置顶（不持久化）
+const $ = (id) => document.getElementById(id)
+// 与 plugin.js 保持一致的窗口边框估算
+const CHROME_W = 48
+const CHROME_H = 132
+let shot = null      // 当前贴图数据（含 base64）
+let zoom = 1
+let zoomTimer = null
+
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+function showErr(e) {
+  const el = $('err')
+  el.textContent = String(e && e.message ? e.message : e)
+  el.hidden = false
+  setTimeout(() => { el.hidden = true }, 4000)
+}
+function fmt(ms) {
+  const d = new Date(ms), p = (n) => String(n).padStart(2, '0')
+  return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+}
+function postPin(on) { post({ type: 'pin', on }) }
+function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)) }
+
+// ---------- 列表面板 ----------
+function renderShots() {
+  const el = $('shot-list')
+  if (!board.shots.length) {
+    el.innerHTML = '<div class="hint" style="padding:8px 0">' + tr('暂无截屏，点上方按钮开始', 'No screenshots yet; use the buttons above to start') + '</div>'
+    return
+  }
+  el.innerHTML = board.shots.map((s) =>
+    `<div class="row"><span class="txt">${esc(s.id)} · ${s.w}×${s.h} · ${fmt(s.createdAt)}</span>` +
+    `<button data-act="pin" data-id="${esc(s.id)}">${tr('贴图', 'Pin')}</button>` +
+    `<button data-act="ocr" data-id="${esc(s.id)}">${tr('识字', 'OCR')}</button>` +
+    `<button data-act="search" data-id="${esc(s.id)}" title="${tr('以图搜图（百度识图）', 'Search by image (Baidu image search)')}">${tr('搜图', 'Search')}</button>` +
+    `<button data-act="copy" data-id="${esc(s.id)}">${tr('复制', 'Copy')}</button>` +
+    `<button data-act="saveas" data-id="${esc(s.id)}">${tr('另存', 'Save as')}</button>` +
+    `<button data-act="folder" data-id="${esc(s.id)}" title="${tr('在资源管理器中定位', 'Locate in Explorer')}">${tr('文件夹', 'Folder')}</button>` +
+    `<button data-act="del" data-id="${esc(s.id)}" class="danger">${tr('删除', 'Delete')}</button></div>`
+  ).join('')
+}
+function renderRec() {
+  const r = board.recording
+  $('rec-live').hidden = !r
+  $('rec-region').disabled = !!r
+  $('rec-camera').disabled = !!r || !(devices && devices.cameras && devices.cameras.length)
+  if (r) {
+    const sec = Math.max(0, Math.round((Date.now() - r.startedAt) / 1000))
+    $('rec-time').textContent = `${r.id} · ${r.w}×${r.h} · ${sec}s · ${srcLabel(r.source)}${r.stopping ? tr('（停止中）', ' (stopping)') : ''}`
+  }
+}
+function renderRecs() {
+  const list = board.recordings || []
+  $('rec-section').hidden = !list.length
+  $('rec-list').innerHTML = list.map((r) =>
+    `<div class="row"><span class="txt">${esc(r.id)} · ${r.w}×${r.h} · ${(r.durationMs / 1000).toFixed(1)}s · ${audioLabel(r.audio)}${r.format && r.format !== 'mp4' ? ' · ' + esc(r.format.toUpperCase()) : ''} · ${fmt(r.createdAt)}</span>` +
+    `<button data-act="play" data-id="${esc(r.id)}">${tr('播放', 'Play')}</button>` +
+    `<button data-act="edit" data-id="${esc(r.id)}" title="${tr('预览/逐帧/裁剪/变速/多格式导出', 'Preview/step frames/crop/speed/multi-format export')}">${tr('编辑', 'Edit')}</button>` +
+    `<button data-act="folder" data-id="${esc(r.id)}">${tr('文件夹', 'Folder')}</button>` +
+    `<button data-act="del" data-id="${esc(r.id)}" class="danger">${tr('删除', 'Delete')}</button></div>`
+  ).join('')
+}
+// ---------- 摄像头/虚拟背景 ----------
+let devices = null
+async function loadDevices() {
+  try { devices = JSON.parse(await invoke('screen_devices')) } catch { devices = { mics: [], cameras: [] } }
+  renderCam()
+}
+function renderCam() {
+  // 摄像头设备/虚拟背景/录屏提示设置已迁至录屏工具栏（recbar），面板仅按设备有无禁用入口
+  const cams = (devices && devices.cameras) || []
+  $('rec-camera').disabled = !!board.recording || !cams.length
+}
+let lastBoardJson = ''
+let lastTopmost = null
+async function refresh() {
+  try {
+    // v0.94 卡顿修复：轮询增量更新——数据不变不重建列表 DOM、置顶消息仅变化时发（原每 2s 全量 innerHTML+SetWindowPos）
+    const json = await invoke('screen_board')
+    const changed = json !== lastBoardJson
+    lastBoardJson = json
+    board = JSON.parse(json)
+    if (!board.prefs) board.prefs = { panelTopmost: false, autoPin: true }
+    if (changed) {
+      renderShots()
+      renderRecs()
+      renderCam()
+      $('auto-pin').checked = board.prefs.autoPin !== false
+      const aa = board.prefs.autoAction || 'none'
+      for (const k of ['none', 'ocr', 'translate', 'copy', 'pin']) $('aa-' + k).classList.toggle('on', aa === k)
+    }
+    renderRec()
+    if (route.page === 'edit') renderEditProg()
+    const tm = !!board.prefs.panelTopmost
+    if (route.page === 'list' && tm !== lastTopmost) { lastTopmost = tm; postPin(tm) }
+    if (route.page === 'pin' && shot && !board.shots.some((s) => s.id === shot.id)) {
+      post({ type: 'close' }) // 条目已在别处删除
+    }
+    if (route.page === 'ocr' && route.id && !board.shots.some((s) => s.id === route.id)) {
+      post({ type: 'close' })
+    }
+  } catch (e) { showErr(e) }
+}
+$('shot-list').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-act]')
+  if (!b) return
+  const id = b.dataset.id
+  try {
+    if (b.dataset.act === 'pin') { await invoke('screen_pin', { id }) }
+    if (b.dataset.act === 'ocr') { await invoke('screen_ocr', { id }) }
+    if (b.dataset.act === 'search') { const t = await invoke('screen_search', { id }); post({ type: 'toast', text: t }) }
+    if (b.dataset.act === 'copy') { const t = await invoke('screen_copy', { id }); post({ type: 'toast', text: t }) }
+    if (b.dataset.act === 'saveas') { const t = await invoke('screen_saveas', { id }); post({ type: 'toast', text: t }) }
+    if (b.dataset.act === 'folder') { await invoke('screen_folder', { id }) }
+    if (b.dataset.act === 'del') { await invoke('screen_delete', { id }); await refresh() }
+  } catch (err) { showErr(err) }
+})
+$('cap-region').addEventListener('click', async () => {
+  try { await invoke('screen_capture', { mode: 'region' }) } catch (e) { showErr(e) }
+})
+$('cap-full').addEventListener('click', async () => {
+  try { const t = await invoke('screen_capture', { mode: 'full' }); post({ type: 'toast', text: t }); await refresh() } catch (e) { showErr(e) }
+})
+$('cap-scroll').addEventListener('click', async () => {
+  try { const t = await invoke('screen_scroll', { dir: $('scroll-dir').value }); post({ type: 'toast', text: t }) } catch (e) { showErr(e) }
+})
+$('ocr-region').addEventListener('click', async () => {
+  try { await invoke('screen_ocr', { mode: 'region' }) } catch (e) { showErr(e) }
+})
+$('tr-region').addEventListener('click', async () => {
+  try { await invoke('screen_translate', { mode: 'region' }) } catch (e) { showErr(e) }
+})
+$('open-folder').addEventListener('click', async () => {
+  try { await invoke('screen_folder', {}) } catch (e) { showErr(e) }
+})
+$('rec-region').addEventListener('click', async () => {
+  try { await invoke('screen_record', { mode: 'region' }) } catch (e) { showErr(e) }
+})
+$('rec-stop').addEventListener('click', async () => {
+  try { const t = await invoke('screen_record_stop'); post({ type: 'toast', text: t }) } catch (e) { showErr(e) }
+})
+$('rec-camera').addEventListener('click', async () => {
+  try { const t = await invoke('screen_record', { mode: 'camera' }); post({ type: 'toast', text: t }); await refresh() } catch (e) { showErr(e) }
+})
+$('rec-list').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-act]')
+  if (!b) return
+  const id = b.dataset.id
+  try {
+    if (b.dataset.act === 'play') { const t = await invoke('screen_record_play', { id }); post({ type: 'toast', text: t }) }
+    if (b.dataset.act === 'edit') { await invoke('screen_record_edit', { id }) }
+    if (b.dataset.act === 'folder') { await invoke('screen_folder', { id }) }
+    if (b.dataset.act === 'del') { await invoke('screen_record_delete', { id }); await refresh() }
+  } catch (err) { showErr(err) }
+})
+$('auto-pin').addEventListener('change', async () => {
+  try { await invoke('screen_prefs', { autoPin: $('auto-pin').checked }) } catch (e) { showErr(e) }
+})
+for (const k of ['none', 'ocr', 'translate', 'copy', 'pin']) {
+  $('aa-' + k).addEventListener('click', async () => {
+    try {
+      await invoke('screen_prefs', { autoAction: k })
+      board.prefs.autoAction = k
+      for (const j of ['none', 'ocr', 'translate', 'copy', 'pin']) $('aa-' + j).classList.toggle('on', j === k)
+    } catch (e) { showErr(e) }
+  })
+}
+
+// ---------- 贴图窗口 ----------
+function cssW() { return shot.w / (shot.scale || 1) }
+function cssH() { return shot.h / (shot.scale || 1) }
+function applyZoom(persist) {
+  zoom = clamp(zoom, 0.1, 8)
+  $('pin-img').style.width = Math.round(cssW() * zoom) + 'px'
+  $('zoom-pct').textContent = Math.round(zoom * 100) + '%'
+  post({ type: 'size', width: Math.round(cssW() * zoom) + CHROME_W, height: Math.round(cssH() * zoom) + CHROME_H })
+  if (persist) {
+    if (zoomTimer) clearTimeout(zoomTimer)
+    zoomTimer = setTimeout(async () => {
+      if (!route.id) return
+      try { await invoke('screen_prefs', { zoom: { [route.id]: zoom } }) } catch (e) { showErr(e) }
+    }, 400)
+  }
+}
+function fitZoom() {
+  zoom = Math.min((1600 - CHROME_W) / cssW(), (1200 - CHROME_H) / cssH(), 1)
+  applyZoom(true)
+}
+function opFromPrefs() {
+  const v = (board.prefs.opacity || {})[route.id]
+  return Number.isFinite(v) ? v : 100
+}
+function applyOpacity() {
+  const slider = $('pin-op')
+  const v = opFromPrefs()
+  slider.value = v
+  post({ type: 'opacity', value: v / 100 })
+  slider.addEventListener('input', () => post({ type: 'opacity', value: Number(slider.value) / 100 }))
+  slider.addEventListener('change', async () => {
+    const val = Number(slider.value)
+    post({ type: 'opacity', value: val / 100 })
+    if (!route.id) return
+    try { await invoke('screen_prefs', { opacity: { [route.id]: val } }) } catch (e) { showErr(e) }
+  })
+}
+function applySize() {
+  const wh = (board.prefs.size || {})[route.id]
+  if (Array.isArray(wh)) post({ type: 'size', width: wh[0], height: wh[1] })
+}
+async function saveSize(w, h) {
+  if (!route.id || !Number.isFinite(w) || !Number.isFinite(h)) return
+  try { await invoke('screen_prefs', { size: { [route.id]: [w, h] } }) } catch (e) { showErr(e) }
+}
+async function loadShot() {
+  shot = JSON.parse(await invoke('screen_get', { id: route.id }))
+  const mime = shot.fmt === 'jpeg' ? 'image/jpeg' : 'image/png'
+  $('pin-img').src = `data:${mime};base64,${shot.data}`
+  post({ type: 'title', text: tr(`贴图 · ${shot.id}（${shot.w}×${shot.h}）`, `Pin · ${shot.id} (${shot.w}×${shot.h})`) })
+  const z = (board.prefs.zoom || {})[route.id]
+  zoom = Number.isFinite(z) ? z : 1
+  applyZoom(false)
+  applySize()
+}
+$('zoom-in').addEventListener('click', () => { zoom *= 1.1; applyZoom(true) })
+$('zoom-out').addEventListener('click', () => { zoom /= 1.1; applyZoom(true) })
+$('zoom-one').addEventListener('click', () => { zoom = 1; applyZoom(true) })
+$('zoom-fit').addEventListener('click', fitZoom)
+$('pin-wrap').addEventListener('wheel', (e) => {
+  e.preventDefault()
+  zoom *= e.deltaY < 0 ? 1.1 : 1 / 1.1
+  applyZoom(true)
+}, { passive: false })
+$('pin-img').addEventListener('dblclick', () => { if (zoom === 1) fitZoom(); else { zoom = 1; applyZoom(true) } })
+$('pin-copy').addEventListener('click', async () => {
+  try { const t = await invoke('screen_copy', { id: route.id }); post({ type: 'toast', text: t }) } catch (e) { showErr(e) }
+})
+$('pin-saveas').addEventListener('click', async () => {
+  try { const t = await invoke('screen_saveas', { id: route.id }); post({ type: 'toast', text: t }) } catch (e) { showErr(e) }
+})
+$('pin-ocr').addEventListener('click', async () => {
+  try { await invoke('screen_ocr', { id: route.id }) } catch (e) { showErr(e) }
+})
+$('pin-search').addEventListener('click', async () => {
+  try { const t = await invoke('screen_search', { id: route.id }); post({ type: 'toast', text: t }) } catch (e) { showErr(e) }
+})
+
+// ---------- 识字窗口 ----------
+async function loadOcr() {
+  const s = board.shots.find((x) => x.id === route.id)
+  if (!s) { showErr(tr('截屏不存在：', 'Screenshot not found: ') + route.id); return }
+  post({ type: 'title', text: tr(`识字 · ${s.id}`, `OCR · ${s.id}`) })
+  const ocr = s.ocr || {}
+  $('ocr-text').value = ocr.text || ''
+  $('ocr-meta').textContent = ocr.lang ? tr(`${ocr.lang} · ${(ocr.text || '').length} 字`, `${ocr.lang} · ${(ocr.text || '').length} chars`) : tr('尚未识别', 'Not recognized yet')
+}
+$('ocr-copy').addEventListener('click', async () => {
+  try { const t = await invoke('screen_copytext', { text: $('ocr-text').value }); post({ type: 'toast', text: t }) } catch (e) { showErr(e) }
+})
+$('ocr-translate').addEventListener('click', async () => {
+  try { const t = await invoke('screen_translate', { text: $('ocr-text').value }); post({ type: 'toast', text: t }) } catch (e) { showErr(e) }
+})
+$('ocr-pin').addEventListener('click', async () => {
+  try { await invoke('screen_pin', { id: route.id }) } catch (e) { showErr(e) }
+})
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && (route.page === 'pin' || route.page === 'ocr' || route.page === 'edit')) post({ type: 'close' })
+})
+
+// ---------- 选区覆盖层（记录 127 Linux：冻结帧 canvas 拖拽，页内裁剪回传 base64） ----------
+// 记录 139：标注编辑器/F2 精调/放大镜已对齐 Windows ScreenCap（见下方 helper 块）。
+let selFrame = null   // 冻结帧显示器原点 {x,y}（物理像素，登记坐标用）
+let selImg = null     // 冻结帧 Image（canvas 背板=帧原始尺寸，CSS 铺满全窗）
+let selRect = null    // 选区 {x,y,w,h}（帧坐标）
+let selDrag = null    // 拖拽起点
+let selDone = false   // 已确认/取消：beforeunload 不再兜底
+
+function selInfo(text) { $('sel-info').textContent = text }
+function selHint() {
+  if (selRec) return selRect
+    ? `${selFrame.x + selRect.x}, ${selFrame.y + selRect.y}  ${selRect.w}×${selRect.h} · ` + tr('回车确认开录屏工具栏 · Esc/右键取消 · 方向键微调（Shift×10）· F2 精调', 'Enter confirms and opens the recording toolbar · Esc/right-click cancels · arrows nudge (Shift×10) · F2 fine-tune')
+    : tr('拖拽选择录屏区域 · Esc/右键取消', 'Drag to select the recording area · Esc/right-click cancels')
+  return selRect
+    ? `${selFrame.x + selRect.x}, ${selFrame.y + selRect.y}  ${selRect.w}×${selRect.h} · ` + tr('回车确认 · Esc/右键取消 · 方向键微调（Shift×10）· Ctrl+Z 撤销 · F2 精调', 'Enter confirms · Esc/right-click cancels · arrows nudge (Shift×10) · Ctrl+Z undo · F2 fine-tune')
+    : tr('拖拽选择区域 · Esc/右键取消 · 单击复制色值', 'Drag to select an area · Esc/right-click cancels · click copies color')
+}
+function selDraw() {
+  const cv = $('sel-canvas'), ctx = cv.getContext('2d')
+  ctx.drawImage(selImg, 0, 0)
+  if (!selRect) { layoutToolbar(); return }
+  const { x, y, w, h } = selRect
+  ctx.fillStyle = 'rgba(10,12,20,.45)'
+  ctx.fillRect(0, 0, cv.width, y)
+  ctx.fillRect(0, y + h, cv.width, cv.height - y - h)
+  ctx.fillRect(0, y, x, h)
+  ctx.fillRect(x + w, y, cv.width - x - w, h)
+  // 标注裁剪进选区
+  ctx.save()
+  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip()
+  for (const a of annos) renderAnno(ctx, a)
+  if (drawing) renderAnno(ctx, drawing)
+  ctx.restore()
+  const lw = Math.max(1, Math.round(cv.width / Math.max(1, cv.clientWidth)))
+  ctx.strokeStyle = '#6a7bff'
+  ctx.lineWidth = lw
+  ctx.strokeRect(x + lw / 2, y + lw / 2, Math.max(1, w - lw), Math.max(1, h - lw))
+  if (tool === 0) drawHandles(ctx, lw)
+  layoutToolbar()
+}
+function selPoint(e) {
+  const cv = $('sel-canvas'), r = cv.getBoundingClientRect()
+  return {
+    x: Math.round((e.clientX - r.left) / Math.max(1, r.width) * cv.width),
+    y: Math.round((e.clientY - r.top) / Math.max(1, r.height) * cv.height),
+  }
+}
+function selNorm(a, b) {
+  return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) }
+}
+function selClamp(r) {
+  const cv = $('sel-canvas')
+  r.x = clamp(r.x, 0, cv.width - 1); r.y = clamp(r.y, 0, cv.height - 1)
+  r.w = clamp(r.w, 1, cv.width - r.x); r.h = clamp(r.h, 1, cv.height - r.y)
+  return r
+}
+async function selCancel() {
+  if (selDone) return
+  selDone = true
+  try { await invoke('screen_select_cancel') } catch { /* 插件侧已清理 */ }
+  post({ type: 'close' })
+}
+async function selConfirm() {
+  if (selDone) return
+  if (!selRect || selRect.w < 2 || selRect.h < 2) { selInfo(tr('请先拖拽出选区再回车', 'Drag a selection first, then press Enter')); return }
+  selDone = true
+  try {
+    // 记录 144：录屏选区只回传矩形（不裁剪/不合成标注），插件开 recbar 工具栏
+    if (selRec) {
+      await invoke('screen_select_done', { x: selFrame.x + selRect.x, y: selFrame.y + selRect.y, w: selRect.w, h: selRect.h })
+      post({ type: 'close' })
+      return
+    }
+    const c = document.createElement('canvas')
+    c.width = selRect.w; c.height = selRect.h
+    const cc = c.getContext('2d')
+    cc.drawImage(selImg, selRect.x, selRect.y, selRect.w, selRect.h, 0, 0, selRect.w, selRect.h)
+    cc.save(); cc.translate(-selRect.x, -selRect.y)
+    for (const a of annos) renderAnno(cc, a)
+    cc.restore()
+    const data = c.toDataURL('image/png').split(',')[1]
+    await invoke('screen_select_done', { data, x: selFrame.x + selRect.x, y: selFrame.y + selRect.y, w: selRect.w, h: selRect.h, scale: 1 })
+  } catch (e) {
+    selDone = false
+    showErr(e)
+    selInfo(tr('保存失败，可重试或 Esc 取消', 'Save failed; retry or press Esc to cancel'))
+    return
+  }
+  post({ type: 'close' })
+}
+// 记录 135：页面生命周期落盘插件 capture-debug.log（黑屏取证判别窗口层/页面层）
+function uiLog(t) { try { invoke('screen_ui_log', { text: t }).catch(() => {}) } catch { /* 诊断尽力而为 */ } }
+async function initSelect() {
+  document.body.classList.add('select-mode')
+  selRec = route.kind === 'rec'
+  if (selRec) selRecPoll()
+  uiLog('select init' + (selRec ? ' rec' : ''))
+  selInfo(tr('正在加载冻结帧…', 'Loading frozen frame…'))
+  try {
+    const m = JSON.parse(await invoke('screen_select_frame'))
+    selFrame = { x: Number(m.x) || 0, y: Number(m.y) || 0 }
+    const img = new Image()
+    await new Promise((res, rej) => {
+      img.onload = res
+      img.onerror = () => rej(new Error(tr('冻结帧加载失败', 'Failed to load the frozen frame')))
+      img.src = 'data:image/png;base64,' + m.data
+    })
+    selImg = img
+    const cv = $('sel-canvas')
+    cv.width = img.naturalWidth; cv.height = img.naturalHeight
+    selDraw()
+    selInfo(selHint())
+    uiLog('frame ok ' + img.naturalWidth + 'x' + img.naturalHeight)
+    buildPix()
+    annos = []; drawing = null; moveDrag = null; resizeDrag = null
+    if (!annoUIReady) { annoUIReady = true; initAnnoUI() }
+    refreshToolbar()
+  } catch (e) {
+    uiLog('frame fail ' + (e && e.message || e))
+    showErr(e)
+    selInfo(tr('截屏失败，按 Esc 退出', 'Capture failed; press Esc to exit'))
+  }
+}
+$('sel-canvas').addEventListener('pointerdown', (e) => {
+  if (route.page !== 'select' || selDone || !selImg) return
+  if (e.button === 2) { void selCancel(); return }
+  if (e.button !== 0) return
+  hidePops()
+  const pt = selPoint(e)
+  if (tool === 7) { copyColor(pt); return }
+  if (!selRect) { selDrag = pt; $('sel-canvas').setPointerCapture(e.pointerId); selDraw(); selInfo(selHint()); return }
+  if (tool === 0) {
+    const h = hitHandle(pt)
+    if (h >= 0) resizeDrag = { h, start: pt, orig: { ...selRect } }
+    else if (inRect(pt, selRect)) moveDrag = { start: pt, orig: { ...selRect } }
+    else { selDrag = pt; selRect = null; annos = [] }
+    $('sel-canvas').setPointerCapture(e.pointerId); selDraw(); selInfo(selHint()); return
+  }
+  if (tool === 5) { openText(pt, e); return }
+  drawing = newAnno(tool, pt)
+  $('sel-canvas').setPointerCapture(e.pointerId); selDraw()
+})
+$('sel-canvas').addEventListener('pointermove', (e) => {
+  if (route.page !== 'select' || selDone || !selImg) return
+  const pt = selPoint(e)
+  updateMag(pt, e)
+  if (selDrag) { selRect = selClamp(selNorm(selDrag, pt)); selDraw(); selInfo(selHint()); return }
+  if (moveDrag) { selRect = selClamp({ ...moveDrag.orig, x: moveDrag.orig.x + pt.x - moveDrag.start.x, y: moveDrag.orig.y + pt.y - moveDrag.start.y }); selDraw(); selInfo(selHint()); return }
+  if (resizeDrag) { selRect = selClamp(applyResize(resizeDrag, pt)); selDraw(); selInfo(selHint()); return }
+  if (drawing) { updateAnno(drawing, pt); selDraw(); return }
+  const cv = $('sel-canvas')
+  if (tool === 0 && selRect) { const h = hitHandle(pt); cv.style.cursor = h >= 0 ? HANDLE_CURSOR[h] : (inRect(pt, selRect) ? 'move' : 'crosshair') }
+  else cv.style.cursor = tool === 7 ? 'copy' : 'crosshair'
+})
+$('sel-canvas').addEventListener('pointerup', (e) => {
+  if (route.page !== 'select' || selDone) return
+  const pt = selPoint(e)
+  if (selDrag) {
+    selRect = selClamp(selNorm(selDrag, pt)); selDrag = null
+    if (selRect.w < 3 || selRect.h < 3) { selRect = null; if (tool !== 7 && !selRec) copyColor(pt) }
+    selDraw(); selInfo(selHint()); return
+  }
+  if (moveDrag || resizeDrag) { moveDrag = null; resizeDrag = null; selDraw(); selInfo(selHint()); return }
+  if (drawing) { if (annoValid(drawing)) annos.push(drawing); drawing = null; selDraw(); return }
+})
+$('sel-canvas').addEventListener('dblclick', (e) => {
+  if (route.page !== 'select' || selDone) return
+  if (tool === 0 && selRect) { e.preventDefault(); void selConfirm() }
+})
+$('sel-canvas').addEventListener('contextmenu', (e) => {
+  e.preventDefault()
+  if (route.page === 'select') void selCancel()
+})
+window.addEventListener('keydown', (e) => {
+  if (route.page !== 'select' || selDone) return
+  if (e.target && e.target.tagName === 'INPUT') return
+  if (e.key === 'Escape') { e.preventDefault(); uiLog('esc'); void selCancel(); return }
+  if (e.key === 'Enter') { e.preventDefault(); void selConfirm(); return }
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); annos.pop(); selDraw(); return }
+  if (e.key === 'F2') { e.preventDefault(); if (selRect) openF2(); return }
+  if (!selRect) return
+  const step = e.shiftKey ? 10 : 1
+  if (e.key === 'ArrowLeft') selRect.x -= step
+  else if (e.key === 'ArrowRight') selRect.x += step
+  else if (e.key === 'ArrowUp') selRect.y -= step
+  else if (e.key === 'ArrowDown') selRect.y += step
+  else return
+  e.preventDefault()
+  selClamp(selRect)
+  selDraw(); selInfo(selHint())
+})
+// ---------- 记录 139：标注编辑器（对齐 Windows ScreenCap 语义：8 色 3 线宽/圆角/羽化/9 工具/撤销/F2/放大镜） ----------
+const SEL_COLORS = ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#007aff', '#af52de', '#141414', '#ffffff']
+const SEL_WIDTHS = [2, 4, 8]
+const SEL_RADIUS = [0, 6, 12, 24]
+const SEL_FEATHER = [0, 4, 8, 16]
+const SEL_TOOLS = [
+  ['移动', 'Move'], ['矩形', 'Rectangle'], ['椭圆', 'Ellipse'], ['箭头', 'Arrow'],
+  ['画笔', 'Pen'], ['文字', 'Text'], ['马赛克', 'Mosaic'], ['取色器', 'Picker'], ['模糊', 'Blur'],
+]
+// 记录 140：实机字体缺 Unicode 符号字形（豆腐块）→工具栏图标改内联 SVG（不依赖字体）
+const selSvg = (inner) => '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg>'
+const SEL_ICONS = [
+  selSvg('<path d="M8 1.5v13M1.5 8h13M8 1.5L6.2 3.3M8 1.5l1.8 1.8M8 14.5l-1.8-1.8M8 14.5l1.8-1.8M1.5 8l1.8-1.8M1.5 8l1.8 1.8M14.5 8l-1.8-1.8M14.5 8l-1.8 1.8"/>'),
+  selSvg('<rect x="2" y="3.5" width="12" height="9" rx="1"/>'),
+  selSvg('<ellipse cx="8" cy="8" rx="6" ry="4.5"/>'),
+  selSvg('<path d="M3 13L13 3M13 3H8.5M13 3v4.5"/>'),
+  selSvg('<path d="M3 13l.8-2.8 7-7 2 2-7 7L3 13zM9.8 4.2l2 2"/>'),
+  selSvg('<path d="M4 3h8M8 3v10M6 13h4"/>'),
+  selSvg('<rect x="2" y="2" width="5" height="5" fill="currentColor" stroke="none"/><rect x="9" y="9" width="5" height="5" fill="currentColor" stroke="none"/><rect x="9" y="2" width="5" height="5"/><rect x="2" y="9" width="5" height="5"/>'),
+  selSvg('<path d="M10.5 1.5l4 4-2 2-4-4 2-2zM8.5 5.5l-5.5 5.5-1 3 3-1 5.5-5.5"/>'),
+  selSvg('<path d="M2 4.5h12"/><path d="M2 8h12" stroke-opacity=".6"/><path d="M2 11.5h12" stroke-opacity=".3"/>'),
+]
+const SEL_ICON_AUX = {
+  width: selSvg('<path d="M2 4h12" stroke-width="1"/><path d="M2 8h12" stroke-width="2"/><path d="M2 12h12" stroke-width="3"/>'),
+  radius: selSvg('<path d="M3 13V8a5 5 0 0 1 5-5h5"/>'),
+  feather: selSvg('<path d="M3 3h10"/><path d="M3 6h10" stroke-opacity=".7"/><path d="M3 9h10" stroke-opacity=".4"/><path d="M3 12h10" stroke-opacity=".15"/>'),
+  undo: selSvg('<path d="M4 6h6a4 4 0 0 1 0 8H7M4 6l3-3M4 6l3 3"/>'),
+}
+const HANDLE_CURSOR = ['nwse-resize', 'ns-resize', 'nesw-resize', 'ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize', 'ew-resize']
+let tool = 0, colorIdx = 0, widthIdx = 1, radiusIdx = 0, featherIdx = 0
+let annos = [], drawing = null, moveDrag = null, resizeDrag = null
+let selPix = null, annoUIReady = false, textPt = null
+function curColor() { return SEL_COLORS[colorIdx] }
+function curWidth() { return SEL_WIDTHS[widthIdx] }
+function curRadius() { return SEL_RADIUS[radiusIdx] }
+function curFeather() { return SEL_FEATHER[featherIdx] }
+function inRect(p, r) { return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h }
+function selClient(fx, fy) { const cv = $('sel-canvas'), r = cv.getBoundingClientRect(); return { x: r.left + fx * r.width / cv.width, y: r.top + fy * r.height / cv.height } }
+function handlePoints(r) { const { x, y, w, h } = r; return [{ x, y }, { x: x + w / 2, y }, { x: x + w, y }, { x: x + w, y: y + h / 2 }, { x: x + w, y: y + h }, { x: x + w / 2, y: y + h }, { x, y: y + h }, { x, y: y + h / 2 }] }
+function hitHandle(p) { if (!selRect) return -1; const hs = handlePoints(selRect); const cv = $('sel-canvas'); const tol = Math.max(6, Math.round(cv.width / Math.max(1, cv.clientWidth)) * 6); for (let i = 0; i < 8; i++) { if (Math.abs(p.x - hs[i].x) <= tol && Math.abs(p.y - hs[i].y) <= tol) return i } return -1 }
+function drawHandles(ctx, lw) { const hs = handlePoints(selRect); const s = Math.max(4, lw * 4); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#6a7bff'; ctx.lineWidth = lw; for (const p of hs) { ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s); ctx.strokeRect(p.x - s / 2, p.y - s / 2, s, s) } }
+function applyResize(d, pt) { const o = d.orig; let x = o.x, y = o.y, w = o.w, h = o.h; const dx = pt.x - d.start.x, dy = pt.y - d.start.y; const H = d.h
+  if (H === 0 || H === 6 || H === 7) { x = o.x + dx; w = o.w - dx }
+  if (H === 2 || H === 3 || H === 4) { w = o.w + dx }
+  if (H === 0 || H === 1 || H === 2) { y = o.y + dy; h = o.h - dy }
+  if (H === 4 || H === 5 || H === 6) { h = o.h + dy }
+  return { x, y, w: Math.max(1, w), h: Math.max(1, h) } }
+function newAnno(t, pt) {
+  if (t === 4) return { type: 4, pts: [pt], c: curColor(), w: curWidth() }
+  if (t === 3) return { type: 3, a: pt, b: pt, c: curColor(), w: curWidth() }
+  if (t === 1) return { type: 1, s: pt, r: { x: pt.x, y: pt.y, w: 0, h: 0 }, c: curColor(), w: curWidth(), rad: curRadius() }
+  if (t === 2) return { type: 2, s: pt, r: { x: pt.x, y: pt.y, w: 0, h: 0 }, c: curColor(), w: curWidth() }
+  if (t === 6) return { type: 6, s: pt, r: { x: pt.x, y: pt.y, w: 0, h: 0 }, feather: curFeather(), rad: curRadius() }
+  if (t === 8) return { type: 8, s: pt, r: { x: pt.x, y: pt.y, w: 0, h: 0 }, feather: curFeather(), rad: curRadius() }
+  return null
+}
+function updateAnno(a, pt) { if (a.type === 4) a.pts.push(pt); else if (a.type === 3) a.b = pt; else a.r = selNorm(a.s, pt) }
+function annoValid(a) { if (a.type === 4) return a.pts.length >= 2; if (a.type === 3) return Math.hypot(a.b.x - a.a.x, a.b.y - a.a.y) >= 4; if (a.type === 6) return a.r.w >= 6 && a.r.h >= 6; if (a.type === 8) return a.r.w >= 3 && a.r.h >= 3; return a.r.w >= 2 && a.r.h >= 2 }
+function roundRectPath(ctx, x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath() }
+function drawPixelRegion(ctx, r, rad, feather, mode) {
+  if (r.w < 1 || r.h < 1) return
+  const t = document.createElement('canvas'); t.width = Math.max(1, Math.round(r.w)); t.height = Math.max(1, Math.round(r.h)); const tc = t.getContext('2d')
+  if (mode === 'mosaic') { const b = Math.max(4, Math.round(Math.min(r.w, r.h) / 12)); const s = document.createElement('canvas'); s.width = Math.max(1, Math.round(r.w / b)); s.height = Math.max(1, Math.round(r.h / b)); const sc = s.getContext('2d'); sc.drawImage(selImg, r.x, r.y, r.w, r.h, 0, 0, s.width, s.height); tc.imageSmoothingEnabled = false; tc.drawImage(s, 0, 0, s.width, s.height, 0, 0, t.width, t.height) }
+  else { tc.filter = 'blur(' + Math.max(2, Math.round(Math.min(r.w, r.h) / 14)) + 'px)'; tc.drawImage(selImg, r.x, r.y, r.w, r.h, 0, 0, t.width, t.height); tc.filter = 'none' }
+  if (feather > 0) { tc.globalCompositeOperation = 'destination-out'; const w = t.width, h = t.height, f = Math.min(feather, Math.floor(Math.min(w, h) / 2))
+    if (f > 0) { let g = tc.createLinearGradient(0, 0, 0, f); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); tc.fillStyle = g; tc.fillRect(0, 0, w, f)
+      g = tc.createLinearGradient(0, h, 0, h - f); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); tc.fillStyle = g; tc.fillRect(0, h - f, w, f)
+      g = tc.createLinearGradient(0, 0, f, 0); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); tc.fillStyle = g; tc.fillRect(0, 0, f, h)
+      g = tc.createLinearGradient(w, 0, w - f, 0); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); tc.fillStyle = g; tc.fillRect(w - f, 0, f, h) }
+    tc.globalCompositeOperation = 'source-over' }
+  ctx.save(); roundRectPath(ctx, r.x, r.y, r.w, r.h, rad || 0); ctx.clip(); ctx.drawImage(t, r.x, r.y); ctx.restore()
+}
+function renderAnno(ctx, a) {
+  ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'
+  if (a.type === 1) { ctx.strokeStyle = a.c; ctx.lineWidth = a.w; roundRectPath(ctx, a.r.x, a.r.y, a.r.w, a.r.h, a.rad); ctx.stroke() }
+  else if (a.type === 2) { ctx.strokeStyle = a.c; ctx.lineWidth = a.w; ctx.beginPath(); ctx.ellipse(a.r.x + a.r.w / 2, a.r.y + a.r.h / 2, Math.max(0.5, a.r.w / 2), Math.max(0.5, a.r.h / 2), 0, 0, Math.PI * 2); ctx.stroke() }
+  else if (a.type === 3) { ctx.strokeStyle = a.c; ctx.lineWidth = a.w; ctx.beginPath(); ctx.moveTo(a.a.x, a.a.y); ctx.lineTo(a.b.x, a.b.y); ctx.stroke(); const ang = Math.atan2(a.b.y - a.a.y, a.b.x - a.a.x); const hl = Math.max(8, a.w * 4); ctx.beginPath(); ctx.moveTo(a.b.x, a.b.y); ctx.lineTo(a.b.x - hl * Math.cos(ang - 0.5), a.b.y - hl * Math.sin(ang - 0.5)); ctx.moveTo(a.b.x, a.b.y); ctx.lineTo(a.b.x - hl * Math.cos(ang + 0.5), a.b.y - hl * Math.sin(ang + 0.5)); ctx.stroke() }
+  else if (a.type === 4) { ctx.strokeStyle = a.c; ctx.lineWidth = a.w; ctx.beginPath(); a.pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke() }
+  else if (a.type === 5) { ctx.fillStyle = a.c; ctx.font = (16 + SEL_WIDTHS.indexOf(a.w) * 8) + 'px sans-serif'; ctx.textBaseline = 'top'; ctx.fillText(a.text, a.x, a.y) }
+  else if (a.type === 6 || a.type === 8) drawPixelRegion(ctx, a.r, a.rad, a.feather, a.type === 6 ? 'mosaic' : 'blur')
+  ctx.restore()
+}
+function buildPix() { const c = document.createElement('canvas'); c.width = selImg.naturalWidth; c.height = selImg.naturalHeight; const x = c.getContext('2d'); x.drawImage(selImg, 0, 0); selPix = x.getImageData(0, 0, c.width, c.height) }
+function hexAt(p) { if (!selPix) return '#000000'; const x = clamp(p.x, 0, selPix.width - 1), y = clamp(p.y, 0, selPix.height - 1); const i = (y * selPix.width + x) * 4; const d = selPix.data; return '#' + [d[i], d[i + 1], d[i + 2]].map(v => v.toString(16).padStart(2, '0')).join('') }
+function updateMag(pt, e) { const mag = $('sel-mag'); if (!selImg || !selPix) { mag.hidden = true; return } mag.hidden = false
+  const mc = $('sel-mag-cv'), mx = mc.getContext('2d'); const N = 11, half = 5
+  const t = document.createElement('canvas'); t.width = N; t.height = N; const tx = t.getContext('2d'); const id = tx.createImageData(N, N)
+  for (let dy = 0; dy < N; dy++) for (let dx = 0; dx < N; dx++) { const sx = clamp(pt.x - half + dx, 0, selPix.width - 1), sy = clamp(pt.y - half + dy, 0, selPix.height - 1); const si = (sy * selPix.width + sx) * 4, di = (dy * N + dx) * 4; id.data[di] = selPix.data[si]; id.data[di + 1] = selPix.data[si + 1]; id.data[di + 2] = selPix.data[si + 2]; id.data[di + 3] = 255 }
+  tx.putImageData(id, 0, 0); mx.imageSmoothingEnabled = false; mx.clearRect(0, 0, 121, 121); mx.drawImage(t, 0, 0, N, N, 0, 0, 121, 121)
+  mx.strokeStyle = 'rgba(255,255,255,.8)'; mx.lineWidth = 1; mx.strokeRect(60.5, 60.5, 11, 11)
+  $('sel-mag-label').textContent = `${selFrame.x + pt.x}, ${selFrame.y + pt.y}  ${hexAt(pt)}`
+  const mw = mag.offsetWidth || 140, mh = mag.offsetHeight || 160; let L = e.clientX + 18, T = e.clientY + 18; if (L + mw > innerWidth - 8) L = e.clientX - mw - 18; if (T + mh > innerHeight - 8) T = e.clientY - mh - 18; mag.style.left = L + 'px'; mag.style.top = T + 'px' }
+function copyColor(pt) { const hex = hexAt(pt); invoke('screen_copytext', { text: hex }).then(() => selInfo(tr('已复制色值 ', 'Copied color ') + hex)).catch(() => selInfo(hex + ' · ' + tr('复制需 wl-copy/xclip', 'copy needs wl-copy/xclip'))) }
+const POP_OPTS = {
+  color: () => SEL_COLORS.map((c, i) => ({ swatch: c, on: () => colorIdx === i, set: () => { colorIdx = i } })),
+  width: () => SEL_WIDTHS.map((w, i) => ({ label: String(w), on: () => widthIdx === i, set: () => { widthIdx = i } })),
+  radius: () => SEL_RADIUS.map((r, i) => ({ label: String(r), on: () => radiusIdx === i, set: () => { radiusIdx = i } })),
+  feather: () => SEL_FEATHER.map((f, i) => ({ label: String(f), on: () => featherIdx === i, set: () => { featherIdx = i } })),
+}
+function hidePops() { ['color', 'width', 'radius', 'feather'].forEach(n => $('sel-pop-' + n).hidden = true) }
+function buildPop(name) { const p = $('sel-pop-' + name); p.innerHTML = ''; POP_OPTS[name]().forEach(o => { const b = document.createElement('button'); if (o.swatch) b.innerHTML = '<span class="swatch" style="background:' + o.swatch + '"></span>'; else b.textContent = o.label; b.classList.toggle('on', o.on()); b.onclick = (e) => { e.stopPropagation(); o.set(); hidePops(); refreshToolbar(); selDraw() }; p.appendChild(b) }) }
+function togglePop(name) { const p = $('sel-pop-' + name); const wasHidden = p.hidden; hidePops(); if (wasHidden) { buildPop(name); p.hidden = false; const r = $('sel-toolbar').getBoundingClientRect(); let L = r.right + 6, T = r.top; if (L + 160 > innerWidth) L = r.left - 160 - 6; p.style.left = L + 'px'; p.style.top = T + 'px' } }
+function refreshToolbar() { const tb = $('sel-toolbar'); tb.querySelectorAll('button[data-tool]').forEach(b => b.classList.toggle('on', Number(b.dataset.tool) === tool)); const sw = tb.querySelector('#sel-tb-color .swatch'); if (sw) sw.style.background = curColor() }
+function layoutToolbar() { const tb = $('sel-toolbar'); if (!selRect || !selImg || selRec) { tb.hidden = true; hidePops(); return } tb.hidden = false; const c = selClient(selRect.x + selRect.w, selRect.y); const tw = tb.offsetWidth || 40, th = tb.offsetHeight || 300; let L = c.x + 8, T = c.y; if (L + tw > innerWidth - 8) L = selClient(selRect.x, selRect.y).x - tw - 8; if (L < 8) L = 8; if (T + th > innerHeight - 8) T = Math.max(8, innerHeight - th - 8); tb.style.left = L + 'px'; tb.style.top = T + 'px' }
+function initToolbar() { const tb = $('sel-toolbar'); tb.innerHTML = ''
+  SEL_TOOLS.forEach((t, i) => { const b = document.createElement('button'); b.innerHTML = SEL_ICONS[i]; b.title = tr(t[0], t[1]); b.dataset.tool = i; b.onclick = () => { tool = i; hidePops(); refreshToolbar(); selDraw() }; tb.appendChild(b) })
+  const sep = () => { const d = document.createElement('div'); d.className = 'sep'; tb.appendChild(d) }
+  sep()
+  const mk = (id, title, html, pop) => { const b = document.createElement('button'); b.id = id; b.title = title; if (html) b.innerHTML = html; else b.textContent = title; b.onclick = (e) => { e.stopPropagation(); togglePop(pop) }; tb.appendChild(b) }
+  mk('sel-tb-color', tr('颜色', 'Color'), '<span class="swatch"></span>', 'color')
+  mk('sel-tb-width', tr('线宽', 'Width'), SEL_ICON_AUX.width, 'width')
+  mk('sel-tb-radius', tr('圆角', 'Radius'), SEL_ICON_AUX.radius, 'radius')
+  mk('sel-tb-feather', tr('羽化', 'Feather'), SEL_ICON_AUX.feather, 'feather')
+  sep()
+  const ub = document.createElement('button'); ub.innerHTML = SEL_ICON_AUX.undo; ub.title = tr('撤销 Ctrl+Z', 'Undo Ctrl+Z'); ub.onclick = () => { annos.pop(); selDraw() }; tb.appendChild(ub)
+  refreshToolbar() }
+function evalAdj(cur, s) { s = (s || '').trim(); if (!s) return cur; const m = s.match(/^([+\-*/])\s*(.+)$/); if (m) { const v = parseFloat(m[2]); if (isNaN(v)) return cur; return m[1] === '+' ? cur + v : m[1] === '-' ? cur - v : m[1] === '*' ? cur * v : (v ? cur / v : cur) } if (!/^[\d+\-*/(). ]+$/.test(s)) return cur; try { const v = Function('return (' + s + ')')(); return typeof v === 'number' && isFinite(v) ? v : cur } catch { return cur } }
+function openF2() { const f = $('sel-f2'); $('sel-f2-x').value = selRect.x; $('sel-f2-y').value = selRect.y; $('sel-f2-w').value = selRect.w; $('sel-f2-h').value = selRect.h; f.hidden = false; const c = selClient(selRect.x, selRect.y); f.style.left = Math.max(8, c.x) + 'px'; f.style.top = Math.max(8, c.y - 40) + 'px'; $('sel-f2-x').focus() }
+function closeF2() { $('sel-f2').hidden = true }
+function applyF2() { selRect = selClamp({ x: Math.round(evalAdj(selRect.x, $('sel-f2-x').value)), y: Math.round(evalAdj(selRect.y, $('sel-f2-y').value)), w: Math.round(evalAdj(selRect.w, $('sel-f2-w').value)), h: Math.round(evalAdj(selRect.h, $('sel-f2-h').value)) }); closeF2(); selDraw(); selInfo(selHint()) }
+function openText(pt) { textPt = pt; const t = $('sel-text'); t.hidden = false; const c = selClient(pt.x, pt.y); t.style.left = Math.max(8, c.x) + 'px'; t.style.top = Math.max(8, c.y) + 'px'; const inp = $('sel-text-input'); inp.value = ''; inp.focus() }
+function closeText() { $('sel-text').hidden = true; textPt = null }
+function commitText() { const v = $('sel-text-input').value; if (v && textPt) annos.push({ type: 5, x: textPt.x, y: textPt.y, text: v, c: curColor(), w: curWidth() }); closeText(); selDraw() }
+function initAnnoUI() { initToolbar()
+  $('sel-f2').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyF2() } else if (e.key === 'Escape') { e.preventDefault(); closeF2() } e.stopPropagation() })
+  $('sel-text-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); commitText() } else if (e.key === 'Escape') { e.preventDefault(); closeText() } e.stopPropagation() })
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#sel-toolbar') && !e.target.closest('.sel-pop')) hidePops() }, true) }
+// ---------- 记录 144：选区页录屏模式（kind=rec：无标注工具栏，确认回传矩形开 recbar） ----------
+let selRec = false
+function selRecPoll() {
+  setInterval(async () => {
+    if (selDone || route.page !== 'select') return
+    try {
+      const j = JSON.parse(await invoke('screen_rec_status'))
+      if (!j.selecting && !j.barOpen && !j.rec) post({ type: 'close' }) // 快捷键取消→页自关
+    } catch { /* 轮询失败忽略 */ }
+  }, 1000)
+}
+// ---------- 记录 144：recbar 页（声音来源/开始/倒计时自隐/停止/计时轮询） ----------
+let rbStarted = false
+let rbFullSynced = false // 全屏勾选只随会话初始化一次，免 tick 重置丢用户选择
+let rbTimer = null // 记录 146：recbar 轮询句柄（会话结束 clearInterval 止 spam）
+async function initRecbar() {
+  $('rb-src-label').textContent = tr('声音来源', 'Audio source')
+  const opts = $('rb-source').options
+  opts[0].textContent = tr('系统声音', 'System audio')
+  opts[1].textContent = tr('麦克风', 'Microphone')
+  opts[2].textContent = tr('系统+麦克风', 'System + mic')
+  opts[3].textContent = tr('无声', 'No audio')
+  $('rb-full-label').textContent = tr('全屏（光标所在屏幕）', 'Fullscreen (monitor under cursor)')
+  $('rb-hide-label').textContent = tr('倒计时 3 秒后自隐工具栏（推荐，避免录进画面）', 'Auto-hide the toolbar after a 3s countdown (recommended; keeps it out of the video)')
+  $('rb-start').textContent = tr('开始', 'Start')
+  $('rb-cancel').textContent = tr('取消', 'Cancel')
+  $('rb-stop').textContent = tr('停止', 'Stop')
+  $('rb-hidenow').textContent = tr('隐藏工具栏', 'Hide toolbar')
+  $('rb-hint').textContent = tr('Wayland 无逐窗捕获排除：保留工具栏可能录进画面；停止也可用面板「停止」或 Ctrl+Alt+R', 'Wayland has no per-window capture exclusion: keeping the toolbar may record it; stop also via the panel Stop or Ctrl+Alt+R')
+  const tick = async () => {
+    let j = null
+    try { j = JSON.parse(await invoke('screen_rec_status')) } catch { return }
+    // 记录 146：会话结束只 post close 一次并停轮询——Wayland Close() 偶发不销毁窗，
+    // 每 500ms 重复 post close 会死循环刷日志（144 实机 822 行）；倒计时相不自关。
+    if (!j.barOpen && !j.rec && !j.selecting && !j.countdown) {
+      post({ type: 'close' })
+      if (rbTimer) { clearInterval(rbTimer); rbTimer = null }
+      return
+    }
+    if (j.rec) {
+      rbStarted = true
+      $('rb-pre').hidden = true
+      $('rb-live').hidden = false
+      $('rb-info').textContent = ''
+      $('rb-time').textContent = `${j.rec.id} · ${j.rec.w || '…'}×${j.rec.h || '…'} · ${Math.floor(j.rec.sec)}s · ${srcLabel(j.rec.source)}${j.rec.stopping ? tr('（停止中）', ' (stopping)') : ''}`
+    } else if (!rbStarted) {
+      $('rb-pre').hidden = false
+      $('rb-live').hidden = true
+      // 全屏选项：会话本身整屏（j.full，无矩形可退）→勾选并禁用；区域会话→用户可勾切换全屏（只初始化一次）
+      if (!rbFullSynced) { $('rb-full').checked = j.full; $('rb-full').disabled = j.full; rbFullSynced = true }
+      const useFull = j.full || $('rb-full').checked
+      $('rb-info').textContent = useFull ? tr('全屏（光标所在屏幕）', 'Fullscreen (monitor under cursor)') : (j.rect ? `${j.rect.x}, ${j.rect.y}  ${j.rect.w}×${j.rect.h}` : '')
+      if (document.activeElement !== $('rb-source')) $('rb-source').value = j.source
+    }
+  }
+  await tick()
+  rbTimer = setInterval(() => { void tick() }, 500)
+  $('rb-source').addEventListener('change', () => { invoke('screen_prefs', { recSource: $('rb-source').value }).catch(() => {}) })
+  $('rb-cancel').addEventListener('click', () => { invoke('screen_rec_cancel').catch(() => {}); post({ type: 'close' }) })
+  $('rb-hidenow').addEventListener('click', () => post({ type: 'close' }))
+  $('rb-stop').addEventListener('click', () => { invoke('screen_record_stop').catch((e) => showErr(e)) })
+  $('rb-start').addEventListener('click', async () => {
+    let st = null
+    try { st = JSON.parse(await invoke('screen_rec_status')) } catch (e) { showErr(e); return }
+    if (!st.barOpen) { showErr(tr('录屏会话已取消', 'Recording session cancelled')); return }
+    const args = (st.full || $('rb-full').checked) ? { full: true } : { x: st.rect.x, y: st.rect.y, w: st.rect.w, h: st.rect.h }
+    if ($('rb-hide').checked) {
+      // 记录 146：延时开录交插件 sidecar（delayMs=3300：倒计时 3s 自隐后再 300ms 开录，首帧不含工具栏）。
+      // 不再用 UI setTimeout(begin)——post close 销毁 iframe 会取消它→144「录屏后没视频」根因。
+      $('rb-start').disabled = true
+      try { await invoke('screen_rec_start', Object.assign({}, args, { delayMs: 3300 })); rbStarted = true }
+      catch (e) { showErr(e); $('rb-start').disabled = false; return }
+      let n = 3
+      $('rb-count').hidden = false
+      $('rb-count').textContent = String(n)
+      const ct = setInterval(() => {
+        n--
+        if (n > 0) { $('rb-count').textContent = String(n); return }
+        clearInterval(ct)
+        $('rb-count').hidden = true
+        post({ type: 'close' })
+      }, 1000)
+    } else {
+      try { await invoke('screen_rec_start', args); rbStarted = true } catch (e) { showErr(e) }
+    }
+  })
+}
+// 兜底：窗口被直接关闭（宿主/用户）时通知插件释放 busy；正常确认/取消已置 selDone 不重复
+window.addEventListener('beforeunload', () => {
+  if (route.page === 'select' && !selDone) { invoke('screen_select_cancel').catch(() => {}) }
+})
+
+// ---------- 编辑器（预览/逐帧/裁剪/变速/导出） ----------
+let edInfo = null
+let edSeeking = false
+let edLast = ''
+let edCuts = []
+let edSpeeds = []
+function renderEdSegs() {
+  $('ed-cuts').innerHTML = edCuts.length
+    ? edCuts.map((c, i) => `<button data-cut="${i}" title="${tr('点击移除该删除段', 'Click to remove this cut segment')}">${c.start.toFixed(1)}–${c.end.toFixed(1)} ×</button>`).join(' ')
+    : tr('无（导出全部入出范围）', 'None (exports the whole in/out range)')
+  $('ed-speeds').innerHTML = edSpeeds.length
+    ? edSpeeds.map((s, i) => `<button data-sp="${i}" title="${tr('点击移除该加速段', 'Click to remove this speed segment')}">${s.start.toFixed(1)}–${s.end.toFixed(1)} @${s.speed}x ×</button>`).join(' ')
+    : tr('无（用全局变速）', 'None (uses the global speed)')
+}
+function edDur() {
+  const v = $('ed-video')
+  return Number.isFinite(v.duration) && v.duration > 0 ? v.duration : (edInfo ? edInfo.duration : 0)
+}
+function edSyncTime() {
+  const v = $('ed-video')
+  $('ed-time').textContent = `${v.currentTime.toFixed(2)} / ${edDur().toFixed(2)}s`
+  if (!edSeeking) $('ed-seek').value = String(Math.round(v.currentTime / Math.max(0.01, edDur()) * 1000))
+  $('ed-play').textContent = v.paused ? tr('播放', 'Play') : tr('暂停', 'Pause')
+}
+async function loadEdit() {
+  edInfo = JSON.parse(await invoke('screen_record_info', { id: route.id }))
+  $('ed-title').textContent = `${edInfo.id} · ${edInfo.w}×${edInfo.h} · ${edInfo.duration}s · ${audioLabel(edInfo.audio)} · ${edInfo.format}`
+  $('ed-video').src = edInfo.url
+  $('ed-start').value = '0'
+  $('ed-end').value = String(edInfo.duration)
+  for (const k of ['ed-cx', 'ed-cy', 'ed-cw', 'ed-ch']) $(k).value = '0'
+  $('ed-prog').textContent = ''
+  edLast = ''
+  edCuts = []
+  edSpeeds = []
+  renderEdSegs()
+  $('ed-zoom').checked = false
+  $('ed-zoom').disabled = !edInfo.hasMouse
+  $('ed-zoom-factor').disabled = !edInfo.hasMouse
+  $('ed-zoom-hint').textContent = edInfo.hasMouse ? tr('已录鼠标轨迹，导出逐帧跟随光标', 'Mouse track recorded; export follows the cursor frame by frame') : tr('该录屏无鼠标轨迹（旧录屏/摄像头）', 'No mouse track for this recording (older recording/camera)')
+}
+function wireEdit() {
+  const v = $('ed-video')
+  v.addEventListener('loadedmetadata', () => {
+    edSyncTime()
+    if (Number($('ed-end').value) === (edInfo ? edInfo.duration : 0)) $('ed-end').value = edDur().toFixed(2)
+  })
+  v.addEventListener('timeupdate', edSyncTime)
+  v.addEventListener('play', edSyncTime)
+  v.addEventListener('pause', edSyncTime)
+  v.addEventListener('error', () => showErr(tr('预览加载失败（媒体服务未就绪或文件缺失）', 'Preview failed to load (media server not ready or file missing)')))
+  $('ed-play').addEventListener('click', () => { if (v.paused) void v.play(); else v.pause() })
+  $('ed-prev').addEventListener('click', () => { v.pause(); v.currentTime = Math.max(0, v.currentTime - 1 / 30) })
+  $('ed-next').addEventListener('click', () => { v.pause(); v.currentTime = Math.min(edDur(), v.currentTime + 1 / 30) })
+  $('ed-seek').addEventListener('input', () => { edSeeking = true; v.currentTime = Number($('ed-seek').value) / 1000 * edDur() })
+  $('ed-seek').addEventListener('change', () => { edSeeking = false })
+  $('ed-in').addEventListener('click', () => { $('ed-start').value = v.currentTime.toFixed(2) })
+  $('ed-out').addEventListener('click', () => { $('ed-end').value = v.currentTime.toFixed(2) })
+  $('ed-frame').addEventListener('click', async () => {
+    try { const t = await invoke('screen_record_frame', { id: route.id, t: v.currentTime }); post({ type: 'toast', text: t }) } catch (e) { showErr(e) }
+  })
+  $('ed-crop-clear').addEventListener('click', () => { for (const k of ['ed-cx', 'ed-cy', 'ed-cw', 'ed-ch']) $(k).value = '0' })
+  $('ed-cut-add').addEventListener('click', () => {
+    const s0 = Number($('ed-start').value) || 0, e0 = Number($('ed-end').value) || edDur()
+    if (e0 <= s0) { showErr(tr('出点须大于入点', 'The out point must be after the in point')); return }
+    edCuts.push({ start: s0, end: e0 })
+    edCuts.sort((x, y) => x.start - y.start)
+    renderEdSegs()
+  })
+  $('ed-speed-add').addEventListener('click', () => {
+    const s0 = Number($('ed-start').value) || 0, e0 = Number($('ed-end').value) || edDur()
+    if (e0 <= s0) { showErr(tr('出点须大于入点', 'The out point must be after the in point')); return }
+    edSpeeds.push({ start: s0, end: e0, speed: Number($('ed-speed').value) || 1 })
+    edSpeeds.sort((x, y) => x.start - y.start)
+    renderEdSegs()
+  })
+  $('ed-cuts').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-cut]')
+    if (b) { edCuts.splice(Number(b.dataset.cut), 1); renderEdSegs() }
+  })
+  $('ed-speeds').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-sp]')
+    if (b) { edSpeeds.splice(Number(b.dataset.sp), 1); renderEdSegs() }
+  })
+  $('ed-format').addEventListener('change', () => { $('ed-anim-opts').hidden = ['mp4', 'webm'].indexOf($('ed-format').value) >= 0 })
+  $('ed-export').addEventListener('click', async () => {
+    try {
+      const crop = { x: Number($('ed-cx').value) || 0, y: Number($('ed-cy').value) || 0, w: Number($('ed-cw').value) || 0, h: Number($('ed-ch').value) || 0 }
+      const t = await invoke('screen_record_export', {
+        id: route.id, start: Number($('ed-start').value) || 0, end: Number($('ed-end').value) || edDur(),
+        speed: Number($('ed-speed').value), crop, format: $('ed-format').value,
+        fps: Number($('ed-fps').value) || 12, width: Number($('ed-width').value) || 0,
+        cuts: edCuts, speeds: edSpeeds, zoom: $('ed-zoom').checked ? Number($('ed-zoom-factor').value) : 0,
+      })
+      post({ type: 'toast', text: t })
+    } catch (e) { showErr(e) }
+  })
+  $('ed-back').addEventListener('click', () => post({ type: 'close' }))
+}
+function renderEditProg() {
+  const ex = board.exporting
+  if (ex) { edLast = ex.id; $('ed-prog').textContent = tr(`导出中 ${ex.id}（${ex.format}）${ex.pct}%`, `Exporting ${ex.id} (${ex.format}) ${ex.pct}%`) }
+  else if (edLast) {
+    const done = (board.recordings || []).some((r) => r.id === edLast)
+    $('ed-prog').textContent = done ? tr(`导出完成 ${edLast}，已登记录屏列表`, `Export done ${edLast}; registered in the recordings list`) : tr(`导出失败 ${edLast}（详见气泡提示）`, `Export failed ${edLast} (see the bubble for details)`)
+    edLast = ''
+  }
+}
+
+// ---------- 说明开关 / 置顶 / 启动 ----------
+// 说明文字默认隐藏；宿主标题栏置顶按钮旁的「?」图标按钮经 help-toggle 消息开关
+let helpOn = false
+function toggleHelp() {
+  helpOn = !helpOn
+  $('help-block').hidden = !helpOn
+  post({ type: 'help', on: helpOn })
+  if (helpOn) $('help-block').scrollIntoView({ block: 'nearest' })
+}
+async function togglePin() {
+  if (route.page === 'list') {
+    const on = !board.prefs.panelTopmost
+    board.prefs.panelTopmost = on
+    post({ type: 'topmost', on })
+    postPin(on)
+    try { await invoke('screen_prefs', { panelTopmost: on }) } catch (e) { showErr(e) }
+    return
+  }
+  pinned = !pinned
+  post({ type: 'topmost', on: pinned })
+  postPin(pinned)
+}
+async function boot(d) {
+  route = { page: d.page || 'list', kind: d.kind || '', id: d.id || '' }
+  document.body.dataset.theme = d.theme === 'dark' ? 'dark' : 'light'
+  if (d.language) LANG = d.language === 'en' ? 'en' : 'zh'
+  applyStatic()
+  if (booted) { await refresh(); return }
+  booted = true
+  $('page-list').hidden = route.page !== 'list'
+  $('page-pin').hidden = route.page !== 'pin'
+  $('page-ocr').hidden = route.page !== 'ocr'
+  $('page-edit').hidden = route.page !== 'edit'
+  $('page-select').hidden = route.page !== 'select'
+  $('page-recbar').hidden = route.page !== 'recbar'
+  if (route.page === 'select') { void initSelect(); return }
+  if (route.page === 'recbar') { void initRecbar(); return }
+  if (route.page === 'edit') {
+    postPin(pinned)
+    try {
+      board = JSON.parse(await invoke('screen_board'))
+      if (!board.prefs) board.prefs = {}
+      wireEdit()
+      post({ type: 'title', text: tr(`编辑 · ${route.id}`, `Edit · ${route.id}`) })
+      await loadEdit()
+    } catch (e) { showErr(e) }
+    setInterval(() => { void refresh() }, 1000)
+    return
+  }
+  if (route.page === 'pin') {
+    postPin(pinned)
+    try {
+      board = JSON.parse(await invoke('screen_board'))
+      if (!board.prefs) board.prefs = {}
+      if (!board.shots.some((s) => s.id === route.id)) {
+        showErr(tr('截屏不存在：', 'Screenshot not found: ') + route.id)
+        return
+      }
+      await loadShot()
+      applyOpacity()
+    } catch (e) { showErr(e) }
+    setInterval(() => { void refresh() }, 5000)
+    return
+  }
+  if (route.page === 'ocr') {
+    postPin(pinned)
+    try {
+      board = JSON.parse(await invoke('screen_board'))
+      if (!board.prefs) board.prefs = {}
+      await loadOcr()
+    } catch (e) { showErr(e) }
+    setInterval(() => { void refresh() }, 5000)
+    return
+  }
+  await refresh()
+  // Linux（记录 127 一期→144）：滚动截屏/摄像头待移植隐藏；录屏已移植（144）保留入口
+  if (board.platform === 'linux') {
+    for (const id of ['cap-scroll', 'scroll-dir', 'rec-camera']) $(id).hidden = true
+  }
+  post({ type: 'topmost', on: !!board.prefs.panelTopmost })
+  post({ type: 'help', visible: true, on: helpOn })
+  void loadDevices()
+  setInterval(() => { void refresh() }, 2000)
+}
+applyStatic()
+</script>
+</body>
+</html>

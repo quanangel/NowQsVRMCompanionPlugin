@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>回声面板</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px; background: #0e111a; color: #e8eaf2;
+    font-family: "Segoe UI", "Microsoft YaHei", sans-serif; font-size: 13px;
+  }
+  h3 { margin: 0 0 12px; font-size: 14px; color: #bcd0ff; }
+  input, button, textarea {
+    font: inherit; color: #e8eaf2; background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 6px 8px;
+  }
+  input { width: 100%; margin-bottom: 8px; }
+  button { cursor: pointer; }
+  button:hover { background: rgba(122,162,255,0.25); }
+  .row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  pre {
+    margin: 10px 0 0; padding: 10px; min-height: 80px; white-space: pre-wrap;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px; color: #cdd4e6;
+  }
+</style>
+</head>
+<body>
+  <h3 id="h"></h3>
+  <input id="text" />
+  <div class="row">
+    <button id="invoke"></button>
+    <button id="append"></button>
+    <button id="toast"></button>
+    <button id="close"></button>
+  </div>
+  <pre id="out"></pre>
+<script>
+  // i18n（中/英）：init.language 初始化，宿主 language 消息活刷新（与插件侧 ui.language-changed 同步）
+  let LANG = 'zh'
+  const m = (zh, en) => (LANG === 'en' ? en : zh)
+  let hasOutput = false
+
+  function applyI18n() {
+    document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN'
+    document.title = m('回声面板', 'Echo Panel')
+    document.getElementById('h').textContent = m('回声面板（插件 UI · 沙箱 iframe）', 'Echo Panel (plugin UI · sandboxed iframe)')
+    document.getElementById('text').placeholder = m('输入文本，点击调用插件命令 echo', 'Type text, then invoke the plugin command echo')
+    document.getElementById('invoke').textContent = m('调用 echo', 'Invoke echo')
+    document.getElementById('append').textContent = m('写入对话', 'Append to chat')
+    document.getElementById('toast').textContent = m('主窗口提示', 'Toast in main window')
+    document.getElementById('close').textContent = m('关闭面板', 'Close panel')
+    if (!hasOutput) document.getElementById('out').textContent = m('等待操作…', 'Waiting…')
+  }
+
+  const post = (msg) => parent.postMessage({ vrc: true, ...msg }, '*')
+  let seq = 0
+
+  document.getElementById('invoke').onclick = () => {
+    const id = ++seq
+    post({ type: 'invoke', id, name: 'echo', args: document.getElementById('text').value })
+  }
+  document.getElementById('append').onclick = () => {
+    const text = document.getElementById('text').value.trim()
+    if (text) post({ type: 'chat.append', text: text })
+  }
+  document.getElementById('toast').onclick = () => post({ type: 'toast', text: m('来自回声面板的提示', 'A toast from the Echo panel') })
+  document.getElementById('close').onclick = () => post({ type: 'close' })
+
+  window.addEventListener('message', (e) => {
+    const d = e.data
+    if (d && d.type === 'language') {
+      LANG = d.language === 'en' ? 'en' : 'zh'
+      applyI18n()
+      return
+    }
+    if (d && d.type === 'init') {
+      if (d.language) LANG = d.language === 'en' ? 'en' : 'zh'
+      applyI18n()
+      post({ type: 'invoke', id: 999, name: 'echo', args: m('面板自检', 'panel self-test') })
+      return
+    }
+    if (!d || d.type !== 'result') return
+    const out = document.getElementById('out')
+    hasOutput = true
+    out.textContent = d.error ? m('错误：', 'Error: ') + d.error : (d.text || m('（无输出）', '(no output)'))
+  })
+  applyI18n()
+  post({ type: 'ready' })
+</script>
+</body>
+</html>

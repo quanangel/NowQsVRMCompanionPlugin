@@ -1,0 +1,17 @@
+# 全仓行尾归一：text=auto 令归一化随仓库走，与本机 git 配置无关。
+* text=auto
+
+# Windows 批处理须保持 CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Shell 脚本须保持 LF
+*.sh text eol=lf
+
+# 二进制资产显式兜底
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.icns binary
+*.jar binary

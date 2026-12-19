@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>便签 · 待办 · 提醒</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body { background: transparent; color: #2b3242; font: 12px/1.6 "Segoe UI", "Microsoft YaHei", sans-serif; padding: 12px; min-height: 100vh; display: flex; flex-direction: column; }
+  button { font: inherit; color: #3c4356; background: rgba(255,255,255,.85); border: 1px solid rgba(30,40,90,.14); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+  button:hover { background: #fff; border-color: rgba(30,40,90,.22); }
+  button.primary { color: #fff; background: linear-gradient(135deg,#6a7bff,#8b5cf6); border: none; box-shadow: 0 2px 8px rgba(124,92,255,.35); }
+  button.primary:hover { filter: brightness(1.06); }
+  button.danger { color: #e05a6a; background: #fdecec; border-color: rgba(224,90,106,.3); }
+  button.danger:hover { background: #fbdcdc; }
+  #note-new, #todo-new, #remind-new { color: #6a6ff0; background: #eef0ff; border-color: rgba(106,111,240,.35); }
+  #note-new:hover, #todo-new:hover, #remind-new:hover { background: #e4e7ff; }
+  input, textarea, select { font: inherit; color: #2b3242; background: rgba(255,255,255,.9); border: 1px solid rgba(30,40,90,.14); border-radius: 8px; padding: 5px 8px; min-width: 0; }
+  input:focus, textarea:focus { outline: 1px solid rgba(124,92,255,.5); }
+  textarea { width: 100%; resize: vertical; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .tabs button { flex: 1; border-radius: 10px; padding: 6px 10px; }
+  .tabs button.on { color: #fff; background: linear-gradient(135deg,#6a7bff,#8b5cf6); border: none; box-shadow: 0 2px 8px rgba(124,92,255,.35); }
+  .bar { display: flex; gap: 6px; margin-bottom: 8px; align-items: center; }
+  .bar input[type="text"], .bar input:not([type]) { flex: 1; }
+  .topbar .tabs { flex: 1; margin-bottom: 0; }
+  #note-q { background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%238a91a3'%20stroke-width='2'%20stroke-linecap='round'%3E%3Ccircle%20cx='11'%20cy='11'%20r='7'/%3E%3Cline%20x1='16.5'%20y1='16.5'%20x2='21'%20y2='21'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 8px center; background-size: 14px; padding-left: 28px; }
+  .card { background: rgba(255,255,255,.7); border: 1px solid rgba(30,40,90,.08); border-radius: 12px; padding: 10px; margin-bottom: 8px; box-shadow: 0 2px 10px rgba(70,80,160,.08); }
+  .card .head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .card .head .t { flex: 1; font-weight: 600; color: #1c2333; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .head button { padding: 2px 8px; }
+  .hint { color: #8a91a3; font-size: 11px; }
+  .err { color: #e05a6a; margin-bottom: 8px; white-space: pre-wrap; }
+  .row { display: flex; gap: 6px; align-items: center; padding: 4px 0; border-bottom: 1px dashed rgba(30,40,90,.1); }
+  .row:last-child { border-bottom: none; }
+  .row .txt { flex: 1; }
+  .row.done .txt { text-decoration: line-through; color: #8a91a3; }
+  .row input[type="checkbox"] { accent-color: #7c5cff; }
+  .row button { padding: 2px 8px; }
+  .due { color: #8a91a3; font-size: 11px; }
+  .due.over { color: #e05a6a; }
+  .fired { color: #3aa76d; font-size: 11px; }
+  .checkline { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .checkline input { accent-color: #7c5cff; }
+  .opline { display: flex; align-items: center; gap: 6px; color: #8a91a3; font-size: 11px; }
+  .opline input[type="range"] { -webkit-appearance: none; appearance: none; width: 110px; height: 14px; padding: 0; border: none; border-radius: 7px; background: linear-gradient(90deg,#6a7bff,#8b5cf6); }
+  .opline input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; margin-top: -2px; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(30,40,90,.35); cursor: pointer; }
+  #vw-upd { margin-left: auto; }
+  .vw-title { color: #1c2333; font-size: 15px; margin: 4px 0 8px; word-break: break-word; }
+  #ef-pv { max-height: 260px; overflow-y: auto; }
+  /* 列表占满剩余高度，提示沉底 */
+  #page-list { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  #page-list > section { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  #note-list, #todo-list, #remind-list { flex: 1; overflow-y: auto; min-height: 0; }
+  #page-list > section > .hint:last-child { margin-top: 8px; }
+  /* Markdown 渲染 */
+  .md { word-break: break-word; color: #3c4356; }
+  .md h1, .md h2, .md h3, .md h4, .md h5, .md h6 { color: #1c2333; margin: 6px 0 4px; line-height: 1.4; }
+  .md h1 { font-size: 16px; } .md h2 { font-size: 14px; } .md h3 { font-size: 13px; }
+  .md h4, .md h5, .md h6 { font-size: 12px; }
+  .md p { margin: 3px 0; }
+  .md ul, .md ol { padding-left: 20px; margin: 3px 0; }
+  .md code { background: rgba(30,40,90,.08); border-radius: 4px; padding: 1px 4px; font-family: Consolas, monospace; font-size: 11px; }
+  .md pre { background: rgba(30,40,90,.05); border: 1px solid rgba(30,40,90,.1); border-radius: 6px; padding: 6px 8px; overflow-x: auto; margin: 4px 0; }
+  .md pre code { background: none; padding: 0; }
+  .md blockquote { border-left: 3px solid #7c5cff; background: #eef0ff; border-radius: 0 6px 6px 0; padding: 4px 8px; color: #5a6172; margin: 4px 0; }
+  .md hr { border: none; border-top: 1px solid rgba(30,40,90,.12); margin: 6px 0; }
+  .md a { color: #6a6ff0; }
+  .md del { color: #8a91a3; }
+  .md .preview-limit { max-height: 150px; overflow-y: auto; }
+  /* 深色主题（设置→通用→主题）：与设置界面一致的暗色 */
+  body[data-theme="dark"] { background: #0e111a; color: #cdd4e6; }
+  body[data-theme="dark"] button { color: #cdd4e6; background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.12); }
+  body[data-theme="dark"] button:hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.2); }
+  body[data-theme="dark"] button.primary { color: #7cc7ff; background: rgba(124,199,255,.12); border: 1px solid rgba(124,199,255,.4); box-shadow: none; }
+  body[data-theme="dark"] button.primary:hover { filter: none; background: rgba(124,199,255,.2); }
+  body[data-theme="dark"] button.danger { color: #ffb4b4; background: rgba(255,180,180,.1); border-color: rgba(255,180,180,.3); }
+  body[data-theme="dark"] button.danger:hover { background: rgba(255,180,180,.18); }
+  body[data-theme="dark"] #note-new, body[data-theme="dark"] #todo-new, body[data-theme="dark"] #remind-new { color: #7cc7ff; background: rgba(124,199,255,.12); border-color: rgba(124,199,255,.4); }
+  body[data-theme="dark"] #note-new:hover, body[data-theme="dark"] #todo-new:hover, body[data-theme="dark"] #remind-new:hover { background: rgba(124,199,255,.2); }
+  body[data-theme="dark"] input, body[data-theme="dark"] textarea, body[data-theme="dark"] select { color: #e6ebf7; background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.12); }
+  body[data-theme="dark"] input:focus, body[data-theme="dark"] textarea:focus { outline-color: rgba(124,199,255,.5); }
+  body[data-theme="dark"] .tabs button.on { color: #7cc7ff; background: rgba(124,199,255,.14); border: 1px solid rgba(124,199,255,.4); box-shadow: none; }
+  body[data-theme="dark"] .card { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.08); box-shadow: none; }
+  body[data-theme="dark"] .card .head .t { color: #aab6d4; }
+  body[data-theme="dark"] .hint { color: #8891a8; }
+  body[data-theme="dark"] .err { color: #ffb4b4; }
+  body[data-theme="dark"] .row { border-bottom-color: rgba(255,255,255,.06); }
+  body[data-theme="dark"] .row.done .txt { color: #8891a8; }
+  body[data-theme="dark"] .row input[type="checkbox"], body[data-theme="dark"] .checkline input { accent-color: #7aa2ff; }
+  body[data-theme="dark"] .due { color: #8891a8; }
+  body[data-theme="dark"] .due.over { color: #ffb4b4; }
+  body[data-theme="dark"] .fired { color: #9be3b0; }
+  body[data-theme="dark"] .opline { color: #8891a8; }
+  body[data-theme="dark"] .vw-title { color: #aab6d4; }
+  body[data-theme="dark"] .md { color: #cdd4e6; }
+  body[data-theme="dark"] .md h1, body[data-theme="dark"] .md h2, body[data-theme="dark"] .md h3, body[data-theme="dark"] .md h4, body[data-theme="dark"] .md h5, body[data-theme="dark"] .md h6 { color: #aab6d4; }
+  body[data-theme="dark"] .md code { background: rgba(255,255,255,.1); }
+  body[data-theme="dark"] .md pre { background: rgba(0,0,0,.4); border-color: rgba(255,255,255,.08); }
+  body[data-theme="dark"] .md blockquote { border-left-color: rgba(124,199,255,.4); background: transparent; color: #9aa3ba; }
+  body[data-theme="dark"] .md hr { border-top-color: rgba(255,255,255,.12); }
+  body[data-theme="dark"] .md a { color: #7cc7ff; }
+  body[data-theme="dark"] .md del { color: #8891a8; }
+</style>
+</head>
+<body>
+  <div id="err" class="err" hidden></div>
+
+  <!-- 列表面板 -->
+  <section id="page-list">
+    <div class="bar topbar">
+      <div class="tabs">
+        <button id="tab-notes" class="on">便签</button>
+        <button id="tab-todos">待办</button>
+        <button id="tab-reminds">提醒</button>
+      </div>
+    </div>
+
+    <section id="sub-notes">
+      <div class="bar">
+        <button id="note-new">＋ 新建便签</button>
+        <input id="note-q" type="text" placeholder="搜索便签…">
+      </div>
+      <div id="note-list"></div>
+      <div class="hint" id="note-hint">正文支持 Markdown；「窗口」把便签开到独立窗口，「编辑」开独立编辑窗</div>
+    </section>
+
+    <section id="sub-todos" hidden>
+      <div class="bar">
+        <button id="todo-new">＋ 新建待办</button>
+        <select id="td-filter">
+          <option value="all">全部</option>
+          <option value="open">未完成</option>
+          <option value="done">已完成</option>
+        </select>
+        <span class="hint" id="td-count"></span>
+      </div>
+      <div id="todo-list" class="card"></div>
+    </section>
+
+    <section id="sub-reminds" hidden>
+      <div class="bar"><button id="remind-new">＋ 新建提醒</button></div>
+      <div id="remind-list" class="card"></div>
+      <div class="hint" id="remind-hint">到点会弹出气泡并在对话中通知（可朗读）；应用需保持运行</div>
+    </section>
+  </section>
+
+  <!-- 独立编辑窗口（便签/待办/提醒 新建与编辑） -->
+  <section id="page-edit" hidden>
+    <div class="bar">
+      <button id="ef-save" class="primary">保存</button>
+      <button id="ef-cancel">取消</button>
+      <span class="hint" id="ef-id"></span>
+    </div>
+    <div id="ef-note" hidden>
+      <div class="bar"><input id="ef-title" type="text" placeholder="标题（可选）"></div>
+      <textarea id="ef-body" rows="12" placeholder="Markdown 正文…&#10;# 标题&#10;- 列表&#10;**粗体** `代码`"></textarea>
+      <div class="bar"><button id="ef-preview">预览</button></div>
+      <div id="ef-pv" class="md card" hidden></div>
+    </div>
+    <div id="ef-todo" hidden>
+      <div class="bar"><input id="ef-text" type="text" placeholder="待办内容…"></div>
+      <div class="bar">
+        <input id="ef-due" type="text" placeholder="截止 YYYY-MM-DD（可选）">
+        <select id="ef-priority">
+          <option value="">无优先级</option>
+          <option value="高">高</option>
+          <option value="中">中</option>
+          <option value="低">低</option>
+        </select>
+      </div>
+      <label class="checkline" id="ef-done-wrap" hidden><input type="checkbox" id="ef-done"> <span id="ef-done-label">已完成</span></label>
+    </div>
+    <div id="ef-remind" hidden>
+      <div class="bar"><input id="ef-rtext" type="text" placeholder="提醒内容…"></div>
+      <div class="bar"><input id="ef-at" type="text" placeholder="YYYY-MM-DD HH:mm 或 +10m"></div>
+    </div>
+  </section>
+
+  <!-- 独立视图窗口（便签/待办/提醒） -->
+  <section id="page-view" hidden>
+    <div class="bar">
+      <button id="vw-edit" class="primary">编辑</button>
+      <span class="opline"><span id="vw-op-label">可见度</span> <input id="vw-op" type="range" min="20" max="100" step="5" value="100"></span>
+      <span class="hint" id="vw-upd"></span>
+    </div>
+    <h2 id="vw-title" class="vw-title"></h2>
+    <div id="vw-body" class="md"></div>
+  </section>
+
+<script>
+'use strict'
+// ---------- i18n（中/英）：init.language 初始化，宿主 language 消息活刷新 ----------
+let LANG = 'zh'
+const m = (zh, en) => (LANG === 'en' ? en : zh)
+function kindLabel(kind) {
+  return kind === 'note' ? m('便签', 'Note') : kind === 'todo' ? m('待办', 'Todo') : m('提醒', 'Reminder')
+}
+function editTitle(id, kind) { return (id ? m('编辑', 'Edit ') : m('新建', 'New ')) + kindLabel(kind) }
+function applyStatic() {
+  document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN'
+  document.title = m('便签 · 待办 · 提醒', 'Notes · Todos · Reminders')
+  $('tab-notes').textContent = m('便签', 'Notes')
+  $('tab-todos').textContent = m('待办', 'Todos')
+  $('tab-reminds').textContent = m('提醒', 'Reminders')
+  $('note-new').textContent = m('＋ 新建便签', '+ New note')
+  $('note-q').placeholder = m('搜索便签…', 'Search notes…')
+  $('note-hint').textContent = m('正文支持 Markdown；「窗口」把便签开到独立窗口，「编辑」开独立编辑窗', 'Body supports Markdown; "Window" opens the note in its own window, "Edit" opens a separate editor')
+  $('todo-new').textContent = m('＋ 新建待办', '+ New todo')
+  const tf = $('td-filter')
+  tf.options[0].textContent = m('全部', 'All')
+  tf.options[1].textContent = m('未完成', 'Open')
+  tf.options[2].textContent = m('已完成', 'Done')
+  $('remind-new').textContent = m('＋ 新建提醒', '+ New reminder')
+  $('remind-hint').textContent = m('到点会弹出气泡并在对话中通知（可朗读）；应用需保持运行', 'At the due time a bubble pops up and chat is notified (optional speech); the app must stay running')
+  $('ef-save').textContent = m('保存', 'Save')
+  $('ef-cancel').textContent = m('取消', 'Cancel')
+  $('ef-title').placeholder = m('标题（可选）', 'Title (optional)')
+  $('ef-body').placeholder = m('Markdown 正文…\n# 标题\n- 列表\n**粗体** `代码`', 'Markdown body…\n# Heading\n- List\n**bold** `code`')
+  $('ef-preview').textContent = m('预览', 'Preview')
+  $('ef-text').placeholder = m('待办内容…', 'Todo text…')
+  $('ef-due').placeholder = m('截止 YYYY-MM-DD（可选）', 'Due YYYY-MM-DD (optional)')
+  const ep = $('ef-priority')
+  ep.options[0].textContent = m('无优先级', 'No priority')
+  ep.options[1].textContent = m('高', 'High')
+  ep.options[2].textContent = m('中', 'Medium')
+  ep.options[3].textContent = m('低', 'Low')
+  $('ef-done-label').textContent = m('已完成', 'Done')
+  $('ef-rtext').placeholder = m('提醒内容…', 'Reminder text…')
+  $('ef-at').placeholder = m('YYYY-MM-DD HH:mm 或 +10m', 'YYYY-MM-DD HH:mm or +10m')
+  $('vw-edit').textContent = m('编辑', 'Edit')
+  $('vw-op-label').textContent = m('可见度', 'Opacity')
+}
+// ---------- 宿主桥 ----------
+let seq = 1
+const pend = new Map()
+function invoke(name, args) {
+  return new Promise((res, rej) => {
+    const id = seq++
+    pend.set(id, { res, rej })
+    parent.postMessage({ vrc: true, type: 'invoke', id, name, args: JSON.stringify(args || {}) }, '*')
+  })
+}
+function post(msg) { parent.postMessage(Object.assign({ vrc: true }, msg), '*') }
+window.addEventListener('message', (e) => {
+  const d = e.data
+  if (!d || d.vrc !== true) return
+  if (d.type === 'init') { void boot(d) }
+  else if (d.type === 'theme') { document.body.dataset.theme = d.theme === 'dark' ? 'dark' : 'light' }
+  else if (d.type === 'language') {
+    LANG = d.language === 'en' ? 'en' : 'zh'
+    applyStatic()
+    if (booted) {
+      renderNotes(); renderTodos(); renderReminds()
+      if (route.page === 'view') renderView()
+      if (route.page === 'edit') {
+        $('ef-id').textContent = route.id ? m('编号 ', 'ID ') + route.id : m('新建', 'New ') + kindLabel(route.kind)
+        post({ type: 'title', text: editTitle(route.id, route.kind) })
+      }
+    }
+  }
+  else if (d.type === 'pin-toggle') { void togglePin() }
+  else if (d.type === 'size-save') { void saveSize(Number(d.width), Number(d.height)) }
+  else if (d.type === 'result') {
+    const p = pend.get(d.id)
+    pend.delete(d.id)
+    if (!p) return
+    if (d.error) p.rej(new Error(d.error)); else p.res(d.text)
+  }
+})
+post({ type: 'ready' })
+
+// ---------- Markdown（先转义再变换，链接仅 http/https） ----------
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+function inline(s) {
+  return s
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+    .replace(/~~([^~]+)~~/g, '<del>$1</del>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>')
+}
+function md(src) {
+  const lines = esc(src || '').split(/\r?\n/)
+  const out = []
+  let list = null, code = null, quote = false
+  const closeList = () => { if (list) { out.push(list === 'ul' ? '</ul>' : '</ol>'); list = null } }
+  const closeQuote = () => { if (quote) { out.push('</blockquote>'); quote = false } }
+  for (const line of lines) {
+    if (code !== null) {
+      if (/^```/.test(line)) { out.push('</code></pre>'); code = null } else out.push(line + '\n')
+      continue
+    }
+    if (/^```/.test(line)) { closeList(); closeQuote(); out.push('<pre><code>'); code = ''; continue }
+    const h = line.match(/^(#{1,6})\s+(.*)$/)
+    if (h) { closeList(); closeQuote(); out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`); continue }
+    if (/^(-{3,}|\*{3,})\s*$/.test(line)) { closeList(); closeQuote(); out.push('<hr>'); continue }
+    const q = line.match(/^&gt;\s?(.*)$/)
+    if (q) { closeList(); if (!quote) { out.push('<blockquote>'); quote = true } out.push(`<p>${inline(q[1])}</p>`); continue }
+    closeQuote()
+    const ul = line.match(/^[-*]\s+(.*)$/)
+    const ol = line.match(/^\d+[.)]\s+(.*)$/)
+    if (ul || ol) {
+      const want = ul ? 'ul' : 'ol'
+      if (list !== want) { closeList(); out.push(want === 'ul' ? '<ul>' : '<ol>'); list = want }
+      out.push(`<li>${inline((ul || ol)[1])}</li>`)
+      continue
+    }
+    closeList()
+    if (!line.trim()) continue
+    out.push(`<p>${inline(line)}</p>`)
+  }
+  if (code !== null) out.push('</code></pre>')
+  closeList(); closeQuote()
+  return out.join('')
+}
+
+// ---------- 状态与路由 ----------
+let board = { notes: [], todos: [], reminders: [], prefs: { panelTopmost: false, opacity: {}, size: {} } }
+let route = { page: 'list', kind: '', id: '' }
+let booted = false
+let pinned = false // 编辑/视图窗口自身置顶（不持久化）
+const $ = (id) => document.getElementById(id)
+function showErr(e) {
+  const el = $('err')
+  el.textContent = String(e && e.message ? e.message : e)
+  el.hidden = false
+  setTimeout(() => { el.hidden = true }, 4000)
+}
+function fmt(ms) {
+  const d = new Date(ms), p = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+}
+function postPin(on) {
+  // 置顶按钮在宿主标题栏（关闭按钮旁），这里只声明状态
+  post({ type: 'pin', on })
+}
+// 可见度：滑杆在视图窗，整窗透显由宿主根节点 opacity 实现；按条目 id 持久化；编辑窗恒 100%
+function opFromPrefs() {
+  const v = (board.prefs.opacity || {})[route.id]
+  return Number.isFinite(v) ? v : 100
+}
+function applyOpacity(slider) {
+  const v = opFromPrefs()
+  slider.value = v
+  post({ type: 'opacity', value: v / 100 })
+  slider.addEventListener('input', () => post({ type: 'opacity', value: Number(slider.value) / 100 }))
+  slider.addEventListener('change', async () => {
+    const val = Number(slider.value)
+    post({ type: 'opacity', value: val / 100 })
+    if (!route.id) return
+    if (!board.prefs.opacity) board.prefs.opacity = {}
+    board.prefs.opacity[route.id] = val
+    try { await invoke('prefs_set', { opacity: { [route.id]: val } }) } catch (e) { showErr(e) }
+  })
+}
+// 尺寸：宿主拖角调整后经 size-save 下发，按条目 id 持久化；启动时恢复
+function applySize() {
+  const wh = (board.prefs.size || {})[route.id]
+  if (Array.isArray(wh)) post({ type: 'size', width: wh[0], height: wh[1] })
+}
+async function saveSize(w, h) {
+  if (!route.id) return
+  if (!Number.isFinite(w) || !Number.isFinite(h)) return
+  if (!board.prefs.size) board.prefs.size = {}
+  board.prefs.size[route.id] = [w, h]
+  try { await invoke('prefs_set', { size: { [route.id]: [w, h] } }) } catch (e) { showErr(e) }
+}
+async function refresh() {
+  try {
+    board = JSON.parse(await invoke('board'))
+    if (!board.prefs) board.prefs = { panelTopmost: false }
+    renderNotes(); renderTodos(); renderReminds()
+    if (route.page === 'view') renderView()
+    if (route.page === 'list') postPin(!!board.prefs.panelTopmost)
+  } catch (e) { showErr(e) }
+}
+async function act(name, args) {
+  try { await invoke(name, args); await refresh() } catch (e) { showErr(e) }
+}
+function openPage(page, kind, id) {
+  let title
+  if (page === 'view') {
+    const arr = kind === 'note' ? board.notes : kind === 'todo' ? board.todos : board.reminders
+    const it = arr.find((x) => x.id === id)
+    title = it ? (kind === 'note' ? it.title : it.text) : kindLabel(kind)
+  } else {
+    title = editTitle(id, kind)
+  }
+  const size = page === 'view' ? (kind === 'note' ? [460, 640] : [420, 320]) : kind === 'note' ? [460, 620] : [420, 380]
+  post({ type: 'open', page, kind, id, title, width: size[0], height: size[1] })
+}
+
+async function boot(d) {
+  route = { page: d.page || 'list', kind: d.kind || '', id: d.id || '' }
+  document.body.dataset.theme = d.theme === 'dark' ? 'dark' : 'light'
+  if (d.language) LANG = d.language === 'en' ? 'en' : 'zh'
+  applyStatic()
+  if (booted) { await refresh(); return }
+  booted = true
+  $('page-list').hidden = route.page !== 'list'
+  $('page-edit').hidden = route.page !== 'edit'
+  $('page-view').hidden = route.page !== 'view'
+  if (route.page === 'edit') {
+    $('ef-note').hidden = route.kind !== 'note'
+    $('ef-todo').hidden = route.kind !== 'todo'
+    $('ef-remind').hidden = route.kind !== 'remind'
+    $('ef-id').textContent = route.id ? m('编号 ', 'ID ') + route.id : m('新建', 'New ') + kindLabel(route.kind)
+    $('ef-done-wrap').hidden = !(route.kind === 'todo' && route.id)
+    postPin(pinned)
+    post({ type: 'title', text: editTitle(route.id, route.kind) })
+    try {
+      board = JSON.parse(await invoke('board'))
+      const item = route.id ? (board[route.kind === 'note' ? 'notes' : route.kind === 'todo' ? 'todos' : 'reminders'] || []).find((x) => x.id === route.id) : null
+      if (route.id && !item) showErr(m('条目不存在：', 'Item not found: ') + route.id)
+      if (item) {
+        if (route.kind === 'note') { $('ef-title').value = item.title; $('ef-body').value = item.body }
+        if (route.kind === 'todo') {
+          $('ef-text').value = item.text
+          $('ef-due').value = item.due ? fmt(item.due).slice(0, 10) : ''
+          $('ef-priority').value = item.priority || ''
+          $('ef-done').checked = !!item.done
+        }
+        if (route.kind === 'remind') { $('ef-rtext').value = item.text; $('ef-at').value = fmt(item.at) }
+      }
+      applySize()
+    } catch (e) { showErr(e) }
+    return
+  }
+  if (route.page === 'view') {
+    postPin(pinned)
+    post({ type: 'title', text: kindLabel(route.kind) })
+    await refresh()
+    applyOpacity($('vw-op'))
+    applySize()
+    setInterval(() => { void refresh() }, 5000)
+    return
+  }
+  // 列表面板：应用持久化置顶偏好 + 定时刷新（编辑在别的窗口发生时同步）
+  await refresh()
+  post({ type: 'topmost', on: !!board.prefs.panelTopmost })
+  setInterval(() => { void refresh() }, 5000)
+}
+
+// ---------- 列表渲染 ----------
+function renderNotes() {
+  const q = $('note-q').value.trim().toLowerCase()
+  const list = board.notes.filter((n) => !q || (n.title + n.body).toLowerCase().includes(q))
+  $('note-list').innerHTML = list.length ? list.map((n) => `
+    <div class="card">
+      <div class="head">
+        <span class="t">${esc(n.title)}</span>
+        <button data-view="${n.id}" title="${m('独立窗口显示', 'Open in own window')}">${m('窗口', 'Window')}</button>
+        <button data-edit="${n.id}">${m('编辑', 'Edit')}</button>
+        <button data-del="${n.id}" class="danger">${m('删除', 'Delete')}</button>
+      </div>
+      <div class="md preview-limit">${md(n.body)}</div>
+    </div>`).join('') : '<div class="hint">' + m('暂无便签', 'No notes yet') + '</div>'
+}
+$('note-list').addEventListener('click', (e) => {
+  const b = e.target.closest('button')
+  if (!b) return
+  if (b.dataset.view) openPage('view', 'note', b.dataset.view)
+  else if (b.dataset.edit) openPage('edit', 'note', b.dataset.edit)
+  else if (b.dataset.del) void act('note_delete', { id: b.dataset.del })
+})
+$('note-new').onclick = () => openPage('edit', 'note', '')
+$('note-q').addEventListener('input', renderNotes)
+
+function renderTodos() {
+  const f = $('td-filter').value
+  const list = board.todos.filter((t) => (f === 'open' ? !t.done : f === 'done' ? t.done : true))
+  $('td-count').textContent = m(`${board.todos.filter((t) => !t.done).length} 项未完成`, `${board.todos.filter((t) => !t.done).length} open`)
+  $('todo-list').innerHTML = list.length ? list.map((t) => `
+    <div class="row ${t.done ? 'done' : ''}">
+      <input type="checkbox" data-toggle="${t.id}" ${t.done ? 'checked' : ''}>
+      <span class="txt">${esc(t.text)}${t.priority ? ` <span class="due">[${esc(t.priority)}]</span>` : ''}</span>
+      ${t.due ? `<span class="due ${!t.done && t.due < Date.now() ? 'over' : ''}">${fmt(t.due).slice(0, 10)}</span>` : ''}
+      <button data-view="${t.id}" title="${m('独立窗口显示', 'Open in own window')}">${m('窗口', 'Window')}</button>
+      <button data-edit="${t.id}">${m('编辑', 'Edit')}</button>
+      <button data-del="${t.id}" class="danger">×</button>
+    </div>`).join('') : '<div class="hint">' + m('暂无待办', 'No todos yet') + '</div>'
+}
+$('todo-list').addEventListener('click', (e) => {
+  const b = e.target.closest('button')
+  if (b && b.dataset.view) { openPage('view', 'todo', b.dataset.view); return }
+  if (b && b.dataset.edit) { openPage('edit', 'todo', b.dataset.edit); return }
+  if (b && b.dataset.del) { void act('todo_delete', { id: b.dataset.del }); return }
+  const c = e.target.closest('input[data-toggle]')
+  if (c) void act('todo_update', { id: c.dataset.toggle, done: c.checked })
+})
+$('todo-new').onclick = () => openPage('edit', 'todo', '')
+$('td-filter').onchange = renderTodos
+
+function renderReminds() {
+  const list = [...board.reminders].sort((a, b) => a.at - b.at)
+  $('remind-list').innerHTML = list.length ? list.map((r) => `
+    <div class="row">
+      <span class="due">${fmt(r.at)}</span>
+      <span class="txt">${esc(r.text)}</span>
+      ${r.firedAt ? '<span class="fired">' + m('已提醒', 'Fired') + '</span>' : '<span class="due">' + m('待触发', 'Pending') + '</span>'}
+      <button data-view="${r.id}" title="${m('独立窗口显示', 'Open in own window')}">${m('窗口', 'Window')}</button>
+      <button data-edit="${r.id}">${m('编辑', 'Edit')}</button>
+      <button data-del="${r.id}" class="danger">×</button>
+    </div>`).join('') : '<div class="hint">' + m('暂无提醒', 'No reminders yet') + '</div>'
+}
+$('remind-list').addEventListener('click', (e) => {
+  const b = e.target.closest('button')
+  if (!b) return
+  if (b.dataset.view) openPage('view', 'remind', b.dataset.view)
+  else if (b.dataset.edit) openPage('edit', 'remind', b.dataset.edit)
+  else if (b.dataset.del) void act('remind_delete', { id: b.dataset.del })
+})
+$('remind-new').onclick = () => openPage('edit', 'remind', '')
+
+// ---------- 置顶开关（按钮在宿主标题栏，点击经 pin-toggle 消息下发） ----------
+async function togglePin() {
+  if (route.page === 'list') {
+    const on = !board.prefs.panelTopmost
+    try {
+      await invoke('prefs_set', { panelTopmost: on })
+      board.prefs.panelTopmost = on
+      post({ type: 'topmost', on })
+      postPin(on)
+    } catch (e) { showErr(e) }
+  } else {
+    pinned = !pinned
+    post({ type: 'topmost', on: pinned })
+    postPin(pinned)
+  }
+}
+
+// ---------- 编辑窗口 ----------
+$('ef-preview').onclick = () => {
+  const pv = $('ef-pv')
+  pv.hidden = !pv.hidden
+  $('ef-body').hidden = !pv.hidden
+  if (!pv.hidden) pv.innerHTML = md($('ef-body').value)
+}
+$('ef-cancel').onclick = () => post({ type: 'close' })
+$('ef-save').onclick = async () => {
+  try {
+    let text
+    if (route.kind === 'note') {
+      const body = $('ef-body').value
+      if (!body.trim()) { showErr(m('正文不能为空', 'Body cannot be empty')); return }
+      const args = { title: $('ef-title').value, body }
+      if (route.id) args.id = route.id
+      text = await invoke(route.id ? 'note_update' : 'note_add', args)
+    } else if (route.kind === 'todo') {
+      const t = $('ef-text').value.trim()
+      if (!t) { showErr(m('待办内容不能为空', 'Todo text cannot be empty')); return }
+      const args = { text: t }
+      if ($('ef-due').value) args.due = $('ef-due').value
+      if ($('ef-priority').value) args.priority = $('ef-priority').value
+      if (route.id) { args.id = route.id; args.done = $('ef-done').checked }
+      text = await invoke(route.id ? 'todo_update' : 'todo_add', args)
+    } else {
+      const t = $('ef-rtext').value.trim()
+      const at = $('ef-at').value
+      if (!t || !at) { showErr(m('内容与时间都不能为空', 'Text and time are both required')); return }
+      const args = { text: t, at: at.replace('T', ' ') }
+      if (route.id) args.id = route.id
+      text = await invoke(route.id ? 'remind_update' : 'remind_add', args)
+    }
+    post({ type: 'toast', text })
+    post({ type: 'close' })
+  } catch (e) { showErr(e) }
+}
+
+// ---------- 视图窗口（便签/待办/提醒） ----------
+function renderView() {
+  const miss = (kind) => {
+    const label = kindLabel(kind)
+    $('vw-title').textContent = m(label + '不存在', label + ' not found')
+    $('vw-body').innerHTML = '<div class="hint">' + m('可能已被删除', 'It may have been deleted') + '</div>'
+    $('vw-upd').textContent = ''
+  }
+  if (route.kind === 'todo') {
+    const t = board.todos.find((x) => x.id === route.id)
+    if (!t) return miss('todo')
+    $('vw-title').textContent = t.text
+    $('vw-body').innerHTML = `<p>${t.done ? m('✅ 已完成', '✅ Done') : m('⬜ 未完成', '⬜ Open')}${t.priority ? m(' · 优先级 ', ' · priority ') + esc(t.priority) : ''}${t.due ? m(' · 截止 ', ' · due ') + fmt(t.due).slice(0, 10) : ''}</p>`
+    $('vw-upd').textContent = ''
+    post({ type: 'title', text: t.text })
+    return
+  }
+  if (route.kind === 'remind') {
+    const r = board.reminders.find((x) => x.id === route.id)
+    if (!r) return miss('remind')
+    $('vw-title').textContent = r.text
+    $('vw-body').innerHTML = `<p>⏰ ${fmt(r.at)}${r.firedAt ? m(' · 已提醒', ' · fired') : m(' · 待触发', ' · pending')}</p>`
+    $('vw-upd').textContent = ''
+    post({ type: 'title', text: r.text })
+    return
+  }
+  const n = board.notes.find((x) => x.id === route.id)
+  if (!n) return miss('note')
+  $('vw-title').textContent = n.title
+  $('vw-body').innerHTML = md(n.body)
+  $('vw-upd').textContent = m('更新于 ', 'Updated ') + fmt(n.updatedAt)
+  post({ type: 'title', text: n.title })
+}
+$('vw-edit').onclick = () => openPage('edit', route.kind, route.id)
+
+// ---------- 页签 ----------
+const pages = { notes: 'sub-notes', todos: 'sub-todos', reminds: 'sub-reminds' }
+for (const key of Object.keys(pages)) {
+  $('tab-' + key).onclick = () => {
+    for (const k of Object.keys(pages)) {
+      $(pages[k]).hidden = k !== key
+      $('tab-' + k).classList.toggle('on', k === key)
+    }
+  }
+}
+applyStatic()
+</script>
+</body>
+</html>

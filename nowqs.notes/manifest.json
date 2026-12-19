@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "nowqs.notes",
+  "name": { "zh": "便签待办提醒", "en": "Notes · Todos · Reminders" },
+  "version": "1.2.0",
+  "apiVersion": "1",
+  "description": { "zh": "Markdown 便签、待办清单、定时提醒；增删查改齐全，支持命令面板 / LLM 工具 / 技能调用", "en": "Markdown notes, todo lists and timed reminders; full CRUD, usable from the command palette / LLM tools / skills" },
+  "author": "NowQs",
+  "entry": { "command": "node", "args": ["plugin.js"] },
+  "keepAlive": true,
+  "permissions": ["notify"],
+  "contributes": {
+    "commands": [
+      { "name": "note_add", "usage": { "zh": "/note_add {\"title\":\"标题\",\"body\":\"Markdown 正文\"}", "en": "/note_add {\"title\":\"Title\",\"body\":\"Markdown body\"}" }, "description": { "zh": "新建便签（正文支持 Markdown）。text 传 JSON：{\"title\":\"可选标题\",\"body\":\"Markdown 正文\"}；也可直传纯文本作为正文。返回便签 id", "en": "Create a note (Markdown body). Pass JSON in text: {\"title\":\"optional title\",\"body\":\"Markdown body\"}; plain text is also accepted as the body. Returns the note id" } },
+      { "name": "note_list", "usage": { "zh": "/note_list {\"query\":\"关键词\"}", "en": "/note_list {\"query\":\"keyword\"}" }, "description": { "zh": "列出便签（id/标题/更新时间）。text 传 JSON {\"query\":\"可选过滤关键词\"} 或留空列全部", "en": "List notes (id/title/updated time). Pass JSON {\"query\":\"optional filter keyword\"} in text, or leave empty to list all" } },
+      { "name": "note_get", "usage": "/note_get {\"id\":\"n1\"}", "description": { "zh": "读取便签全文（Markdown）。text 传 JSON {\"id\":\"便签id\"} 或直接传 id", "en": "Read a note's full Markdown body. Pass JSON {\"id\":\"note id\"} in text, or the id directly" } },
+      { "name": "note_update", "usage": { "zh": "/note_update {\"id\":\"n1\",\"title\":\"新标题\",\"body\":\"新正文\"}", "en": "/note_update {\"id\":\"n1\",\"title\":\"New title\",\"body\":\"New body\"}" }, "description": { "zh": "修改便签。text 传 JSON：{\"id\":\"必填\",\"title\":\"可选\",\"body\":\"可选，Markdown\"}", "en": "Update a note. Pass JSON in text: {\"id\":\"required\",\"title\":\"optional\",\"body\":\"optional, Markdown\"}" } },
+      { "name": "note_delete", "usage": "/note_delete {\"id\":\"n1\"}", "description": { "zh": "删除便签。text 传 JSON {\"id\":\"便签id\"} 或直接传 id", "en": "Delete a note. Pass JSON {\"id\":\"note id\"} in text, or the id directly" } },
+      { "name": "todo_add", "usage": { "zh": "/todo_add {\"text\":\"事项\",\"due\":\"2026-12-01\"}", "en": "/todo_add {\"text\":\"Task\",\"due\":\"2026-12-01\"}" }, "description": { "zh": "新建待办。text 传 JSON：{\"text\":\"必填\",\"due\":\"可选 YYYY-MM-DD\",\"priority\":\"可选 高/中/低\"}；也可直传纯文本", "en": "Create a todo. Pass JSON in text: {\"text\":\"required\",\"due\":\"optional YYYY-MM-DD\",\"priority\":\"optional 高/中/低 (high/medium/low)\"}; plain text is also accepted" } },
+      { "name": "todo_list", "usage": "/todo_list {\"filter\":\"open\"}", "description": { "zh": "列出待办（含完成状态与截止日期）。text 传 JSON {\"filter\":\"all|open|done\"} 或留空列全部", "en": "List todos (with done status and due dates). Pass JSON {\"filter\":\"all|open|done\"} in text, or leave empty to list all" } },
+      { "name": "todo_update", "usage": "/todo_update {\"id\":\"t1\",\"done\":true}", "description": { "zh": "修改待办。text 传 JSON：{\"id\":\"必填\",\"done\":true/false 可选,\"text\":\"可选\",\"due\":\"可选，空串清除\"}", "en": "Update a todo. Pass JSON in text: {\"id\":\"required\",\"done\":true/false optional,\"text\":\"optional\",\"due\":\"optional, empty string clears it\"}" } },
+      { "name": "todo_delete", "usage": "/todo_delete {\"id\":\"t1\"}", "description": { "zh": "删除待办。text 传 JSON {\"id\":\"待办id\"} 或直接传 id", "en": "Delete a todo. Pass JSON {\"id\":\"todo id\"} in text, or the id directly" } },
+      { "name": "remind_add", "usage": { "zh": "/remind_add {\"text\":\"喝水\",\"at\":\"2026-11-26 15:00\"}", "en": "/remind_add {\"text\":\"Drink water\",\"at\":\"2026-11-26 15:00\"}" }, "description": { "zh": "新建定时提醒，到点主动通知并朗读。text 传 JSON：{\"text\":\"必填\",\"at\":\"必填：YYYY-MM-DD HH:mm / HH:mm / +10m / +2h\"}", "en": "Create a timed reminder; notifies proactively (and speaks) when due. Pass JSON in text: {\"text\":\"required\",\"at\":\"required: YYYY-MM-DD HH:mm / HH:mm / +10m / +2h\"}" } },
+      { "name": "remind_list", "usage": "/remind_list", "description": { "zh": "列出提醒（时间/内容/是否已提醒）。text 留空或 {}", "en": "List reminders (time/text/fired status). Leave text empty or pass {}" } },
+      { "name": "remind_update", "usage": "/remind_update {\"id\":\"r1\",\"at\":\"+10m\"}", "description": { "zh": "修改提醒。text 传 JSON：{\"id\":\"必填\",\"text\":\"可选\",\"at\":\"可选，改时间后重新待触发\"}", "en": "Update a reminder. Pass JSON in text: {\"id\":\"required\",\"text\":\"optional\",\"at\":\"optional; changing the time re-arms the reminder\"}" } },
+      { "name": "remind_delete", "usage": "/remind_delete {\"id\":\"r1\"}", "description": { "zh": "删除提醒。text 传 JSON {\"id\":\"提醒id\"} 或直接传 id", "en": "Delete a reminder. Pass JSON {\"id\":\"reminder id\"} in text, or the id directly" } },
+      { "name": "prefs_set", "usage": "/prefs_set {\"panelTopmost\":true,\"opacity\":{\"n1\":80},\"size\":{\"n1\":[500,700]}}", "description": { "zh": "保存面板偏好（置顶开关、弹窗可见度 20-100、弹窗尺寸 260-1600x260-1200，均按条目 id 独立持久化，便签/待办/提醒通用），面板 UI 使用", "en": "Save panel preferences (always-on-top, popup opacity 20-100, popup size 260-1600x260-1200; persisted per item id, shared by notes/todos/reminders). Used by the panel UI" } },
+      { "name": "board", "usage": "/board", "description": { "zh": "返回便签/待办/提醒全量状态与面板偏好 JSON（面板 UI 使用）", "en": "Return full notes/todos/reminders state and panel preferences as JSON (used by the panel UI)" } }
+    ],
+    "events": ["app.startup", "ui.language-changed"],
+    "ui": {
+      "toolbar": [
+        { "label": { "zh": "签", "en": "Note" }, "title": { "zh": "便签待办提醒", "en": "Notes · Todos · Reminders" }, "panel": true }
+      ],
+      "panel": {
+        "title": { "zh": "便签 · 待办 · 提醒", "en": "Notes · Todos · Reminders" },
+        "entry": "ui/index.html",
+        "width": 460,
+        "height": 640
+      }
+    }
+  },
+  "config": {
+    "speakReminders": { "type": "bool", "label": { "zh": "提醒时朗读", "en": "Read reminders aloud" }, "description": { "zh": "到点提醒除气泡/对话外是否语音朗读", "en": "Whether to speak reminders aloud in addition to the toast/chat message" }, "default": "true" }
+  }
+}

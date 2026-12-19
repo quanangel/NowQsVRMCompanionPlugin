@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>插件模板面板</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    padding: 16px; background: #0e111a; color: #e8eaf2;
+    font-family: "Segoe UI", "Microsoft YaHei", sans-serif; font-size: 13px;
+  }
+  h3 { margin-bottom: 12px; color: #bcd0ff; }
+  input, button {
+    font: inherit; color: #e8eaf2;
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px; padding: 6px 10px;
+  }
+  input { width: 100%; margin-bottom: 8px; }
+  button { cursor: pointer; }
+  button:hover { background: rgba(122,162,255,0.25); }
+  .row { display: flex; gap: 8px; margin-bottom: 10px; }
+  pre {
+    padding: 10px; min-height: 60px; white-space: pre-wrap;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px; color: #cdd4e6;
+  }
+</style>
+</head>
+<body>
+  <h3 id="h"></h3>
+  <input id="text" />
+  <div class="row">
+    <button id="invoke"></button>
+    <button id="append"></button>
+    <button id="close"></button>
+  </div>
+  <pre id="out"></pre>
+
+<script>
+  // === i18n 范式（中/英）===
+  // init.language 初始化，宿主 {type:'language'} 消息活刷新（与插件侧 ui.language-changed 同步）。
+  // 静态文案集中在 applyI18n()；动态输出用 m(zh, en)。
+  let LANG = 'zh'
+  const m = (zh, en) => (LANG === 'en' ? en : zh)
+  let hasOutput = false
+
+  function applyI18n() {
+    document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN'
+    document.title = m('插件模板面板', 'Plugin Template Panel')
+    document.getElementById('h').textContent = m('插件模板面板', 'Plugin Template Panel')
+    document.getElementById('text').placeholder = m('输入名字，点击调用 greet', 'Type a name, then invoke greet')
+    document.getElementById('invoke').textContent = m('调用 greet', 'Invoke greet')
+    document.getElementById('append').textContent = m('写入对话', 'Append to chat')
+    document.getElementById('close').textContent = m('关闭', 'Close')
+    if (!hasOutput) document.getElementById('out').textContent = m('等待操作…', 'Waiting…')
+  }
+
+  // === postMessage 桥 ===
+  // 所有发往宿主的消息必须带 vrc: true
+  const post = (msg) => parent.postMessage({ vrc: true, ...msg }, '*')
+  let seq = 0
+
+  document.getElementById('invoke').onclick = () => {
+    const id = ++seq
+    post({ type: 'invoke', id, name: 'greet', args: document.getElementById('text').value })
+  }
+
+  document.getElementById('append').onclick = () => {
+    const text = document.getElementById('text').value.trim()
+    if (text) post({ type: 'chat.append', text })
+  }
+
+  document.getElementById('close').onclick = () => post({ type: 'close' })
+
+  // 接收宿主消息：init（含 language）/ language 活刷新 / result 命令结果
+  window.addEventListener('message', (e) => {
+    const d = e.data
+    if (d && d.type === 'language') {
+      LANG = d.language === 'en' ? 'en' : 'zh'
+      applyI18n()
+      return
+    }
+    if (d && d.type === 'init') {
+      if (d.language) LANG = d.language === 'en' ? 'en' : 'zh'
+      applyI18n()
+      return
+    }
+    if (!d || d.type !== 'result') return
+    const out = document.getElementById('out')
+    hasOutput = true
+    out.textContent = d.error ? m('错误：', 'Error: ') + d.error : (d.text || m('（无输出）', '(no output)'))
+  })
+
+  applyI18n()
+  // 通知宿主已就绪
+  post({ type: 'ready' })
+</script>
+</body>
+</html>
