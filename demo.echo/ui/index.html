@@ -5,24 +5,53 @@
 <title>回声面板</title>
 <style>
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
   body {
-    margin: 0; padding: 16px; background: #0e111a; color: #e8eaf2;
-    font-family: "Segoe UI", "Microsoft YaHei", sans-serif; font-size: 13px;
+    padding: 14px; min-height: 100vh; display: flex; flex-direction: column; gap: 8px;
+    background: transparent; color: #2b3242; color-scheme: light;
+    font: 12px/1.6 "Segoe UI", "Microsoft YaHei", "Noto Sans CJK SC", "PingFang SC", sans-serif;
+    overflow-wrap: anywhere;
   }
-  h3 { margin: 0 0 12px; font-size: 14px; color: #bcd0ff; }
-  input, button, textarea {
-    font: inherit; color: #e8eaf2; background: rgba(255,255,255,0.07);
-    border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 6px 8px;
+  h3 { margin: 0; font-size: 13px; font-weight: 600; color: #1c2333; }
+  input, textarea {
+    font: inherit; color: #2b3242; background: rgba(255,255,255,.9);
+    border: 1px solid rgba(30,40,90,.14); border-radius: 8px; padding: 6px 8px; min-width: 0;
   }
-  input { width: 100%; margin-bottom: 8px; }
-  button { cursor: pointer; }
-  button:hover { background: rgba(122,162,255,0.25); }
-  .row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  input { width: 100%; }
+  input:focus, textarea:focus { outline: 1px solid rgba(124,92,255,.5); border-color: rgba(124,92,255,.5); }
+  button {
+    font: inherit; color: #3c4356; background: rgba(255,255,255,.85);
+    border: 1px solid rgba(30,40,90,.14); border-radius: 8px; padding: 5px 10px; cursor: pointer;
+  }
+  button:not(:disabled):hover { background: #fff; border-color: rgba(30,40,90,.22); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible { outline: 2px solid rgba(124,92,255,.55); outline-offset: 1px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
   pre {
-    margin: 10px 0 0; padding: 10px; min-height: 80px; white-space: pre-wrap;
-    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 8px; color: #cdd4e6;
+    margin: 0; padding: 8px 10px; min-height: 80px; flex: 1; overflow: auto;
+    white-space: pre-wrap; word-break: break-word;
+    background: rgba(255,255,255,.7); border: 1px solid rgba(30,40,90,.08);
+    border-radius: 10px; color: #3c4356;
+    font: 12px/1.6 Consolas, "DejaVu Sans Mono", "Microsoft YaHei", monospace;
   }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(120,130,160,.28); border-radius: 4px; }
+  /* 深色主题（设置→通用→主题）：body[data-theme="dark"] 由宿主 theme 消息切换 */
+  body[data-theme="dark"] { background: #0e111a; color: #cdd4e6; color-scheme: dark; }
+  body[data-theme="dark"] h3 { color: #aab6d4; }
+  body[data-theme="dark"] input, body[data-theme="dark"] textarea {
+    color: #e6ebf7; background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.12);
+  }
+  body[data-theme="dark"] input:focus, body[data-theme="dark"] textarea:focus {
+    outline-color: rgba(124,199,255,.5); border-color: rgba(124,199,255,.5);
+  }
+  body[data-theme="dark"] button { color: #cdd4e6; background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.12); }
+  body[data-theme="dark"] button:not(:disabled):hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.2); }
+  body[data-theme="dark"] button:focus-visible, body[data-theme="dark"] input:focus-visible { outline-color: rgba(124,199,255,.6); }
+  body[data-theme="dark"] pre { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.08); color: #cdd4e6; }
+  body[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.16); }
 </style>
 </head>
 <body>
@@ -34,12 +63,20 @@
     <button id="toast"></button>
     <button id="close"></button>
   </div>
-  <pre id="out"></pre>
+  <pre id="out" aria-live="polite"></pre>
 <script>
   // i18n（中/英）：init.language 初始化，宿主 language 消息活刷新（与插件侧 ui.language-changed 同步）
   let LANG = 'zh'
   const m = (zh, en) => (LANG === 'en' ? en : zh)
-  let hasOutput = false
+  // 主题（浅/深）：init.theme 初始化，宿主 theme 消息活刷新；浅色透出宿主玻璃底，深色覆写 #0e111a
+  function applyTheme(v) { document.body.dataset.theme = v === 'dark' ? 'dark' : 'light' }
+  let lastResult = null
+
+  function renderResult() {
+    const out = document.getElementById('out')
+    if (!lastResult) { out.textContent = m('等待操作…', 'Waiting…'); return }
+    out.textContent = lastResult.error ? m('错误：', 'Error: ') + lastResult.error : (lastResult.text || m('（无输出）', '(no output)'))
+  }
 
   function applyI18n() {
     document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN'
@@ -50,7 +87,7 @@
     document.getElementById('append').textContent = m('写入对话', 'Append to chat')
     document.getElementById('toast').textContent = m('主窗口提示', 'Toast in main window')
     document.getElementById('close').textContent = m('关闭面板', 'Close panel')
-    if (!hasOutput) document.getElementById('out').textContent = m('等待操作…', 'Waiting…')
+    renderResult()
   }
 
   const post = (msg) => parent.postMessage({ vrc: true, ...msg }, '*')
@@ -69,22 +106,28 @@
 
   window.addEventListener('message', (e) => {
     const d = e.data
-    if (d && d.type === 'language') {
+    if (!d || d.vrc !== true) return
+    if (d.type === 'theme') {
+      applyTheme(d.theme)
+      return
+    }
+    if (d.type === 'language') {
       LANG = d.language === 'en' ? 'en' : 'zh'
       applyI18n()
       return
     }
-    if (d && d.type === 'init') {
+    if (d.type === 'init') {
+      if (d.theme) applyTheme(d.theme)
       if (d.language) LANG = d.language === 'en' ? 'en' : 'zh'
       applyI18n()
       post({ type: 'invoke', id: 999, name: 'echo', args: m('面板自检', 'panel self-test') })
       return
     }
-    if (!d || d.type !== 'result') return
-    const out = document.getElementById('out')
-    hasOutput = true
-    out.textContent = d.error ? m('错误：', 'Error: ') + d.error : (d.text || m('（无输出）', '(no output)'))
+    if (d.type !== 'result') return
+    lastResult = { error: d.error || '', text: d.text || '' }
+    renderResult()
   })
+  applyTheme('light')
   applyI18n()
   post({ type: 'ready' })
 </script>

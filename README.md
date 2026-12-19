@@ -8,10 +8,10 @@
 
 | 目录 | 插件 ID | 版本 | 平台 | 说明 |
 |------|---------|------|------|------|
-| [`nowqs.screen`](nowqs.screen/) | `nowqs.screen` | 1.23.3 | Windows / Linux | 截屏、贴图、离线 OCR、屏幕翻译、录屏 + 编辑器（Linux 已移植核心链路；摄像头/光标击键提示/滚动截屏待移植） |
-| [`nowqs.notes`](nowqs.notes/) | `nowqs.notes` | 1.2.0 | 全平台 | Markdown 便签、待办清单、定时提醒 + 完整面板 UI |
-| [`demo.echo`](demo.echo/) | `demo.echo` | 0.5.0 | 全平台 | 最小回声演示：命令、工具栏、配置、事件、工具、UI 面板 |
-| [`plugin-template`](plugin-template/) | `com.example.template` | 1.0.0 | 全平台 | 新插件脚手架：双语清单、RPC 示例与 i18n UI 面板 |
+| [`nowqs.screen`](nowqs.screen/) | `nowqs.screen` | 1.23.4 | Windows / Linux | 截屏、贴图、离线 OCR、屏幕翻译、录屏 + 编辑器（Linux 已移植核心链路；摄像头/光标击键提示/滚动截屏待移植） |
+| [`nowqs.notes`](nowqs.notes/) | `nowqs.notes` | 1.2.1 | 全平台 | Markdown 便签、待办清单、定时提醒 + 完整面板 UI |
+| [`demo.echo`](demo.echo/) | `demo.echo` | 0.5.1 | 全平台 | 最小回声演示：命令、工具栏、配置、事件、工具、UI 面板 |
+| [`plugin-template`](plugin-template/) | `com.example.template` | 1.0.1 | 全平台 | 新插件脚手架：双语清单、RPC 示例与适配浅/深主题、中/英双语的 UI 面板 |
 
 每个顶层目录都是一个可直接安装的插件（`manifest.json` + `plugin.js` + 可选 `ui/`）。`plugin-template` 是开发起点，复制并修改后使用。
 
@@ -50,6 +50,17 @@
 - 运行 `node scripts/build-market-index.js` 重新生成 `market/index.json` 并提交。
 - 第三方市场只需提供兼容 `schemaVersion: 1` 的 `index.json`，并在主程序插件市场页的「市场源管理」中添加索引 URL；客户端只接受 `http`/`https` 源，按源独立缓存并在离线时回退缓存。
 - 索引条目中的 `download` 指向 zip：可以是包含 `subdir/manifest.json` 的仓库归档（推荐，主程序按 `subdir` 抽取），也可以是根目录/单层子目录含 `manifest.json` 的单插件 zip。安装时仍校验清单 ID、`apiVersion`、平台门禁、32MB 上限与 zip-slip 防护。
+
+## UI 主题与多语言
+
+插件 UI 面板（`ui/index.html`，单文件、CSS/JS 内联）遵循与宿主一致的浅/深主题与中/英双语规范，`plugin-template/ui/index.html` 是可直接复制的参考实现：
+
+- **浅色主题**：`body` 背景透明（透出宿主 `.plugin-panel` 的浅色玻璃底），文字 `#2b3242`，按钮/输入白玻璃底 `rgba(255,255,255,.85–.9)`，主色 `#7c5cff` / `#6a7bff`。
+- **深色主题**：`body[data-theme="dark"]` 覆写背景 `#0e111a`、文字 `#cdd4e6`、按钮/输入 `rgba(255,255,255,.06–.07)`、主色 `#7cc7ff`；表单控件统一设置 `color-scheme`，滚动条与焦点环一并适配。
+- **消息协议**：`init` 消息带 `theme`（`light`/`dark`）与 `language`（`zh`/`en`）用于初始化；宿主在切换主题/语言时另发 `{ vrc: true, type: 'theme', theme }` 与 `{ vrc: true, type: 'language', language }`，插件 UI 应监听并活刷新。
+- **文案刷新**：静态文案集中在 `applyStatic()`/`applyI18n()`（由 `init` 与 `language` 消息调用）；动态渲染（列表、提示、命令输出、子页面标题、工具栏按钮 `title` 等）用 `m(zh, en)`/`tr(zh, en)` 并在语言切换时按当前语言重渲染，避免残留旧语言。
+- **sidecar 同步**：插件进程按 `initialize.params.language` 初始化文案，并在收到 `ui.language-changed` 事件时切换自身词典；命令回复、气泡、提醒等动态文本同样走双语函数。
+- **通用控件规范**：提供 `button:disabled` 降透明与禁用光标、`:focus-visible` 焦点环、`flex-wrap` 窄窗换行、`overflow-wrap: anywhere` 长文本换行，以及跨平台 CJK 字体回退（`"Segoe UI", "Microsoft YaHei", "Noto Sans CJK SC", "PingFang SC"`）。
 
 ## 开发文档
 

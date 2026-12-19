@@ -6,34 +6,39 @@
 <style>
   * { box-sizing: border-box; margin: 0; }
   [hidden] { display: none !important; }
-  body { background: transparent; color: #2b3242; font: 12px/1.6 "Segoe UI", "Microsoft YaHei", sans-serif; padding: 12px; min-height: 100vh; display: flex; flex-direction: column; }
+  body { background: transparent; color: #2b3242; color-scheme: light; font: 12px/1.6 "Segoe UI", "Microsoft YaHei", "Noto Sans CJK SC", "PingFang SC", sans-serif; padding: 12px; min-height: 100vh; display: flex; flex-direction: column; overflow-wrap: anywhere; }
   button { font: inherit; color: #3c4356; background: rgba(255,255,255,.85); border: 1px solid rgba(30,40,90,.14); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
-  button:hover { background: #fff; border-color: rgba(30,40,90,.22); }
+  button:not(:disabled):hover { background: #fff; border-color: rgba(30,40,90,.22); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid rgba(124,92,255,.55); outline-offset: 1px; }
   button.primary { color: #fff; background: linear-gradient(135deg,#6a7bff,#8b5cf6); border: none; box-shadow: 0 2px 8px rgba(124,92,255,.35); }
-  button.primary:hover { filter: brightness(1.06); }
+  button.primary:not(:disabled):hover { filter: brightness(1.06); }
   button.danger { color: #e05a6a; background: #fdecec; border-color: rgba(224,90,106,.3); }
-  button.danger:hover { background: #fbdcdc; }
+  button.danger:not(:disabled):hover { background: #fbdcdc; }
   #note-new, #todo-new, #remind-new { color: #6a6ff0; background: #eef0ff; border-color: rgba(106,111,240,.35); }
-  #note-new:hover, #todo-new:hover, #remind-new:hover { background: #e4e7ff; }
+  #note-new:not(:disabled):hover, #todo-new:not(:disabled):hover, #remind-new:not(:disabled):hover { background: #e4e7ff; }
   input, textarea, select { font: inherit; color: #2b3242; background: rgba(255,255,255,.9); border: 1px solid rgba(30,40,90,.14); border-radius: 8px; padding: 5px 8px; min-width: 0; }
-  input:focus, textarea:focus { outline: 1px solid rgba(124,92,255,.5); }
+  input:focus, textarea:focus, select:focus { outline: 1px solid rgba(124,92,255,.5); }
   textarea { width: 100%; resize: vertical; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(120,130,160,.28); border-radius: 4px; }
   .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
   .tabs button { flex: 1; border-radius: 10px; padding: 6px 10px; }
   .tabs button.on { color: #fff; background: linear-gradient(135deg,#6a7bff,#8b5cf6); border: none; box-shadow: 0 2px 8px rgba(124,92,255,.35); }
-  .bar { display: flex; gap: 6px; margin-bottom: 8px; align-items: center; }
-  .bar input[type="text"], .bar input:not([type]) { flex: 1; }
+  .bar { display: flex; gap: 6px; margin-bottom: 8px; align-items: center; flex-wrap: wrap; }
+  .bar input[type="text"], .bar input:not([type]) { flex: 1 1 120px; }
   .topbar .tabs { flex: 1; margin-bottom: 0; }
   #note-q { background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%238a91a3'%20stroke-width='2'%20stroke-linecap='round'%3E%3Ccircle%20cx='11'%20cy='11'%20r='7'/%3E%3Cline%20x1='16.5'%20y1='16.5'%20x2='21'%20y2='21'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 8px center; background-size: 14px; padding-left: 28px; }
   .card { background: rgba(255,255,255,.7); border: 1px solid rgba(30,40,90,.08); border-radius: 12px; padding: 10px; margin-bottom: 8px; box-shadow: 0 2px 10px rgba(70,80,160,.08); }
   .card .head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
   .card .head .t { flex: 1; font-weight: 600; color: #1c2333; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .card .head button { padding: 2px 8px; }
+  .card .head button { padding: 2px 8px; flex: none; }
   .hint { color: #8a91a3; font-size: 11px; }
   .err { color: #e05a6a; margin-bottom: 8px; white-space: pre-wrap; }
   .row { display: flex; gap: 6px; align-items: center; padding: 4px 0; border-bottom: 1px dashed rgba(30,40,90,.1); }
   .row:last-child { border-bottom: none; }
-  .row .txt { flex: 1; }
+  .row .txt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .row.done .txt { text-decoration: line-through; color: #8a91a3; }
   .row input[type="checkbox"] { accent-color: #7c5cff; }
   .row button { padding: 2px 8px; }
@@ -60,26 +65,29 @@
   .md h4, .md h5, .md h6 { font-size: 12px; }
   .md p { margin: 3px 0; }
   .md ul, .md ol { padding-left: 20px; margin: 3px 0; }
-  .md code { background: rgba(30,40,90,.08); border-radius: 4px; padding: 1px 4px; font-family: Consolas, monospace; font-size: 11px; }
+  .md code { background: rgba(30,40,90,.08); border-radius: 4px; padding: 1px 4px; font-family: Consolas, "DejaVu Sans Mono", monospace; font-size: 11px; }
   .md pre { background: rgba(30,40,90,.05); border: 1px solid rgba(30,40,90,.1); border-radius: 6px; padding: 6px 8px; overflow-x: auto; margin: 4px 0; }
   .md pre code { background: none; padding: 0; }
   .md blockquote { border-left: 3px solid #7c5cff; background: #eef0ff; border-radius: 0 6px 6px 0; padding: 4px 8px; color: #5a6172; margin: 4px 0; }
   .md hr { border: none; border-top: 1px solid rgba(30,40,90,.12); margin: 6px 0; }
   .md a { color: #6a6ff0; }
   .md del { color: #8a91a3; }
-  .md .preview-limit { max-height: 150px; overflow-y: auto; }
+  .md.preview-limit { max-height: 150px; overflow-y: auto; }
   /* 深色主题（设置→通用→主题）：与设置界面一致的暗色 */
-  body[data-theme="dark"] { background: #0e111a; color: #cdd4e6; }
+  body[data-theme="dark"] { background: #0e111a; color: #cdd4e6; color-scheme: dark; }
+  body[data-theme="dark"] #note-q { background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23aab6d4'%20stroke-width='2'%20stroke-linecap='round'%3E%3Ccircle%20cx='11'%20cy='11'%20r='7'/%3E%3Cline%20x1='16.5'%20y1='16.5'%20x2='21'%20y2='21'/%3E%3C/svg%3E"); }
   body[data-theme="dark"] button { color: #cdd4e6; background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.12); }
-  body[data-theme="dark"] button:hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.2); }
+  body[data-theme="dark"] button:not(:disabled):hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.2); }
+  body[data-theme="dark"] button:focus-visible, body[data-theme="dark"] input:focus-visible, body[data-theme="dark"] textarea:focus-visible, body[data-theme="dark"] select:focus-visible { outline-color: rgba(124,199,255,.6); }
   body[data-theme="dark"] button.primary { color: #7cc7ff; background: rgba(124,199,255,.12); border: 1px solid rgba(124,199,255,.4); box-shadow: none; }
-  body[data-theme="dark"] button.primary:hover { filter: none; background: rgba(124,199,255,.2); }
+  body[data-theme="dark"] button.primary:not(:disabled):hover { filter: none; background: rgba(124,199,255,.2); }
   body[data-theme="dark"] button.danger { color: #ffb4b4; background: rgba(255,180,180,.1); border-color: rgba(255,180,180,.3); }
-  body[data-theme="dark"] button.danger:hover { background: rgba(255,180,180,.18); }
+  body[data-theme="dark"] button.danger:not(:disabled):hover { background: rgba(255,180,180,.18); }
   body[data-theme="dark"] #note-new, body[data-theme="dark"] #todo-new, body[data-theme="dark"] #remind-new { color: #7cc7ff; background: rgba(124,199,255,.12); border-color: rgba(124,199,255,.4); }
-  body[data-theme="dark"] #note-new:hover, body[data-theme="dark"] #todo-new:hover, body[data-theme="dark"] #remind-new:hover { background: rgba(124,199,255,.2); }
+  body[data-theme="dark"] #note-new:not(:disabled):hover, body[data-theme="dark"] #todo-new:not(:disabled):hover, body[data-theme="dark"] #remind-new:not(:disabled):hover { background: rgba(124,199,255,.2); }
   body[data-theme="dark"] input, body[data-theme="dark"] textarea, body[data-theme="dark"] select { color: #e6ebf7; background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.12); }
-  body[data-theme="dark"] input:focus, body[data-theme="dark"] textarea:focus { outline-color: rgba(124,199,255,.5); }
+  body[data-theme="dark"] input:focus, body[data-theme="dark"] textarea:focus, body[data-theme="dark"] select:focus { outline-color: rgba(124,199,255,.5); }
+  body[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.16); }
   body[data-theme="dark"] .tabs button.on { color: #7cc7ff; background: rgba(124,199,255,.14); border: 1px solid rgba(124,199,255,.4); box-shadow: none; }
   body[data-theme="dark"] .card { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.08); box-shadow: none; }
   body[data-theme="dark"] .card .head .t { color: #aab6d4; }
@@ -323,11 +331,13 @@ let route = { page: 'list', kind: '', id: '' }
 let booted = false
 let pinned = false // 编辑/视图窗口自身置顶（不持久化）
 const $ = (id) => document.getElementById(id)
+let errTimer = null
 function showErr(e) {
   const el = $('err')
   el.textContent = String(e && e.message ? e.message : e)
   el.hidden = false
-  setTimeout(() => { el.hidden = true }, 4000)
+  if (errTimer) clearTimeout(errTimer)
+  errTimer = setTimeout(() => { el.hidden = true }, 4000)
 }
 function fmt(ms) {
   const d = new Date(ms), p = (n) => String(n).padStart(2, '0')

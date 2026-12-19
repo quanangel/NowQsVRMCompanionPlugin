@@ -6,14 +6,23 @@
 <style>
   * { box-sizing: border-box; margin: 0; }
   [hidden] { display: none !important; }
-  body { background: transparent; color: #2b3242; font: 12px/1.6 "Segoe UI", "Microsoft YaHei", sans-serif; padding: 12px; min-height: 100vh; display: flex; flex-direction: column; }
+  body { background: transparent; color: #2b3242; color-scheme: light; font: 12px/1.6 "Segoe UI", "Microsoft YaHei", "Noto Sans CJK SC", "PingFang SC", sans-serif; padding: 12px; min-height: 100vh; display: flex; flex-direction: column; overflow-wrap: anywhere; }
   button { font: inherit; color: #3c4356; background: rgba(255,255,255,.85); border: 1px solid rgba(30,40,90,.14); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
-  button:hover { background: #fff; border-color: rgba(30,40,90,.22); }
+  button:not(:disabled):hover { background: #fff; border-color: rgba(30,40,90,.22); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid rgba(124,92,255,.55); outline-offset: 1px; }
   button.primary { color: #fff; background: linear-gradient(135deg,#6a7bff,#8b5cf6); border: none; box-shadow: 0 2px 8px rgba(124,92,255,.35); }
-  button.primary:hover { filter: brightness(1.06); }
+  button.primary:not(:disabled):hover { filter: brightness(1.06); }
   button.danger { color: #e05a6a; background: #fdecec; border-color: rgba(224,90,106,.3); }
-  button.danger:hover { background: #fbdcdc; }
+  button.danger:not(:disabled):hover { background: #fbdcdc; }
   select { font: inherit; color: #3c4356; background: rgba(255,255,255,.85); border: 1px solid rgba(30,40,90,.14); border-radius: 8px; padding: 4px 6px; cursor: pointer; }
+  input[type="text"], input[type="number"], input:not([type]) { font: inherit; color: #3c4356; background: rgba(255,255,255,.85); border: 1px solid rgba(30,40,90,.14); border-radius: 8px; padding: 3px 6px; min-width: 0; }
+  input[type="text"]:focus, input[type="number"]:focus, input:not([type]):focus { outline: 1px solid rgba(124,92,255,.5); border-color: rgba(124,92,255,.5); }
+  input[type="checkbox"] { accent-color: #7c5cff; }
+  input[type="range"] { accent-color: #6a7bff; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(120,130,160,.28); border-radius: 4px; }
   .bar { display: flex; gap: 6px; margin-bottom: 8px; align-items: center; flex-wrap: wrap; }
   .hint { color: #8a91a3; font-size: 11px; }
   .err { color: #e05a6a; margin-bottom: 8px; white-space: pre-wrap; }
@@ -26,7 +35,7 @@
   #help-block h4 { font-size: 11px; color: #3c4356; margin: 6px 0 2px; }
   #help-block h4:first-child { margin-top: 0; }
   #help-block p { margin: 0 0 4px; }
-  .row { display: flex; gap: 6px; align-items: center; padding: 5px 0; border-bottom: 1px dashed rgba(30,40,90,.1); }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 5px 0; border-bottom: 1px dashed rgba(30,40,90,.1); }
   .row:last-child { border-bottom: none; }
   .row .txt { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .row button { padding: 2px 8px; }
@@ -46,20 +55,26 @@
   /* 识字窗口 */
   #page-ocr { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   #ocr-meta { margin-left: auto; }
-  #ocr-text { flex: 1; min-height: 0; resize: none; font: 12px/1.7 Consolas, "Microsoft YaHei", monospace; color: #2b3242; background: rgba(255,255,255,.85); border: 1px solid rgba(30,40,90,.14); border-radius: 8px; padding: 8px 10px; outline: none; }
+  #ocr-text { flex: 1; min-height: 0; resize: none; font: 12px/1.7 Consolas, "DejaVu Sans Mono", "Microsoft YaHei", monospace; color: #2b3242; background: rgba(255,255,255,.85); border: 1px solid rgba(30,40,90,.14); border-radius: 8px; padding: 8px 10px; outline: none; }
   #ocr-text:focus { border-color: rgba(124,92,255,.5); }
   #aa-line { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #8a91a3; margin: 4px 0; flex-wrap: wrap; }
   #aa-line button { padding: 2px 8px; }
   #aa-line button.on { color: #7c5cff; border-color: rgba(124,92,255,.55); background: rgba(124,92,255,.12); }
   /* 深色主题（设置→通用→主题）：与设置界面一致的暗色 */
-  body[data-theme="dark"] { background: #0e111a; color: #cdd4e6; }
+  body[data-theme="dark"] { background: #0e111a; color: #cdd4e6; color-scheme: dark; }
   body[data-theme="dark"] button { color: #cdd4e6; background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.12); }
-  body[data-theme="dark"] button:hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.2); }
+  body[data-theme="dark"] button:not(:disabled):hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.2); }
+  body[data-theme="dark"] button:focus-visible, body[data-theme="dark"] input:focus-visible, body[data-theme="dark"] textarea:focus-visible, body[data-theme="dark"] select:focus-visible { outline-color: rgba(124,199,255,.6); }
   body[data-theme="dark"] button.primary { color: #7cc7ff; background: rgba(124,199,255,.12); border: 1px solid rgba(124,199,255,.4); box-shadow: none; }
-  body[data-theme="dark"] button.primary:hover { filter: none; background: rgba(124,199,255,.2); }
+  body[data-theme="dark"] button.primary:not(:disabled):hover { filter: none; background: rgba(124,199,255,.2); }
   body[data-theme="dark"] button.danger { color: #ffb4b4; background: rgba(255,180,180,.1); border-color: rgba(255,180,180,.3); }
-  body[data-theme="dark"] button.danger:hover { background: rgba(255,180,180,.18); }
+  body[data-theme="dark"] button.danger:not(:disabled):hover { background: rgba(255,180,180,.18); }
   body[data-theme="dark"] select { color: #cdd4e6; background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.12); }
+  body[data-theme="dark"] input[type="text"], body[data-theme="dark"] input[type="number"], body[data-theme="dark"] input:not([type]) { color: #e6ebf7; background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.12); }
+  body[data-theme="dark"] input[type="text"]:focus, body[data-theme="dark"] input[type="number"]:focus, body[data-theme="dark"] input:not([type]):focus { outline-color: rgba(124,199,255,.5); border-color: rgba(124,199,255,.5); }
+  body[data-theme="dark"] input[type="checkbox"] { accent-color: #7aa2ff; }
+  body[data-theme="dark"] input[type="range"] { accent-color: #7aa2ff; }
+  body[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.16); }
   body[data-theme="dark"] .hint { color: #8891a8; }
   body[data-theme="dark"] .err { color: #ffb4b4; }
   body[data-theme="dark"] .checkline input { accent-color: #7aa2ff; }
@@ -120,8 +135,9 @@
   .rb-box { display: flex; flex-direction: column; gap: 10px; }
   .rb-info { font-size: 12px; color: #6b7280; }
   body[data-theme="dark"] .rb-info { color: #9aa3b8; }
-  .rb-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
-  .rb-row select { flex: 1; }
+  .rb-row { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 1.5; }
+  .rb-row > span { flex: 1; min-width: 0; }
+  .rb-row select { flex: 1; min-width: 0; }
   .rb-btns { display: flex; gap: 8px; }
   .rb-count { font-size: 40px; font-weight: 700; text-align: center; color: #6a7bff; line-height: 1.2; }
   .rb-time { font-size: 13px; font-weight: 600; }
@@ -407,6 +423,23 @@ function applyStatic() {
   T('lbl-zoom', '自动缩放聚焦鼠标', 'Auto-zoom to follow the mouse')
   T('ed-export', '导出', 'Export')
   T('edit-hint', '预览走本地回环流（Range _seek）；±1帧逐帧查看、存帧登记为截屏；入/出点=时间裁剪、x/y/w/h=画面裁剪（自动偶数）；「删除段」把入/出区间加入多段删除（点段块移除）、「加速段」按变速值分段加速（点段块移除）；变速 setpts+atempo 链保音画同步；「自动缩放聚焦鼠标」按录屏鼠标轨迹逐帧跟随放大（需轨迹）；动图格式（GIF/WebP/APNG/AVIF）默认 12fps 宽 640 无声；导出异步、进度见此，完成登记录屏列表', 'Preview streams from the local loopback server (Range _seek); ±1-frame stepping, saved frames are registered as screenshots; in/out points = time trim, x/y/w/h = frame crop (auto-even); "Add cut" adds the in/out range to multi-segment cuts (click a segment block to remove it), "Add speed" speeds up segments by the speed value (click to remove); speed uses a setpts+atempo chain to keep audio in sync; "Auto-zoom to follow the mouse" zooms frame by frame along the recorded mouse track (track required); animated formats (GIF/WebP/APNG/AVIF) default to 12fps, width 640, no audio; export is async — progress shows here and the result is registered in the recordings list')
+  $('sel-text-input').placeholder = tr('输入文字后回车', 'Type text, then press Enter')
+}
+// 录屏工具栏（recbar 子页）静态文案：initRecbar 初始化，language 消息活刷新
+function applyRecbarStatic() {
+  $('rb-src-label').textContent = tr('声音来源', 'Audio source')
+  const opts = $('rb-source').options
+  opts[0].textContent = tr('系统声音', 'System audio')
+  opts[1].textContent = tr('麦克风', 'Microphone')
+  opts[2].textContent = tr('系统+麦克风', 'System + mic')
+  opts[3].textContent = tr('无声', 'No audio')
+  $('rb-full-label').textContent = tr('全屏（光标所在屏幕）', 'Fullscreen (monitor under cursor)')
+  $('rb-hide-label').textContent = tr('倒计时 3 秒后自隐工具栏（推荐，避免录进画面）', 'Auto-hide the toolbar after a 3s countdown (recommended; keeps it out of the video)')
+  $('rb-start').textContent = tr('开始', 'Start')
+  $('rb-cancel').textContent = tr('取消', 'Cancel')
+  $('rb-stop').textContent = tr('停止', 'Stop')
+  $('rb-hidenow').textContent = tr('隐藏工具栏', 'Hide toolbar')
+  $('rb-hint').textContent = tr('Wayland 无逐窗捕获排除：保留工具栏可能录进画面；停止也可用面板「停止」或 Ctrl+Alt+R', 'Wayland has no per-window capture exclusion: keeping the toolbar may record it; stop also via the panel Stop or Ctrl+Alt+R')
 }
 // ---------- 宿主桥 ----------
 let seq = 1
@@ -437,7 +470,11 @@ window.addEventListener('message', (e) => {
       }
       if (route.page === 'pin' && shot) post({ type: 'title', text: tr('贴图 · ' + shot.id + '（' + shot.w + '×' + shot.h + '）', 'Pin · ' + shot.id + ' (' + shot.w + '×' + shot.h + ')') })
       if (route.page === 'ocr') void loadOcr()
-      if (route.page === 'select' && selImg) selInfo(selHint())
+      if (route.page === 'recbar') applyRecbarStatic()
+      if (route.page === 'select' && selImg) {
+        if (annoUIReady) { hidePops(); initToolbar() }
+        selInfo(selHint())
+      }
     }
   }
   else if (d.type === 'pin-toggle') { void togglePin() }
@@ -468,11 +505,13 @@ let zoomTimer = null
 function esc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
+let errTimer = null
 function showErr(e) {
   const el = $('err')
   el.textContent = String(e && e.message ? e.message : e)
   el.hidden = false
-  setTimeout(() => { el.hidden = true }, 4000)
+  if (errTimer) clearTimeout(errTimer)
+  errTimer = setTimeout(() => { el.hidden = true }, 4000)
 }
 function fmt(ms) {
   const d = new Date(ms), p = (n) => String(n).padStart(2, '0')
@@ -1060,19 +1099,7 @@ let rbStarted = false
 let rbFullSynced = false // 全屏勾选只随会话初始化一次，免 tick 重置丢用户选择
 let rbTimer = null // 记录 146：recbar 轮询句柄（会话结束 clearInterval 止 spam）
 async function initRecbar() {
-  $('rb-src-label').textContent = tr('声音来源', 'Audio source')
-  const opts = $('rb-source').options
-  opts[0].textContent = tr('系统声音', 'System audio')
-  opts[1].textContent = tr('麦克风', 'Microphone')
-  opts[2].textContent = tr('系统+麦克风', 'System + mic')
-  opts[3].textContent = tr('无声', 'No audio')
-  $('rb-full-label').textContent = tr('全屏（光标所在屏幕）', 'Fullscreen (monitor under cursor)')
-  $('rb-hide-label').textContent = tr('倒计时 3 秒后自隐工具栏（推荐，避免录进画面）', 'Auto-hide the toolbar after a 3s countdown (recommended; keeps it out of the video)')
-  $('rb-start').textContent = tr('开始', 'Start')
-  $('rb-cancel').textContent = tr('取消', 'Cancel')
-  $('rb-stop').textContent = tr('停止', 'Stop')
-  $('rb-hidenow').textContent = tr('隐藏工具栏', 'Hide toolbar')
-  $('rb-hint').textContent = tr('Wayland 无逐窗捕获排除：保留工具栏可能录进画面；停止也可用面板「停止」或 Ctrl+Alt+R', 'Wayland has no per-window capture exclusion: keeping the toolbar may record it; stop also via the panel Stop or Ctrl+Alt+R')
+  applyRecbarStatic()
   const tick = async () => {
     let j = null
     try { j = JSON.parse(await invoke('screen_rec_status')) } catch { return }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-19T14:16:20.013Z",
+  "updatedAt": "2026-12-19T17:23:49.503Z",
   "plugins": [
     {
       "id": "demo.echo",
@@ -8,7 +8,7 @@
         "zh": "回声演示",
         "en": "Echo Demo"
       },
-      "version": "0.5.0",
+      "version": "0.5.1",
       "apiVersion": "1",
       "description": {
         "zh": "回显演示：命令 / 工具栏 / 配置 / 事件 / 工具 / UI 面板",
@@ -26,8 +26,8 @@
       "subdir": "demo.echo",
       "download": "http://git.nowqs.top/NowQs/vrm-companion-plugin/archive/main.zip",
       "changelog": {
-        "zh": "回声演示插件：命令、工具栏、配置、事件、LLM 工具与 UI 面板示例。",
-        "en": "Echo demo plugin: commands, toolbar, config, events, LLM tools and UI panel example."
+        "zh": "回声演示插件：命令、工具栏、配置、事件、LLM 工具与 UI 面板示例；面板适配浅/深主题与中/英双语。",
+        "en": "Echo demo plugin: commands, toolbar, config, events, LLM tools and UI panel example; panel supports light/dark themes and zh/en UI."
       },
       "minAppVersion": "0.107.0",
       "commands": [
@@ -43,7 +43,7 @@
         "zh": "便签待办提醒",
         "en": "Notes · Todos · Reminders"
       },
-      "version": "1.2.0",
+      "version": "1.2.1",
       "apiVersion": "1",
       "description": {
         "zh": "Markdown 便签、待办清单、定时提醒；增删查改齐全，支持命令面板 / LLM 工具 / 技能调用",
@@ -63,8 +63,8 @@
       "subdir": "nowqs.notes",
       "download": "http://git.nowqs.top/NowQs/vrm-companion-plugin/archive/main.zip",
       "changelog": {
-        "zh": "Markdown 便签、待办清单与定时提醒，支持命令面板、LLM 工具和技能调用。",
-        "en": "Markdown notes, todo lists and timed reminders, usable from the palette, LLM tools and skills."
+        "zh": "Markdown 便签、待办清单与定时提醒，支持命令面板、LLM 工具和技能调用；面板适配浅/深主题与中/英双语。",
+        "en": "Markdown notes, todo lists and timed reminders, usable from the palette, LLM tools and skills; panel supports light/dark themes and zh/en UI."
       },
       "minAppVersion": "0.107.0",
       "commands": [
@@ -95,7 +95,7 @@
         "zh": "截屏贴图",
         "en": "Screen & Pin"
       },
-      "version": "1.23.3",
+      "version": "1.23.4",
       "apiVersion": "1",
       "description": {
         "zh": "区域/全屏截屏（eSearch 风格选区标注：移动/矩形/椭圆/箭头/画笔/文字/马赛克/取色器/模糊，8 色 3 线宽、圆角/羽化、F2 四则运算精调、框选后自动识字/翻译/复制/贴图）、屏幕贴图（缩放/可见度/置顶）、离线识字（OCR）、屏幕翻译、录屏（ffmpeg 画面+系统声音/麦克风/系统+麦克风同录/无声、摄像头+虚拟背景抠像、区域选区 F2 自定义大小、光标高亮/击键浮显提示、编辑器预览/逐帧/裁剪/变速/多段删除/分段变速/鼠标缩放跟随/六格式导出）、以图搜图（百度，失败兜底剪贴板+引擎页）、复制/另存/管理；参考 eSearch，支持命令面板 / LLM 工具 / 技能调用。Linux（记录 127/139/144）：截屏核心链可用——X11 ffmpeg x11grab / xdg-desktop-portal Screenshot（GNOME）/ wlroots grim 三级梯，选区与标注编辑器已移植（记录 139，对齐 Windows：9 工具、8 色 3 线宽、圆角/羽化、F2 精调），OCR=tesseract、剪贴板=xclip/wl-copy、另存=zenity（缺省自动存 Pictures）、打开=xdg-open；录屏已移植（记录 144/146/147：Wayland GNOME Screencast / X11 x11grab + pulse 系统/麦克风音频、web 录屏工具栏倒计时自隐、播放主动发现 XAUTHORITY；光标/击键提示/摄像头/滚动截屏待移植）",
@@ -119,8 +119,8 @@
       "subdir": "nowqs.screen",
       "download": "http://git.nowqs.top/NowQs/vrm-companion-plugin/archive/main.zip",
       "changelog": {
-        "zh": "截屏、贴图、离线 OCR、屏幕翻译与录屏编辑器（Windows / Linux）。",
-        "en": "Screenshot, pin, offline OCR, screen translation and recording editor (Windows / Linux)."
+        "zh": "截屏、贴图、离线 OCR、屏幕翻译与录屏编辑器（Windows / Linux）；面板适配浅/深主题与中/英双语。",
+        "en": "Screenshot, pin, offline OCR, screen translation and recording editor (Windows / Linux); panel supports light/dark themes and zh/en UI."
       },
       "minAppVersion": "0.107.0",
       "commands": [
@@ -170,7 +170,7 @@
         "zh": "插件模板",
         "en": "Plugin Template"
       },
-      "version": "1.0.0",
+      "version": "1.0.1",
       "apiVersion": "1",
       "description": {
         "zh": "复制此目录并修改，作为新插件的起点",
@@ -188,8 +188,8 @@
       "subdir": "plugin-template",
       "download": "http://git.nowqs.top/NowQs/vrm-companion-plugin/archive/main.zip",
       "changelog": {
-        "zh": "新插件脚手架：双语清单、RPC 示例与 i18n UI 面板，可复制后作为开发起点。",
-        "en": "New plugin scaffold: bilingual manifest, RPC example and i18n UI panel to copy as a starting point."
+        "zh": "新插件脚手架：双语清单、RPC 示例与适配浅/深主题、中/英双语的 UI 面板，可复制后作为开发起点。",
+        "en": "New plugin scaffold: bilingual manifest, RPC example and a UI panel with light/dark themes and zh/en i18n to copy as a starting point."
       },
       "minAppVersion": "0.107.0",
       "commands": [

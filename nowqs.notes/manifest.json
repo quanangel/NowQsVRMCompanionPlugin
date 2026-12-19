@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "nowqs.notes",
   "name": { "zh": "便签待办提醒", "en": "Notes · Todos · Reminders" },
-  "version": "1.2.0",
+  "version": "1.2.1",
   "apiVersion": "1",
   "description": { "zh": "Markdown 便签、待办清单、定时提醒；增删查改齐全，支持命令面板 / LLM 工具 / 技能调用", "en": "Markdown notes, todo lists and timed reminders; full CRUD, usable from the command palette / LLM tools / skills" },
   "author": "NowQs",

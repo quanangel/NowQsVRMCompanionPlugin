@@ -1,8 +1,8 @@
 {
   "tags": ["template", "模板", "开发"],
   "changelog": {
-    "zh": "新插件脚手架：双语清单、RPC 示例与 i18n UI 面板，可复制后作为开发起点。",
-    "en": "New plugin scaffold: bilingual manifest, RPC example and i18n UI panel to copy as a starting point."
+    "zh": "新插件脚手架：双语清单、RPC 示例与适配浅/深主题、中/英双语的 UI 面板，可复制后作为开发起点。",
+    "en": "New plugin scaffold: bilingual manifest, RPC example and a UI panel with light/dark themes and zh/en i18n to copy as a starting point."
   },
   "minAppVersion": "0.107.0"
 }
