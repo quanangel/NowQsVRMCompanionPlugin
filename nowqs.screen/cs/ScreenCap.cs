@@ -1625,7 +1625,7 @@ static class ScreenCap
         {
             try
             {
-                System.IO.File.AppendAllText(@"C:\Users\quana\AppData\Local\Temp\opencode\perf-dbg.txt",
+                System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "nowqs-perf-dbg.txt"),
                     "tc=" + Environment.TickCount + " pN=" + pN + " last=" + lastPaintMs + " mN=" + mN + " tAll=" + tAll + " rg=" + lastRg
                     + " tAvg=" + (tN > 0 ? tMs / tN : 0) + " mAvg=" + (mN > 0 ? mMs / mN : 0) + " wAvg=" + (wN > 0 ? wMs / wN : 0)
                     + " dN=" + dN + "/" + dmN + "/" + duN + " cap=" + dbgCap + " drag=" + dbgDrag + " ed=" + editing
@@ -1790,7 +1790,7 @@ static class ScreenCap
                 SetWindowPos(mf.Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // SWP_NOSIZE|NOMOVE|NOACTIVATE
             Invalidate(); // 静态底图首帧（此后 Overlay 每帧零提交）
 #if DEBUGAFF
-            try { System.IO.File.WriteAllText(@"C:\Users\quana\AppData\Local\Temp\opencode\overlay-hwnd.txt", Handle.ToInt64().ToString()); } catch { }
+            try { System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "nowqs-overlay-hwnd.txt"), Handle.ToInt64().ToString()); } catch { }
 #endif
             paintTick = new System.Windows.Forms.Timer();
             paintTick.Interval = 33;
