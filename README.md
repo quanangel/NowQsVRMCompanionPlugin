@@ -17,6 +17,14 @@
 
 每个顶层目录都是一个可直接安装的插件（`manifest.json` + `plugin.js` + 可选 `ui/`）。`plugin-template` 是开发起点，复制并修改后使用。
 
+## 与主程序进度同步（截至主程序记录 191）
+
+- 当前主程序版本线：v0.107；本仓库 6 个官方插件的 `apiVersion` 均为 `"1"`，官方市场索引 `market/index.json` 与各插件 `manifest.json` / `market.json` 版本一致。
+- 主程序记录 188：`nowqs.notes` / `nowqs.screen` / `demo.echo` / `plugin-template` 的 UI 完成浅/深主题与中/英双语适配，本仓库同步补充「UI 主题与多语言」规范。
+- 主程序记录 189：原 `nowqs.notes` 拆分为 `nowqs.notes` 2.0.0（便签）、`nowqs.todos` 1.0.0（待办）、`nowqs.reminders` 1.0.0（提醒），各自独立数据并在首次启动时从旧 `plugin-data/nowqs.notes/data.json` 过滤迁移；官方市场索引更新为 6 个插件。
+- 主程序记录 190：宿主插件管理页的「面板」「设置」按钮改为开关切换（对应窗口已打开时再次点击关闭，否则打开/聚焦）；插件清单、sidecar 协议与面板 UI 无需改动。
+- 主程序记录 191：宿主主界面透明区域支持鼠标点击穿透（仅模型可见区域与可见控件响应鼠标，并保留整窗手动穿透开关）；插件面板/设置窗口行为不受影响，插件无需改动。
+
 ## 环境要求
 
 - [Node.js](https://nodejs.org) 18+：本仓库所有插件均为 Node.js sidecar（`entry.command = "node"`），需在 PATH 中可用。
