@@ -2,7 +2,7 @@
 
 [NowQsVRMCompanion](http://git.nowqs.top/NowQs/vrm-companion) 的官方示例与配套插件仓库。
 
-> 从 v0.107 起，插件源码独立于主程序仓库维护；主程序首次运行不再自动播种示例插件，需按下方说明手动安装。
+> 从 v0.107 起，插件源码独立于主程序仓库维护；主程序首次运行不再自动播种示例插件，需按下方说明手动安装。插件开发指南 [`PLUGINS.md`](PLUGINS.md) 也随本仓库维护。
 
 ## 插件列表
 
@@ -15,15 +15,17 @@
 | [`demo.echo`](demo.echo/) | `demo.echo` | 0.5.1 | 全平台 | 最小回声演示：命令、工具栏、配置、事件、工具、UI 面板 |
 | [`plugin-template`](plugin-template/) | `com.example.template` | 1.0.1 | 全平台 | 新插件脚手架：双语清单、RPC 示例与适配浅/深主题、中/英双语的 UI 面板 |
 
-每个顶层目录都是一个可直接安装的插件（`manifest.json` + `plugin.js` + 可选 `ui/`）。`plugin-template` 是开发起点，复制并修改后使用。
+每个顶层目录都是一个可直接安装的插件（`manifest.json` + `plugin.js` + 可选 `ui/`）。`plugin-template` 是开发起点，复制并修改后使用。完整的插件开发指南（清单 schema、RPC 协议、生命周期、权限、UI 面板桥与调试技巧）见本仓库 [`PLUGINS.md`](PLUGINS.md)。
 
-## 与主程序进度同步（截至主程序记录 191）
+## 与主程序进度同步（截至主程序记录 193）
 
 - 当前主程序版本线：v0.107；本仓库 6 个官方插件的 `apiVersion` 均为 `"1"`，官方市场索引 `market/index.json` 与各插件 `manifest.json` / `market.json` 版本一致。
 - 主程序记录 188：`nowqs.notes` / `nowqs.screen` / `demo.echo` / `plugin-template` 的 UI 完成浅/深主题与中/英双语适配，本仓库同步补充「UI 主题与多语言」规范。
 - 主程序记录 189：原 `nowqs.notes` 拆分为 `nowqs.notes` 2.0.0（便签）、`nowqs.todos` 1.0.0（待办）、`nowqs.reminders` 1.0.0（提醒），各自独立数据并在首次启动时从旧 `plugin-data/nowqs.notes/data.json` 过滤迁移；官方市场索引更新为 6 个插件。
 - 主程序记录 190：宿主插件管理页的「面板」「设置」按钮改为开关切换（对应窗口已打开时再次点击关闭，否则打开/聚焦）；插件清单、sidecar 协议与面板 UI 无需改动。
 - 主程序记录 191：宿主主界面透明区域支持鼠标点击穿透（仅模型可见区域与可见控件响应鼠标，并保留整窗手动穿透开关）；插件面板/设置窗口行为不受影响，插件无需改动。
+- 主程序记录 192：两仓库同步更新文档，补充透明区域自动穿透、插件市场/已安装双页签与官方市场索引入口说明。
+- 主程序记录 193：插件开发指南 `PLUGINS.md` 由主程序仓库迁入本仓库维护；主程序仓库仅保留跳转入口并更新相关文档链接，不涉及程序代码与插件运行。
 
 ## 环境要求
 
@@ -87,7 +89,7 @@
 
 ## 开发文档
 
-插件清单 schema、NDJSON JSON-RPC 协议、生命周期、权限、UI 面板桥与调试技巧见主程序仓库的 [`PLUGINS.md`](http://git.nowqs.top/NowQs/vrm-companion/src/branch/main/PLUGINS.md)。
+插件清单 schema、NDJSON JSON-RPC 协议、生命周期、权限、UI 面板桥与调试技巧见本仓库 [`PLUGINS.md`](PLUGINS.md)（记录 193 自主程序仓库迁移至此，作为唯一的插件开发文档维护）。
 
 快速验证 sidecar：
 
