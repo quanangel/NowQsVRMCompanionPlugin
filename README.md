@@ -1,105 +1,111 @@
 # NowQsVRMCompanionPlugin
 
-[NowQsVRMCompanion](http://git.nowqs.top/NowQs/vrm-companion) 的官方示例与配套插件仓库。
+English | [简体中文](README.zh-CN.md)
 
-> 从 v0.107 起，插件源码独立于主程序仓库维护；主程序首次运行不再自动播种示例插件，需按下方说明手动安装。插件开发指南 [`PLUGINS.md`](PLUGINS.md) 也随本仓库维护。
+Official example and companion plugin repository for [NowQsVRMCompanion](http://git.nowqs.top/NowQs/vrm-companion.git).
 
-## 插件列表
+> Since v0.107, plugin sources are maintained separately from the main application repository. The host no longer bundles or auto-seeds example plugins on first launch; install them manually as described below. The plugin development guide is maintained here in two versions: English [`PLUGINS.md`](PLUGINS.md) and Simplified Chinese [`PLUGINS.zh-CN.md`](PLUGINS.zh-CN.md).
 
-| 目录 | 插件 ID | 版本 | 平台 | 说明 |
-|------|---------|------|------|------|
-| [`nowqs.screen`](nowqs.screen/) | `nowqs.screen` | 1.23.4 | Windows / Linux | 截屏、贴图、离线 OCR、屏幕翻译、录屏 + 编辑器（Linux 已移植核心链路；摄像头/光标击键提示/滚动截屏待移植） |
-| [`nowqs.notes`](nowqs.notes/) | `nowqs.notes` | 2.0.0 | 全平台 | Markdown 便签 + 面板 UI（「窗口」独立显示 / 独立编辑窗；记录 189 拆分自原便签待办提醒） |
-| [`nowqs.todos`](nowqs.todos/) | `nowqs.todos` | 1.0.0 | 全平台 | 待办清单：截止日期、优先级、完成状态 + 面板 UI |
-| [`nowqs.reminders`](nowqs.reminders/) | `nowqs.reminders` | 1.0.0 | 全平台 | 定时提醒：到点气泡与对话通知、可选朗读 + 面板 UI |
-| [`demo.echo`](demo.echo/) | `demo.echo` | 0.5.1 | 全平台 | 最小回声演示：命令、工具栏、配置、事件、工具、UI 面板 |
-| [`plugin-template`](plugin-template/) | `com.example.template` | 1.0.1 | 全平台 | 新插件脚手架：双语清单、RPC 示例与适配浅/深主题、中/英双语的 UI 面板 |
+## Plugins
 
-每个顶层目录都是一个可直接安装的插件（`manifest.json` + `plugin.js` + 可选 `ui/`）。`plugin-template` 是开发起点，复制并修改后使用。完整的插件开发指南（清单 schema、RPC 协议、生命周期、权限、UI 面板桥与调试技巧）见本仓库 [`PLUGINS.md`](PLUGINS.md)。
+| Directory | Plugin ID | Version | Platforms | Description |
+|-----------|-----------|---------|-----------|-------------|
+| [`nowqs.screen`](nowqs.screen/) | `nowqs.screen` | 1.23.4 | Windows / Linux | Screenshot, sticky image, offline OCR, screen translation, screen recording + editor (core pipeline ported to Linux; camera/cursor key-press overlay/scrolling capture pending port) |
+| [`nowqs.notes`](nowqs.notes/) | `nowqs.notes` | 2.0.0 | All platforms | Markdown notes + panel UI (standalone "Window" display / standalone editor window; split from the original notes/todos/reminders plugin in record 189) |
+| [`nowqs.todos`](nowqs.todos/) | `nowqs.todos` | 1.0.0 | All platforms | Todo lists: due dates, priorities, completion state + panel UI |
+| [`nowqs.reminders`](nowqs.reminders/) | `nowqs.reminders` | 1.0.0 | All platforms | Timed reminders: due-time bubble and chat notifications, optional speech + panel UI |
+| [`demo.echo`](demo.echo/) | `demo.echo` | 0.5.1 | All platforms | Minimal echo demo: commands, toolbar, config, events, tools, UI panel |
+| [`plugin-template`](plugin-template/) | `com.example.template` | 1.0.1 | All platforms | New-plugin scaffold: bilingual manifest, RPC examples, light/dark theme and zh/en UI panel |
 
-## 与主程序进度同步（截至主程序记录 193）
+Each top-level directory is a directly installable plugin (`manifest.json` + `plugin.js` + optional `ui/`). `plugin-template` is the starting point for development; copy and modify it. The full plugin development guide (manifest schema, RPC protocol, lifecycle, permissions, UI panel bridge and debugging tips) is available in [`PLUGINS.md`](PLUGINS.md) (English) and [`PLUGINS.zh-CN.md`](PLUGINS.zh-CN.md) (Simplified Chinese).
 
-- 当前主程序版本线：v0.107；本仓库 6 个官方插件的 `apiVersion` 均为 `"1"`，官方市场索引 `market/index.json` 与各插件 `manifest.json` / `market.json` 版本一致。
-- 主程序记录 188：`nowqs.notes` / `nowqs.screen` / `demo.echo` / `plugin-template` 的 UI 完成浅/深主题与中/英双语适配，本仓库同步补充「UI 主题与多语言」规范。
-- 主程序记录 189：原 `nowqs.notes` 拆分为 `nowqs.notes` 2.0.0（便签）、`nowqs.todos` 1.0.0（待办）、`nowqs.reminders` 1.0.0（提醒），各自独立数据并在首次启动时从旧 `plugin-data/nowqs.notes/data.json` 过滤迁移；官方市场索引更新为 6 个插件。
-- 主程序记录 190：宿主插件管理页的「面板」「设置」按钮改为开关切换（对应窗口已打开时再次点击关闭，否则打开/聚焦）；插件清单、sidecar 协议与面板 UI 无需改动。
-- 主程序记录 191：宿主主界面透明区域支持鼠标点击穿透（仅模型可见区域与可见控件响应鼠标，并保留整窗手动穿透开关）；插件面板/设置窗口行为不受影响，插件无需改动。
-- 主程序记录 192：两仓库同步更新文档，补充透明区域自动穿透、插件市场/已安装双页签与官方市场索引入口说明。
-- 主程序记录 193：插件开发指南 `PLUGINS.md` 由主程序仓库迁入本仓库维护；主程序仓库仅保留跳转入口并更新相关文档链接，不涉及程序代码与插件运行。
+## Progress Sync with the Main App (through main app record 196)
 
-## 环境要求
+- Current main app line: v0.107. All 6 official plugins in this repository declare `apiVersion: "1"`, and the official market index `market/index.json` matches the versions in each plugin's `manifest.json` / `market.json`.
+- Main app record 188: UI for `nowqs.notes` / `nowqs.screen` / `demo.echo` / `plugin-template` gained light/dark themes and zh/en bilingual support; this repository added the "UI Theme and Localization" specification accordingly.
+- Main app record 189: the original `nowqs.notes` was split into `nowqs.notes` 2.0.0 (notes), `nowqs.todos` 1.0.0 (todos) and `nowqs.reminders` 1.0.0 (reminders), each with independent data and a filtered migration from the legacy `plugin-data/nowqs.notes/data.json` on first launch; the official market index now lists 6 plugins.
+- Main app record 190: the "Panel" and "Settings" buttons in the host's Plugin Manager now toggle their windows (click again to close when already open, otherwise open/focus); no changes were needed for plugin manifests, the sidecar protocol or panel UIs.
+- Main app record 191: the host's main window now supports mouse click-through on transparent areas (only visible model pixels and visible controls respond to the mouse, while keeping the manual full-window click-through toggle); plugin panels/settings windows and plugins themselves require no changes.
+- Main app record 192: documentation was synchronized across both repositories, adding notes on automatic click-through, the Plugin Market / Installed tabs and the official market index entry.
+- Main app record 193: the plugin development guide `PLUGINS.md` was migrated from the main app repository to this repository; the main repository keeps a redirect entry and updated links, with no changes to code or plugin runtime behavior.
+- Main app record 194: a read-only sensitive-information audit of both repositories found no real keys, tokens, passwords, private keys, credentials or user configuration; it only found local machine paths in the `#if DEBUGAFF` debug probes of `nowqs.screen/cs/ScreenCap.cs`, plus author email exposure in commit metadata and an HTTP remote notice.
+- Main app record 195: fixed the two hardcoded local machine paths in the `#if DEBUGAFF` debug probes of `nowqs.screen/cs/ScreenCap.cs`, now using `nowqs-perf-dbg.txt` and `nowqs-overlay-hwnd.txt` under `Path.GetTempPath()`; unified all historical commit authors/committers in both repositories to `NowQs <quanangel@outlook.com>` and force-pushed the remotes; no impact on plugin functionality or API.
+- Main app record 196: documentation sync and bilingualization — this repository now provides both English (`README.md` / `PLUGINS.md`) and Simplified Chinese (`README.zh-CN.md` / `PLUGINS.zh-CN.md`) versions of its README and plugin development guide; the main app's English/Chinese READMEs were updated with Linux X11 gaze/idle status, Debian 10 armhf GTK3 `.deb` verification and bilingual documentation links.
 
-- [Node.js](https://nodejs.org) 18+：本仓库所有插件均为 Node.js sidecar（`entry.command = "node"`），需在 PATH 中可用。
-- `nowqs.screen` 额外依赖（按功能需要）：
-  - Windows：系统自带 WinForms / `csc`，`ffmpeg`（录屏），Windows OCR 语言包。
-  - Linux：`ffmpeg`（X11 抓屏/录屏）、`tesseract-ocr`（OCR，可加 `tesseract-ocr-chi-sim`）、`xclip` 或 `wl-clipboard`（剪贴板）、`zenity`（另存对话框）、`xrandr` / `xdotool`（显示器与光标定位）。
-  - macOS：`nowqs.screen` 通过清单 `platforms` 门禁不启用。
+## Requirements
 
-## 安装
+- [Node.js](https://nodejs.org) 18+: all plugins in this repository are Node.js sidecars (`entry.command = "node"`) and require `node` on `PATH`.
+- Extra dependencies for `nowqs.screen` (as needed by each feature):
+  - Windows: built-in WinForms / `csc`, `ffmpeg` (screen recording), Windows OCR language packs.
+  - Linux: `ffmpeg` (X11 capture/recording), `tesseract-ocr` (OCR, optionally `tesseract-ocr-chi-sim`), `xclip` or `wl-clipboard` (clipboard), `zenity` (save dialogs), `xrandr` / `xdotool` (monitor and cursor positioning).
+  - macOS: `nowqs.screen` is disabled by its manifest `platforms` gate.
 
-主程序插件目录：
+## Installation
 
-| 平台 | 插件目录 |
-|------|----------|
+Main app plugin directories:
+
+| Platform | Plugin directory |
+|----------|------------------|
 | Windows | `%APPDATA%\NowQsVRMCompanion\plugins\` |
-| Linux | `~/.config/NowQsVRMCompanion/plugins/`（遵循 `XDG_CONFIG_HOME`） |
+| Linux | `~/.config/NowQsVRMCompanion/plugins/` (respects `XDG_CONFIG_HOME`) |
 | macOS | `~/Library/Application Support/NowQsVRMCompanion/plugins/` |
 
-任选一种方式安装：
+Choose any of the following methods:
 
-1. **插件市场**：在主程序 **插件管理 → 插件市场** 中浏览官方源并一键安装；安装/更新时下载本仓库归档并抽取对应插件目录。
-2. **复制目录**：把插件目录（如 `nowqs.notes`）整个复制到上述 `plugins\` 目录，然后重启应用或在 **插件管理 → 已安装** 点击刷新。
-3. **zip 安装**：将插件目录压缩为 zip（`manifest.json` 位于压缩包根目录或单层子目录），在 **插件管理 → 已安装 → 安装 zip** 中选择安装包。
-4. **开发调试**：直接编辑仓库中的插件文件，再复制/链接到插件目录；`plugin-template` 可作为新插件起点。
+1. **Plugin Market**: browse the official source in the main app under **Plugin Manager → Plugin Market** and install with one click; install/update downloads this repository's archive and extracts the matching plugin directory.
+2. **Copy directory**: copy the whole plugin directory (e.g. `nowqs.notes`) into the `plugins\` directory above, then restart the app or click Refresh in **Plugin Manager → Installed**.
+3. **Install zip**: compress the plugin directory into a zip (with `manifest.json` at the archive root or one directory level down) and choose **Plugin Manager → Installed → Install zip**.
+4. **Development/debugging**: edit plugin files directly in this repository, then copy/link them into the plugin directory; `plugin-template` is a good starting point for new plugins.
 
-升级插件时，请替换插件目录中的 `manifest.json`、`plugin.js`、`ui/`、`cs/` 等程序文件；用户数据保存在主程序配置目录下的 `plugin-data/<插件 ID>/`，不会被覆盖。卸载插件默认保留配置与 `plugin-data/<插件 ID>/` 数据。
+When upgrading a plugin, replace its program files (`manifest.json`, `plugin.js`, `ui/`, `cs/`, etc.); user data lives under `plugin-data/<plugin ID>/` in the main app config directory and is not overwritten. Uninstalling a plugin keeps its configuration and `plugin-data/<plugin ID>/` data by default.
 
-### 从「便签待办提醒」拆分升级（记录 189）
+### Upgrading from the Combined "Notes / Todos / Reminders" Plugin (Record 189)
 
-原合并插件 `nowqs.notes`（1.x，便签/待办/提醒）已拆分为三个独立插件，均按 `git` 目录/市场 `subdir` 独立安装：
+The original combined `nowqs.notes` (1.x, notes/todos/reminders) has been split into three independent plugins, each installed from its own directory / market `subdir`:
 
-| 插件 ID | 目录 | 数据文件 | 迁移来源（旧 `nowqs.notes/data.json`） |
-|---------|------|----------|------------------------------------------|
+| Plugin ID | Directory | Data file | Migration source (legacy `nowqs.notes/data.json`) |
+|-----------|-----------|-----------|--------------------------------------------------|
 | `nowqs.notes` | `nowqs.notes/` | `plugin-data/nowqs.notes/notes.json` | `notes` |
 | `nowqs.todos` | `nowqs.todos/` | `plugin-data/nowqs.todos/todos.json` | `todos` |
-| `nowqs.reminders` | `nowqs.reminders/` | `plugin-data/nowqs.reminders/reminders.json` | `reminders`（含旧面板偏好中的提醒条目） |
+| `nowqs.reminders` | `nowqs.reminders/` | `plugin-data/nowqs.reminders/reminders.json` | `reminders` (including reminder entries from legacy panel preferences) |
 
-- 三个插件首次启动且自身数据文件不存在时，会自动读取旧版 `plugin-data/nowqs.notes/data.json` 对应字段并写入各自数据文件；**旧 `data.json` 保留不动**，不会删除或改写。
-- 已安装旧版合并插件的用户请先移除/替换插件目录中的 `nowqs.notes/`（或用插件市场更新 `nowqs.notes` 至 2.0.0），再安装 `nowqs.todos`、`nowqs.reminders`。旧版 `nowqs.notes` 1.x 的 `todo_*`、`remind_*` 命令与提醒朗读配置 `speakReminders` 已迁至 `nowqs.todos`、`nowqs.reminders`。
+- On first launch, if a plugin's own data file does not exist, it automatically reads the corresponding field from the legacy `plugin-data/nowqs.notes/data.json` and writes its own data file; **the legacy `data.json` is left untouched** and is never deleted or rewritten.
+- Users with the old combined plugin should first remove/replace the `nowqs.notes/` directory (or update `nowqs.notes` to 2.0.0 via the Plugin Market), then install `nowqs.todos` and `nowqs.reminders`. The legacy `nowqs.notes` 1.x `todo_*` / `remind_*` commands and the `speakReminders` reminder-speech setting have moved to `nowqs.todos` and `nowqs.reminders`.
 
-## 插件市场索引
+## Plugin Market Index
 
-仓库内的 [`market/index.json`](market/index.json) 是主程序插件市场的官方索引，包含每个插件的双语名称/描述、版本、平台、标签、命令与权限摘要、`ref`、`subdir`、下载地址（本仓库 `archive/main.zip`）与更新日志。
+[`market/index.json`](market/index.json) in this repository is the main app Plugin Market's official index. It contains each plugin's bilingual name/description, version, platforms, tags, command and permission summary, `ref`, `subdir`, download URL (this repository's `archive/main.zip`) and changelog.
 
-- 发布或更新插件时：修改对应插件的 `manifest.json`（版本等），在插件目录的 `market.json` 中维护 `tags` / `icon` / `changelog` / `minAppVersion`（可选，`download` 可覆盖默认下载地址）。
-- 运行 `node scripts/build-market-index.js` 重新生成 `market/index.json` 并提交。
-- 第三方市场只需提供兼容 `schemaVersion: 1` 的 `index.json`，并在主程序插件市场页的「市场源管理」中添加索引 URL；客户端只接受 `http`/`https` 源，按源独立缓存并在离线时回退缓存。
-- 索引条目中的 `download` 指向 zip：可以是包含 `subdir/manifest.json` 的仓库归档（推荐，主程序按 `subdir` 抽取），也可以是根目录/单层子目录含 `manifest.json` 的单插件 zip。安装时仍校验清单 ID、`apiVersion`、平台门禁、32MB 上限与 zip-slip 防护。
+- To release or update a plugin: change the plugin's `manifest.json` (version, etc.) and maintain `tags` / `icon` / `changelog` / `minAppVersion` in the plugin directory's `market.json` (optional; `download` can override the default download URL).
+- Run `node scripts/build-market-index.js` to regenerate `market/index.json`, then commit it.
+- Third-party markets only need an index compatible with `schemaVersion: 1` and can be added via "Manage sources" on the main app's Plugin Market page; the client accepts only `http`/`https` sources, caches each source independently and falls back to cache when offline.
+- Each index entry's `download` points to a zip: either a repository archive containing `subdir/manifest.json` (recommended; the main app extracts by `subdir`), or a single-plugin zip with `manifest.json` at the root or one directory level down. Installation still validates manifest ID, `apiVersion`, platform gate, 32 MB limit and zip-slip protection.
 
-## UI 主题与多语言
+## UI Theme and Localization
 
-插件 UI 面板（`ui/index.html`，单文件、CSS/JS 内联）遵循与宿主一致的浅/深主题与中/英双语规范，`plugin-template/ui/index.html` 是可直接复制的参考实现：
+Plugin UI panels (`ui/index.html`, single-file with inline CSS/JS) follow the host's light/dark themes and zh/en bilingual conventions. `plugin-template/ui/index.html` is a reference implementation to copy:
 
-- **浅色主题**：`body` 背景透明（透出宿主 `.plugin-panel` 的浅色玻璃底），文字 `#2b3242`，按钮/输入白玻璃底 `rgba(255,255,255,.85–.9)`，主色 `#7c5cff` / `#6a7bff`。
-- **深色主题**：`body[data-theme="dark"]` 覆写背景 `#0e111a`、文字 `#cdd4e6`、按钮/输入 `rgba(255,255,255,.06–.07)`、主色 `#7cc7ff`；表单控件统一设置 `color-scheme`，滚动条与焦点环一并适配。
-- **消息协议**：`init` 消息带 `theme`（`light`/`dark`）与 `language`（`zh`/`en`）用于初始化；宿主在切换主题/语言时另发 `{ vrc: true, type: 'theme', theme }` 与 `{ vrc: true, type: 'language', language }`，插件 UI 应监听并活刷新。
-- **文案刷新**：静态文案集中在 `applyStatic()`/`applyI18n()`（由 `init` 与 `language` 消息调用）；动态渲染（列表、提示、命令输出、子页面标题、工具栏按钮 `title` 等）用 `m(zh, en)`/`tr(zh, en)` 并在语言切换时按当前语言重渲染，避免残留旧语言。
-- **sidecar 同步**：插件进程按 `initialize.params.language` 初始化文案，并在收到 `ui.language-changed` 事件时切换自身词典；命令回复、气泡、提醒等动态文本同样走双语函数。
-- **通用控件规范**：提供 `button:disabled` 降透明与禁用光标、`:focus-visible` 焦点环、`flex-wrap` 窄窗换行、`overflow-wrap: anywhere` 长文本换行，以及跨平台 CJK 字体回退（`"Segoe UI", "Microsoft YaHei", "Noto Sans CJK SC", "PingFang SC"`）。
+- **Light theme**: `body` background is transparent (showing the host `.plugin-panel` light glass background), text `#2b3242`, buttons/inputs on white glass `rgba(255,255,255,.85–.9)`, accent colors `#7c5cff` / `#6a7bff`.
+- **Dark theme**: `body[data-theme="dark"]` overrides the background to `#0e111a`, text to `#cdd4e6`, buttons/inputs to `rgba(255,255,255,.06–.07)`, accent to `#7cc7ff`; set `color-scheme` consistently on form controls and adapt scrollbars and focus rings as well.
+- **Message protocol**: the `init` message carries `theme` (`light`/`dark`) and `language` (`zh`/`en`) for initialization; when the host changes theme/language it also sends `{ vrc: true, type: 'theme', theme }` and `{ vrc: true, type: 'language', language }`, which plugin UIs must listen to and apply live.
+- **Text refresh**: keep static text in `applyStatic()`/`applyI18n()` (called from `init` and on `language` messages); render dynamic content (lists, hints, command output, sub-page titles, toolbar button `title`s, etc.) through `m(zh, en)`/`tr(zh, en)` and re-render it in the current language when the language changes, so no stale language remains.
+- **Sidecar synchronization**: initialize plugin-process dictionaries from `initialize.params.language` and switch them on the `ui.language-changed` event; command replies, bubbles, reminders and other dynamic text should use the same bilingual helper.
+- **Shared control conventions**: `button:disabled` reduces opacity and uses the disabled cursor, `:focus-visible` focus ring, `flex-wrap` in narrow windows, `overflow-wrap: anywhere` for long text, and cross-platform CJK font fallback (`"Segoe UI", "Microsoft YaHei", "Noto Sans CJK SC", "PingFang SC"`).
 
-## 开发文档
+## Development Documentation
 
-插件清单 schema、NDJSON JSON-RPC 协议、生命周期、权限、UI 面板桥与调试技巧见本仓库 [`PLUGINS.md`](PLUGINS.md)（记录 193 自主程序仓库迁移至此，作为唯一的插件开发文档维护）。
+See [`PLUGINS.md`](PLUGINS.md) (English) or [`PLUGINS.zh-CN.md`](PLUGINS.zh-CN.md) (Simplified Chinese) in this repository for the manifest schema, NDJSON JSON-RPC protocol, lifecycle, permissions, UI panel bridge and debugging tips (migrated from the main app repository in record 193 and maintained here as the single plugin development guide in two languages since record 196).
 
-快速验证 sidecar：
+Quick sidecar check:
 
 ```bash
 echo '{"id":1,"method":"initialize","params":{}}' | node plugin-template/plugin.js
 node --check demo.echo/plugin.js
 ```
 
-## 版本与兼容性
+## Version and Compatibility
 
-- 插件 `apiVersion` 当前为 `"1"`，需与主程序支持的 API 版本一致。
-- 主程序版本线：v0.107（插件宿主实现位于主程序 `internal/plugin`）。
-- 本仓库独立于主程序仓库；修改插件后请在本仓库提交，主程序构建不再嵌入这些插件。
+- Plugin `apiVersion` is currently `"1"` and must match the API version supported by the main app.
+- Main app line: v0.107 (the plugin host implementation lives in the main app's `internal/plugin`).
+- This repository is independent of the main app repository; commit plugin changes here. Main app builds no longer embed these plugins.
+- Documentation convention: English docs use `README.md` / `PLUGINS.md`; Simplified Chinese docs use `README.zh-CN.md` / `PLUGINS.zh-CN.md`. When changing one, update the other as well.
