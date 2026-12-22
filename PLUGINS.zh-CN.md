@@ -4,7 +4,7 @@
 
 NowQsVRMCompanion 的插件系统采用**进程外 sidecar + NDJSON JSON-RPC** 架构：插件是一个独立可执行程序（Go/Rust/Node/Python 均可），通过标准输入/输出的逐行 JSON 与宿主通信。
 
-> 本指南随插件仓库维护（记录 193 自主程序仓库迁移至此，记录 196 起提供中/英双语版本）。宿主程序位于 [NowQsVRMCompanion](http://git.nowqs.top/NowQs/vrm-companion.git)，本仓库提供官方插件、`plugin-template` 脚手架与官方市场索引 `market/index.json`。
+> 本指南随插件仓库维护（记录 193 自主程序仓库迁移至此，记录 196 起提供中/英双语版本）。宿主程序位于 [NowQsVRMCompanion](https://github.com/quanangel/NowQsVRMCompanion)，本仓库提供官方插件、`plugin-template` 脚手架与官方市场索引 `market/index.json`。
 
 ## 目录
 
@@ -86,7 +86,7 @@ rl.on('line', (line) => {
 
 ### 宿主实现（贡献者）
 
-宿主侧插件实现位于主程序仓库 [NowQsVRMCompanion](http://git.nowqs.top/NowQs/vrm-companion.git) 的 `internal/plugin`（清单解析、发现、生命周期、NDJSON RPC、zip 安装）；插件面板/子页面窗口在 `internal/window`，插件全局快捷键在 `internal/shortcut`（目标由 `main.go` 注入），LLM 工具桥在 `internal/agent`。`main.go` 仅做装配，`embeds.go` 集中 go:embed 并注入各域包。
+宿主侧插件实现位于主程序仓库 [NowQsVRMCompanion](https://github.com/quanangel/NowQsVRMCompanion) 的 `internal/plugin`（清单解析、发现、生命周期、NDJSON RPC、zip 安装）；插件面板/子页面窗口在 `internal/window`，插件全局快捷键在 `internal/shortcut`（目标由 `main.go` 注入），LLM 工具桥在 `internal/agent`。`main.go` 仅做装配，`embeds.go` 集中 go:embed 并注入各域包。
 
 ---
 
@@ -397,7 +397,7 @@ parent.postMessage({ vrc: true, type: 'close' }, '*')
 
 **插件管理 → 插件市场** 会从市场源索引拉取插件列表，支持搜索、来源筛选、仅显示兼容插件、查看详情、一键安装/更新，并在「已安装」页提供检查更新、更新与卸载。
 
-- 默认官方源：`http://git.nowqs.top/NowQs/vrm-companion-plugin.git`（索引 `market/index.json`，仓库归档 `archive/main.zip`）。
+- 默认官方源：`https://github.com/quanangel/NowQsVRMCompanionPlugin`（索引 `market/index.json`，仓库归档 `archive/main.zip`）。
 - **市场源管理**（市场页右上按钮）：可新增、编辑、启用/停用或删除市场源，支持自定义显示名称，并可一键恢复默认源；同时可开启「打开市场时自动检查更新」。
 - 仅接受 `http`/`https` 索引 URL；每个源独立缓存（ETag 条件请求 + 上次成功结果），网络失败或离线时回退缓存并提示。
 - 多源出现同一插件 ID 时：版本号高者优先；版本相同官方源优先，其次按来源顺序靠前优先。
@@ -567,4 +567,4 @@ manifest entry：`{ "command": "python", "args": ["plugin.py"] }`
 - [`plugin-template/`](plugin-template/) — 模板插件（manifest + plugin.js + UI 面板）
 - [`demo.echo/`](demo.echo/) — 完整示例插件（需安装后启用，主程序不内置）
 - [`market/index.json`](market/index.json) — 官方插件市场索引（由 `node scripts/build-market-index.js` 生成）
-- [NowQsVRMCompanion](http://git.nowqs.top/NowQs/vrm-companion.git) — 主程序仓库（宿主插件实现位于 `internal/plugin`、面板/子页面窗口位于 `internal/window`）
+- [NowQsVRMCompanion](https://github.com/quanangel/NowQsVRMCompanion) — 主程序仓库（宿主插件实现位于 `internal/plugin`、面板/子页面窗口位于 `internal/window`）

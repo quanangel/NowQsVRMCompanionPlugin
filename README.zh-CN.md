@@ -2,7 +2,7 @@
 
 简体中文 | [English](README.md)
 
-[NowQsVRMCompanion](http://git.nowqs.top/NowQs/vrm-companion.git) 的官方示例与配套插件仓库。
+[NowQsVRMCompanion](https://github.com/quanangel/NowQsVRMCompanion) 的官方示例与配套插件仓库。
 
 > 从 v0.107 起，插件源码独立于主程序仓库维护；主程序首次运行不再自动播种示例插件，需按下方说明手动安装。插件开发指南提供简体中文 [`PLUGINS.zh-CN.md`](PLUGINS.zh-CN.md) 与英文 [`PLUGINS.md`](PLUGINS.md) 两个版本，随本仓库维护。
 

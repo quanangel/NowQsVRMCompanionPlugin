@@ -2,7 +2,7 @@
 
 English | [简体中文](README.zh-CN.md)
 
-Official example and companion plugin repository for [NowQsVRMCompanion](http://git.nowqs.top/NowQs/vrm-companion.git).
+Official example and companion plugin repository for [NowQsVRMCompanion](https://github.com/quanangel/NowQsVRMCompanion).
 
 > Since v0.107, plugin sources are maintained separately from the main application repository. The host no longer bundles or auto-seeds example plugins on first launch; install them manually as described below. The plugin development guide is maintained here in two versions: English [`PLUGINS.md`](PLUGINS.md) and Simplified Chinese [`PLUGINS.zh-CN.md`](PLUGINS.zh-CN.md).
 
