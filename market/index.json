@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-22T14:39:00.918Z",
+  "updatedAt": "2026-12-22T15:20:44.585Z",
   "plugins": [
     {
       "id": "demo.echo",
@@ -24,7 +24,7 @@
       "icon": "",
       "ref": "main",
       "subdir": "demo.echo",
-      "download": "http://git.nowqs.top/NowQs/vrm-companion-plugin/archive/main.zip",
+      "download": "https://github.com/quanangel/NowQsVRMCompanionPlugin/archive/main.zip",
       "changelog": {
         "zh": "回声演示插件：命令、工具栏、配置、事件、LLM 工具与 UI 面板示例；面板适配浅/深主题与中/英双语。",
         "en": "Echo demo plugin: commands, toolbar, config, events, LLM tools and UI panel example; panel supports light/dark themes and zh/en UI."
@@ -67,7 +67,7 @@
       "icon": "",
       "ref": "main",
       "subdir": "nowqs.audiostation",
-      "download": "http://git.nowqs.top/NowQs/vrm-companion-plugin/archive/main.zip",
+      "download": "https://github.com/quanangel/NowQsVRMCompanionPlugin/archive/main.zip",
       "changelog": {
         "zh": "面板右上角「设置」独立窗口可直接配置 NAS 与本地目录并测试连接、保存即时生效，密码加密落盘；接入宿主标题栏置顶按钮并持久化置顶偏好；无封面时显示默认唱片图标；音量支持拖动、滚轮调节并实时显示百分比气泡；保留本地歌曲、自建歌单与自适应播放条。",
         "en": "In-panel Settings window for NAS/local folders with connection test and instant apply (encrypted password at rest); host titlebar pin/topmost toggle with persisted preference; default disc icon when cover is missing; volume drag/wheel control with live percentage bubble; keeps local music, custom playlists and adaptive playback bar."
@@ -130,7 +130,7 @@
       "icon": "",
       "ref": "main",
       "subdir": "nowqs.notes",
-      "download": "http://git.nowqs.top/NowQs/vrm-companion-plugin/archive/main.zip",
+      "download": "https://github.com/quanangel/NowQsVRMCompanionPlugin/archive/main.zip",
       "changelog": {
         "zh": "从便签待办提醒拆分为独立便签插件：Markdown 便签增删查改、独立窗口与预览；面板适配浅/深主题与中/英双语；自动读取旧版合并数据中的便签，旧数据文件保留不动。",
         "en": "Split into a standalone notes plugin: Markdown notes CRUD with standalone windows and preview; panel supports light/dark themes and zh/en UI; automatically imports notes from the legacy combined plugin data while keeping the legacy file untouched."
@@ -171,7 +171,7 @@
       "icon": "",
       "ref": "main",
       "subdir": "nowqs.reminders",
-      "download": "http://git.nowqs.top/NowQs/vrm-companion-plugin/archive/main.zip",
+      "download": "https://github.com/quanangel/NowQsVRMCompanionPlugin/archive/main.zip",
       "changelog": {
         "zh": "从便签待办提醒拆分出的独立提醒插件：定时到点气泡/对话通知与可选朗读，独立窗口；面板适配浅/深主题与中/英双语；自动读取旧版合并数据中的提醒，旧数据文件保留不动。",
         "en": "Standalone reminders plugin split out of the combined notes plugin: timed bubble/chat notifications with optional speech and standalone windows; panel supports light/dark themes and zh/en UI; automatically imports reminders from the legacy combined data while keeping the legacy file untouched."
@@ -218,7 +218,7 @@
       "icon": "",
       "ref": "main",
       "subdir": "nowqs.screen",
-      "download": "http://git.nowqs.top/NowQs/vrm-companion-plugin/archive/main.zip",
+      "download": "https://github.com/quanangel/NowQsVRMCompanionPlugin/archive/main.zip",
       "changelog": {
         "zh": "截屏、贴图、离线 OCR、屏幕翻译与录屏编辑器（Windows / Linux）；面板适配浅/深主题与中/英双语。",
         "en": "Screenshot, pin, offline OCR, screen translation and recording editor (Windows / Linux); panel supports light/dark themes and zh/en UI."
@@ -288,7 +288,7 @@
       "icon": "",
       "ref": "main",
       "subdir": "nowqs.todos",
-      "download": "http://git.nowqs.top/NowQs/vrm-companion-plugin/archive/main.zip",
+      "download": "https://github.com/quanangel/NowQsVRMCompanionPlugin/archive/main.zip",
       "changelog": {
         "zh": "从便签待办提醒拆分出的独立待办插件：截止日期、优先级与完成状态，独立窗口；面板适配浅/深主题与中/英双语；自动读取旧版合并数据中的待办，旧数据文件保留不动。",
         "en": "Standalone todos plugin split out of the combined notes plugin: due dates, priorities and completion state with standalone windows; panel supports light/dark themes and zh/en UI; automatically imports todos from the legacy combined data while keeping the legacy file untouched."
@@ -327,7 +327,7 @@
       "icon": "",
       "ref": "main",
       "subdir": "plugin-template",
-      "download": "http://git.nowqs.top/NowQs/vrm-companion-plugin/archive/main.zip",
+      "download": "https://github.com/quanangel/NowQsVRMCompanionPlugin/archive/main.zip",
       "changelog": {
         "zh": "新插件脚手架：双语清单、RPC 示例与适配浅/深主题、中/英双语的 UI 面板，可复制后作为开发起点。",
         "en": "New plugin scaffold: bilingual manifest, RPC example and a UI panel with light/dark themes and zh/en i18n to copy as a starting point."

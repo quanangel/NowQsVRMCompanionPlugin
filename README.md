@@ -76,7 +76,7 @@ The original combined `nowqs.notes` (1.x, notes/todos/reminders) has been split 
 
 ## Plugin Market Index
 
-[`market/index.json`](market/index.json) in this repository is the main app Plugin Market's official index. It contains each plugin's bilingual name/description, version, platforms, tags, command and permission summary, `ref`, `subdir`, download URL (this repository's `archive/main.zip`) and changelog.
+[`market/index.json`](market/index.json) in this repository is the main app Plugin Market's official index. It contains each plugin's bilingual name/description, version, platforms, tags, command and permission summary, `ref`, `subdir`, download URL (this repository's archive `https://github.com/quanangel/NowQsVRMCompanionPlugin/archive/main.zip`) and changelog.
 
 - To release or update a plugin: change the plugin's `manifest.json` (version, etc.) and maintain `tags` / `icon` / `changelog` / `minAppVersion` in the plugin directory's `market.json` (optional; `download` can override the default download URL).
 - Run `node scripts/build-market-index.js` to regenerate `market/index.json`, then commit it.

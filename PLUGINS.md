@@ -397,7 +397,7 @@ The Plugin Manager window has two tabs: **Plugin Market** and **Installed** (rec
 
 **Plugin Manager → Plugin Market** fetches the plugin list from market source indexes and supports search, source filtering, compatible-only filtering, details, one-click install/update, plus update checks, updates and uninstalls on the **Installed** tab.
 
-- Default official source: `https://github.com/quanangel/NowQsVRMCompanionPlugin` (index `market/index.json`, repository archive `archive/main.zip`).
+- Default official source: `https://raw.githubusercontent.com/quanangel/NowQsVRMCompanionPlugin/main/market/index.json` (index `market/index.json`, repository archive `https://github.com/quanangel/NowQsVRMCompanionPlugin/archive/main.zip`, plugin repository [NowQsVRMCompanionPlugin](https://github.com/quanangel/NowQsVRMCompanionPlugin)).
 - **Manage sources** (button at the top right of the market page): add, edit, enable/disable or delete market sources, with custom display names and one-click restore of default sources; also toggle "Check for updates when opening the market".
 - Only `http`/`https` index URLs are accepted; each source is cached independently (ETag conditional requests + last successful result), falling back to cache with a notice on network failure or offline.
 - When multiple sources contain the same plugin ID: the higher version wins; for equal versions the official source wins first, then the earlier source in order.

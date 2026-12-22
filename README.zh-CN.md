@@ -76,7 +76,7 @@
 
 ## 插件市场索引
 
-仓库内的 [`market/index.json`](market/index.json) 是主程序插件市场的官方索引，包含每个插件的双语名称/描述、版本、平台、标签、命令与权限摘要、`ref`、`subdir`、下载地址（本仓库 `archive/main.zip`）与更新日志。
+仓库内的 [`market/index.json`](market/index.json) 是主程序插件市场的官方索引，包含每个插件的双语名称/描述、版本、平台、标签、命令与权限摘要、`ref`、`subdir`、下载地址（本仓库归档 `https://github.com/quanangel/NowQsVRMCompanionPlugin/archive/main.zip`）与更新日志。
 
 - 发布或更新插件时：修改对应插件的 `manifest.json`（版本等），在插件目录的 `market.json` 中维护 `tags` / `icon` / `changelog` / `minAppVersion`（可选，`download` 可覆盖默认下载地址）。
 - 运行 `node scripts/build-market-index.js` 重新生成 `market/index.json` 并提交。

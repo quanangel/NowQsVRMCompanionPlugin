@@ -397,7 +397,7 @@ parent.postMessage({ vrc: true, type: 'close' }, '*')
 
 **插件管理 → 插件市场** 会从市场源索引拉取插件列表，支持搜索、来源筛选、仅显示兼容插件、查看详情、一键安装/更新，并在「已安装」页提供检查更新、更新与卸载。
 
-- 默认官方源：`https://github.com/quanangel/NowQsVRMCompanionPlugin`（索引 `market/index.json`，仓库归档 `archive/main.zip`）。
+- 默认官方源：`https://raw.githubusercontent.com/quanangel/NowQsVRMCompanionPlugin/main/market/index.json`（索引 `market/index.json`，仓库归档 `https://github.com/quanangel/NowQsVRMCompanionPlugin/archive/main.zip`，插件仓库 [NowQsVRMCompanionPlugin](https://github.com/quanangel/NowQsVRMCompanionPlugin)）。
 - **市场源管理**（市场页右上按钮）：可新增、编辑、启用/停用或删除市场源，支持自定义显示名称，并可一键恢复默认源；同时可开启「打开市场时自动检查更新」。
 - 仅接受 `http`/`https` 索引 URL；每个源独立缓存（ETag 条件请求 + 上次成功结果），网络失败或离线时回退缓存并提示。
 - 多源出现同一插件 ID 时：版本号高者优先；版本相同官方源优先，其次按来源顺序靠前优先。

@@ -6,7 +6,7 @@
 //
 // 用法：
 //   node scripts/build-market-index.js
-//   node scripts/build-market-index.js --ref main --download-base http://git.nowqs.top/NowQs/vrm-companion-plugin/archive/main.zip
+//   node scripts/build-market-index.js --ref main --download-base https://github.com/quanangel/NowQsVRMCompanionPlugin/archive/main.zip
 //
 // 发布插件时：更新 manifest.json 的 version、补充 market.json（标签/更新日志），
 // 运行本脚本并提交 market/index.json。
@@ -16,7 +16,7 @@ const path = require('path')
 
 const repoRoot = path.resolve(__dirname, '..')
 const DEFAULT_REF = 'main'
-const DEFAULT_DOWNLOAD_BASE = 'http://git.nowqs.top/NowQs/vrm-companion-plugin/archive/main.zip'
+const DEFAULT_DOWNLOAD_BASE = 'https://github.com/quanangel/NowQsVRMCompanionPlugin/archive/main.zip'
 const DEFAULT_MIN_APP_VERSION = '0.107.0'
 
 function argValue(name, fallback) {
