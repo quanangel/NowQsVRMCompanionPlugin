@@ -1,0 +1,1102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>Audio Station 播放器</title>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    --accent: #7c5cff;
+    --accent-soft: rgba(124, 92, 255, .13);
+    --accent-border: rgba(124, 92, 255, .34);
+    --card: rgba(255, 255, 255, .78);
+    --card-strong: rgba(255, 255, 255, .9);
+    --surface: rgba(255, 255, 255, .62);
+    --hover: rgba(124, 92, 255, .09);
+    --border: rgba(30, 40, 90, .1);
+    --text: #1c2333;
+    --sub: #6b7388;
+    --faint: #98a0b4;
+    --notice-bg: rgba(255, 196, 80, .18);
+    --notice-border: rgba(200, 140, 20, .24);
+    --notice-text: #7a5300;
+    padding: 12px; height: 100vh; display: flex; flex-direction: column; gap: 10px; overflow: hidden;
+    background: transparent; color: var(--text); color-scheme: light;
+    font: 12px/1.5 "Segoe UI", "Microsoft YaHei", "Noto Sans CJK SC", "PingFang SC", sans-serif;
+    overflow-wrap: anywhere;
+  }
+  body[data-theme="dark"] {
+    --accent: #7cc7ff;
+    --accent-soft: rgba(124, 199, 255, .14);
+    --accent-border: rgba(124, 199, 255, .4);
+    --card: rgba(255, 255, 255, .055);
+    --card-strong: rgba(255, 255, 255, .08);
+    --surface: rgba(255, 255, 255, .04);
+    --hover: rgba(124, 199, 255, .1);
+    --border: rgba(255, 255, 255, .1);
+    --text: #e6ebf7;
+    --sub: #93a0bc;
+    --faint: #6c7a96;
+    --notice-bg: rgba(255, 196, 80, .12);
+    --notice-border: rgba(255, 196, 80, .24);
+    --notice-text: #f0c66e;
+    background: #0e111a; color-scheme: dark;
+  }
+  button, input, select { font: inherit; color: var(--text); }
+  button { background: transparent; border: 1px solid transparent; cursor: pointer; border-radius: 9px; padding: 5px; display: inline-flex; align-items: center; justify-content: center; }
+  button:disabled { opacity: .42; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent-border); outline-offset: 1px; }
+  .icon-btn:hover:not(:disabled) { background: var(--hover); }
+  .icon-btn.active { color: var(--accent); background: var(--accent-soft); }
+  svg { display: block; }
+
+  .topbar { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  .top-actions { display: flex; align-items: center; gap: 5px; }
+  .status { font-size: 10px; padding: 3px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+  .status.ok { background: rgba(46, 160, 100, .14); color: #1f8a55; }
+  body[data-theme="dark"] .status.ok { color: #7cdfa8; }
+  .status.warn { background: rgba(255, 196, 80, .18); color: var(--notice-text); }
+  .status.err { background: rgba(220, 80, 80, .14); color: #c23b3b; }
+  body[data-theme="dark"] .status.err { color: #ff9a9a; }
+  .notice { flex: none; padding: 9px 11px; border-radius: 11px; font-size: 11px; background: var(--notice-bg); border: 1px solid var(--notice-border); color: var(--notice-text); }
+
+  .hero { flex: none; display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 15px; background: var(--card); border: 1px solid var(--border); }
+  .cover-box { width: 88px; height: 88px; border-radius: 11px; overflow: hidden; flex: none; position: relative; background: linear-gradient(135deg, var(--accent-soft), var(--surface)); border: 1px solid var(--accent-border); display: flex; align-items: center; justify-content: center; color: var(--accent); }
+  .cover-box img { width: 100%; height: 100%; object-fit: cover; }
+  .cover-ph { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: var(--accent); opacity: .72; }
+  .hero-meta { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .eyebrow { font-size: 10px; letter-spacing: .6px; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+  .hero-title { font-size: 15px; font-weight: 600; line-height: 1.3; }
+  .hero-sub { font-size: 11px; color: var(--sub); }
+  .chips { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 2px; }
+  .chip { font-size: 10px; padding: 1px 7px; border-radius: 99px; background: var(--surface); border: 1px solid var(--border); color: var(--sub); }
+
+  .browser { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+  .seg { flex: none; display: flex; gap: 3px; padding: 3px; border-radius: 11px; background: var(--surface); border: 1px solid var(--border); }
+  .seg button { flex: 1; padding: 6px 4px; border-radius: 8px; font-size: 11px; color: var(--sub); }
+  .seg button.active { background: var(--card-strong); color: var(--accent); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
+  body[data-theme="dark"] .seg button.active { box-shadow: none; }
+  .filters { flex: none; display: flex; gap: 6px; align-items: center; }
+  .search-box { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 0 9px; border-radius: 9px; background: var(--card); border: 1px solid var(--border); color: var(--faint); }
+  .search-box input { width: 100%; border: none; background: transparent; outline: none; padding: 7px 0; font-size: 11px; color: var(--text); }
+  .search-box input::placeholder { color: var(--faint); }
+  select { border-radius: 9px; background: var(--card); border: 1px solid var(--border); padding: 7px 8px; font-size: 11px; outline: none; max-width: 124px; }
+  .list-head { flex: none; display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--sub); padding: 0 2px; min-height: 22px; }
+  .list-head .grow { flex: 1; }
+  .link-btn { color: var(--accent); padding: 2px 6px; font-size: 11px; gap: 3px; }
+  .link-btn:hover { background: var(--accent-soft); }
+  .list-btn { border: 1px solid var(--accent-border); background: var(--accent-soft); color: var(--accent); font-size: 10px; padding: 3px 8px; border-radius: 99px; }
+
+  #list { flex: 1 1 auto; min-height: 0; overflow-y: auto; border-radius: 12px; background: var(--card); border: 1px solid var(--border); padding: 4px; }
+  .item { display: flex; align-items: center; gap: 8px; padding: 6px 7px; border-radius: 8px; cursor: pointer; min-height: 36px; }
+  .item:hover { background: var(--hover); }
+  .item.active { background: var(--accent-soft); }
+  .item .idx { width: 20px; flex: none; text-align: center; font-size: 10px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .item.active .idx { color: var(--accent); }
+  .item .thumb { width: 28px; height: 28px; border-radius: 6px; flex: none; display: flex; align-items: center; justify-content: center; background: var(--surface); border: 1px solid var(--border); color: var(--accent); }
+  .item .meta { min-width: 0; flex: 1; }
+  .item .t { font-size: 11.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item.active .t { color: var(--accent); }
+  .item .s { font-size: 10px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .dur { font-size: 10px; color: var(--faint); font-variant-numeric: tabular-nums; flex: none; }
+  .item .lib { font-size: 9px; padding: 1px 5px; border-radius: 5px; background: var(--surface); color: var(--sub); flex: none; }
+  .item .row-act { flex: none; width: 22px; height: 22px; padding: 0; color: var(--sub); border-radius: 6px; }
+  .item .row-act:hover { background: var(--accent-soft); color: var(--accent); }
+  .item .row-act.danger:hover { background: rgba(220, 80, 80, .14); color: #c23b3b; }
+  .empty { text-align: center; padding: 28px 12px; color: var(--faint); font-size: 11px; }
+  @keyframes eq { 0%, 100% { transform: scaleY(.32); } 50% { transform: scaleY(1); } }
+  .eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+  .eq i { width: 2px; height: 11px; border-radius: 1px; background: var(--accent); transform-origin: bottom; animation: eq .85s ease-in-out infinite; }
+  .eq i:nth-child(2) { animation-delay: .18s; }
+  .eq i:nth-child(3) { animation-delay: .36s; }
+  body.paused .eq i { animation-play-state: paused; }
+
+  .dock { flex: none; padding: 10px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 7px; }
+  .progress { display: flex; align-items: center; gap: 8px; font-size: 10px; color: var(--sub); font-variant-numeric: tabular-nums; }
+  .progress input { flex: 1; }
+  input[type="range"] { padding: 0; border: none; background: transparent; accent-color: var(--accent); margin: 0; }
+  #seek { height: 4px; }
+  .transport-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .transport { display: flex; align-items: center; gap: 4px; }
+  .play-btn { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; margin: 0 3px; }
+  body[data-theme="dark"] .play-btn { color: #0e111a; }
+  .play-btn:hover { filter: brightness(1.08); }
+  .volume { display: flex; align-items: center; gap: 4px; }
+  .vol-wrap { position: relative; display: flex; align-items: center; }
+  #vol { width: 56px; }
+  .vol-bubble { position: absolute; bottom: calc(100% + 7px); left: 50%; transform: translateX(-50%) translateY(4px); padding: 2px 7px; border-radius: 7px; background: var(--accent); color: #fff; font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s, transform .12s; box-shadow: 0 2px 8px rgba(0, 0, 0, .16); z-index: 5; }
+  body[data-theme="dark"] .vol-bubble { color: #0e111a; }
+  .vol-bubble.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .vol-val { min-width: 30px; text-align: right; font-size: 10px; color: var(--sub); font-variant-numeric: tabular-nums; }
+  .vol-val.adjusting { color: var(--accent); font-weight: 600; }
+
+  .modal { position: fixed; inset: 0; background: rgba(0, 0, 0, .42); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20; }
+  .modal-card { width: 100%; max-width: 320px; max-height: 80vh; overflow: auto; padding: 14px; border-radius: 14px; background: var(--card-strong); border: 1px solid var(--border); box-shadow: 0 10px 32px rgba(0, 0, 0, .18); display: flex; flex-direction: column; gap: 10px; }
+  .modal-card h2 { margin: 0; font-size: 13px; font-weight: 600; }
+  .modal-card p { margin: 0; font-size: 11px; color: var(--sub); }
+  .modal-card input[type="text"] { width: 100%; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); outline: none; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 6px; }
+  .btn-primary { background: var(--accent); color: #fff; padding: 5px 12px; font-size: 11px; }
+  body[data-theme="dark"] .btn-primary { color: #0e111a; }
+  .btn-ghost { border: 1px solid var(--border); background: var(--surface); padding: 5px 12px; font-size: 11px; }
+  .modal-list { display: flex; flex-direction: column; gap: 3px; }
+  .modal-list button { justify-content: space-between; padding: 7px 9px; border-radius: 8px; background: var(--surface); font-size: 11px; }
+  .modal-list button:hover { background: var(--accent-soft); color: var(--accent); }
+  .divider { height: 1px; background: var(--border); }
+
+  .settings-modal { position: fixed; inset: 0; background: rgba(0, 0, 0, .5); display: flex; align-items: center; justify-content: center; padding: 12px; z-index: 30; }
+  .settings-window { width: 100%; max-width: 380px; max-height: 92vh; display: flex; flex-direction: column; border-radius: 15px; background: var(--card-strong); border: 1px solid var(--border); box-shadow: 0 14px 40px rgba(0, 0, 0, .28); overflow: hidden; }
+  .settings-head { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 11px 13px; border-bottom: 1px solid var(--border); }
+  .settings-head h2 { margin: 0; font-size: 13px; font-weight: 600; }
+  .settings-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px 13px; display: flex; flex-direction: column; gap: 10px; }
+  .settings-tip { font-size: 10.5px; color: var(--sub); line-height: 1.5; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; font-weight: 500; }
+  .field small { font-size: 10px; color: var(--faint); }
+  .field input[type="text"], .field input[type="password"], .field select { width: 100%; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); outline: none; font-size: 11.5px; }
+  .field input:focus, .field select:focus { border-color: var(--accent-border); }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pw-wrap { position: relative; display: flex; align-items: center; }
+  .pw-wrap input { padding-right: 38px !important; }
+  .pw-toggle { position: absolute; right: 3px; padding: 4px 6px; font-size: 10px; color: var(--sub); border-radius: 6px; }
+  .pw-toggle:hover { background: var(--hover); color: var(--accent); }
+  .check-row { display: flex; align-items: center; gap: 7px; font-size: 11px; }
+  .check-row input { accent-color: var(--accent); }
+  .settings-msg { font-size: 10.5px; padding: 7px 9px; border-radius: 8px; background: var(--notice-bg); color: var(--notice-text); border: 1px solid var(--notice-border); }
+  .settings-foot { flex: none; padding: 10px 13px; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 6px; }
+  .settings-foot .grow { flex: 1; }
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-actions">
+      <span id="status" class="status"></span>
+      <button id="settings" class="icon-btn" title="Settings" aria-label="Settings"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      <button id="rescan" class="icon-btn" title="Rescan local" aria-label="Rescan local"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.4 6.4L3 16"/><path d="M3 21v-5h5"/></svg></button>
+      <button id="refresh" class="icon-btn" title="Refresh" aria-label="Refresh"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button>
+    </div>
+  </header>
+
+  <div id="notice" class="notice" hidden></div>
+
+  <section class="hero card">
+    <div class="cover-box">
+      <img id="bigCover" alt="" hidden />
+      <div id="coverPh" class="cover-ph"><svg width="46" height="46" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="19" opacity=".5"/><circle cx="24" cy="24" r="5"/><path d="M24 19V9.5c4.5 0 8.5 1.6 10.5 4.5"/></svg></div>
+    </div>
+    <div class="hero-meta">
+      <div id="heroLabel" class="eyebrow"></div>
+      <div id="heroTitle" class="hero-title"></div>
+      <div id="heroSub" class="hero-sub"></div>
+      <div id="heroChips" class="chips"></div>
+    </div>
+  </section>
+
+  <section class="browser">
+    <div id="tabs" class="seg">
+      <button data-tab="songs"></button>
+      <button data-tab="playlists"></button>
+      <button data-tab="albums"></button>
+    </div>
+    <div class="filters">
+      <div class="search-box">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" type="search" />
+      </div>
+      <select id="library" aria-label="Library"></select>
+    </div>
+    <div class="list-head">
+      <span id="listTitle"></span>
+      <span class="grow"></span>
+      <button id="back" class="link-btn" hidden></button>
+      <button id="playAll" class="link-btn" hidden></button>
+      <button id="renamePl" class="link-btn" hidden></button>
+      <button id="deletePl" class="link-btn" hidden></button>
+      <button id="newPl" class="list-btn" hidden></button>
+      <span id="count"></span>
+    </div>
+    <div id="list" aria-live="polite"></div>
+  </section>
+
+  <footer class="dock">
+    <div class="progress">
+      <span id="cur">0:00</span>
+      <input id="seek" type="range" min="0" max="100" value="0" aria-label="Seek" />
+      <span id="dur">0:00</span>
+    </div>
+    <div class="transport-row">
+      <div class="transport">
+        <button id="shuffle" class="icon-btn" title="Shuffle" aria-label="Shuffle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg></button>
+        <button id="prev" class="icon-btn" title="Previous" aria-label="Previous"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 5h2v14H5zm13 0v14L8 12z"/></svg></button>
+        <button id="toggle" class="play-btn" title="Play" aria-label="Play"></button>
+        <button id="next" class="icon-btn" title="Next" aria-label="Next"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17 5h2v14h-2zM6 5v14l10-7z"/></svg></button>
+        <button id="repeat" class="icon-btn" title="Repeat" aria-label="Repeat"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></button>
+      </div>
+      <div class="volume">
+        <button id="mute" class="icon-btn" title="Mute" aria-label="Mute"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+        <div class="vol-wrap">
+          <span id="volBubble" class="vol-bubble" hidden>80%</span>
+          <input id="vol" type="range" min="0" max="1" step="0.02" value="0.8" aria-label="Volume" />
+        </div>
+        <span id="volVal" class="vol-val">80%</span>
+      </div>
+    </div>
+  </footer>
+
+  <div id="modal" class="modal" hidden><div class="modal-card">
+    <h2 id="modalTitle"></h2>
+    <p id="modalDesc" hidden></p>
+    <div id="modalBody"></div>
+    <div id="modalActions" class="modal-actions"></div>
+  </div></div>
+
+  <div id="settingsModal" class="settings-modal" hidden><div class="settings-window">
+    <div class="settings-head">
+      <h2 data-i18n="settingsTitle">设置</h2>
+      <button id="settingsClose" class="icon-btn" aria-label="Close"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="settings-body">
+      <div id="settingsTip" class="settings-tip"></div>
+      <div class="field">
+        <label for="setNasUrl" data-i18n="nasUrl">NAS 访问地址</label>
+        <input id="setNasUrl" type="text" placeholder="http://192.168.1.10:5000" />
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="setAccount" data-i18n="account">NAS 账号</label>
+          <input id="setAccount" type="text" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="setPasswd" data-i18n="passwd">NAS 密码</label>
+          <div class="pw-wrap">
+            <input id="setPasswd" type="password" autocomplete="new-password" />
+            <button id="pwToggle" class="pw-toggle" type="button">显示</button>
+          </div>
+        </div>
+      </div>
+      <div id="passwdHint" class="settings-tip"></div>
+      <div class="field-row">
+        <div class="field">
+          <label for="setLibrary" data-i18n="lib">默认音乐库</label>
+          <select id="setLibrary">
+            <option value="all" data-i18n="libAll">全部（共享+个人）</option>
+            <option value="shared" data-i18n="libShared">共享音乐库</option>
+            <option value="personal" data-i18n="libPersonal">个人音乐库</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="setStreamMode" data-i18n="streamMode">音频流模式</label>
+          <select id="setStreamMode">
+            <option value="stream" data-i18n="streamRaw">原始音质</option>
+            <option value="transcode" data-i18n="streamTrans">NAS 转码 MP3</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="setLocalFolders" data-i18n="localFolders">本地歌曲目录</label>
+        <input id="setLocalFolders" type="text" placeholder="D:\Music;E:\Flac" />
+        <small data-i18n="localHint">多个目录用分号 ; 分隔；可只填此项作为本地播放器</small>
+      </div>
+      <label class="check-row"><input id="setInsecureTls" type="checkbox" /><span data-i18n="insecureTls">允许自签 HTTPS 证书</span></label>
+      <div id="settingsMsg" class="settings-msg" hidden></div>
+    </div>
+    <div class="settings-foot">
+      <button id="settingsReset" class="btn-ghost" data-i18n="resetBtn">恢复默认</button>
+      <span class="grow"></span>
+      <button id="settingsTest" class="btn-ghost" data-i18n="testBtn">测试连接</button>
+      <button id="settingsCancel" class="btn-ghost" data-i18n="cancelBtn">取消</button>
+      <button id="settingsSave" class="btn-primary" data-i18n="saveBtn">保存并应用</button>
+    </div>
+  </div></div>
+  <audio id="audio" preload="none"></audio>
+<script>
+  let LANG = 'zh'
+  let LIB = 'all'
+  let TAB = 'songs'
+  let queue = []
+  let idx = -1
+  let seq = 0
+  let configured = false
+  let connected = false
+  let nasConfigured = false
+  let localEnabled = false
+  let hasSavedPasswd = false
+  let topmost = false
+  let lastError = ''
+  let shuffle = false
+  let repeat = 'off'
+  let lastVol = 0.8
+  let viewStack = []
+  let view = null // { kind:'playlist', source:'custom'|'nas', id, title }
+  let searchTimer = null
+  let coverSeq = 0
+  const pending = new Map()
+  const m = (zh, en) => (LANG === 'en' ? en : zh)
+  const $ = (id) => document.getElementById(id)
+  const post = (msg) => parent.postMessage({ vrc: true, ...msg }, '*')
+  const audio = $('audio')
+  const ICON_PLAY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>'
+  const ICON_PAUSE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>'
+  const ICON_LIST = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>'
+  const ICON_CUSTOM = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M6 16V9l6-5 6 5v7"/><path d="M10 16v-4h4v4"/></svg>'
+  const ICON_DISC = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>'
+  const ICON_PLUS = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
+  const ICON_X = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>'
+
+  function invoke(name, args) {
+    return new Promise((resolve, reject) => {
+      const id = ++seq
+      const timer = setTimeout(() => {
+        pending.delete(id)
+        reject(new Error(m('请求超时，请重试', 'Request timed out, please retry')))
+      }, 35000)
+      pending.set(id, {
+        resolve: (v) => { clearTimeout(timer); resolve(v) },
+        reject: (e) => { clearTimeout(timer); reject(e) }
+      })
+      post({ type: 'invoke', id, name, args: JSON.stringify(args || {}) })
+    })
+  }
+  function applyTheme(v) { document.body.dataset.theme = v === 'dark' ? 'dark' : 'light' }
+  function fmt(sec) {
+    const s = Math.max(0, Math.floor(Number(sec) || 0))
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+  }
+  function toast(text) { post({ type: 'toast', text: String(text || '') }) }
+  // 置顶按钮在宿主标题栏（关闭按钮旁），面板声明状态并响应 pin-toggle
+  function syncTopmost(on) {
+    topmost = Boolean(on)
+    post({ type: 'pin', on: topmost })
+    post({ type: 'topmost', on: topmost })
+  }
+  async function togglePin() {
+    syncTopmost(!topmost)
+    try { await invoke('as_ui_pin_set', { on: topmost }) } catch {}
+  }
+
+  function applyI18n() {
+    document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN'
+    document.title = m('Audio Station 播放器', 'Audio Station Player')
+    $('refresh').title = m('刷新', 'Refresh')
+    $('rescan').title = m('重扫本地曲库', 'Rescan local music')
+    $('settings').title = m('设置', 'Settings')
+    $('settingsClose').title = m('关闭', 'Close')
+    $('pwToggle').textContent = $('setPasswd').type === 'password' ? m('显示', 'Show') : m('隐藏', 'Hide')
+    const I18N = {
+      settingsTitle: ['设置', 'Settings'],
+      nasUrl: ['NAS 访问地址', 'NAS URL'],
+      account: ['NAS 账号', 'NAS account'],
+      passwd: ['NAS 密码', 'NAS password'],
+      lib: ['默认音乐库', 'Default library'],
+      libAll: ['全部（共享+个人）', 'All (shared + personal)'],
+      libShared: ['共享音乐库', 'Shared library'],
+      libPersonal: ['个人音乐库', 'Personal library'],
+      streamMode: ['音频流模式', 'Stream mode'],
+      streamRaw: ['原始音质', 'Original quality'],
+      streamTrans: ['NAS 转码 MP3', 'Transcode to MP3'],
+      localFolders: ['本地歌曲目录', 'Local music folders'],
+      localHint: ['多个目录用分号 ; 分隔；可只填此项作为本地播放器', 'Separate folders with ; (local-only mode supported)'],
+      insecureTls: ['允许自签 HTTPS 证书', 'Allow self-signed TLS'],
+      resetBtn: ['恢复默认', 'Reset'],
+      testBtn: ['测试连接', 'Test connection'],
+      cancelBtn: ['取消', 'Cancel'],
+      saveBtn: ['保存并应用', 'Save & apply']
+    }
+    for (const el of document.querySelectorAll('[data-i18n]')) {
+      const pair = I18N[el.dataset.i18n]
+      if (pair) el.textContent = m(pair[0], pair[1])
+    }
+    $('settingsTip').textContent = m(
+      '在此设置 NAS 与本地曲库，保存后立即生效；密码加密保存在本机，仅用于登录 NAS。',
+      'Configure NAS and local music here; changes apply immediately. Password is encrypted locally and only used to sign in to NAS.'
+    )
+    $('passwdHint').textContent = hasSavedPasswd
+      ? m('已保存密码；留空表示保持不变，输入新密码则覆盖；如需停用 NAS 请清空上方地址后保存。', 'Password saved; leave blank to keep it, or enter a new one. Clear the NAS URL above to disable NAS.')
+      : m('尚未保存密码', 'No password saved')
+    $('search').placeholder = m('搜索歌曲、歌手、专辑', 'Search title, artist, album')
+    $('back').textContent = m('返回', 'Back')
+    $('playAll').textContent = m('播放全部', 'Play all')
+    $('renamePl').textContent = m('重命名', 'Rename')
+    $('deletePl').textContent = m('删除', 'Delete')
+    $('newPl').textContent = m('+ 新建歌单', '+ New playlist')
+    $('heroLabel').textContent = m('正在播放', 'Now playing')
+    $('shuffle').title = m('随机播放', 'Shuffle')
+    $('prev').title = m('上一首', 'Previous')
+    $('next').title = m('下一首', 'Next')
+    $('repeat').title = m('循环模式', 'Repeat mode')
+    syncVolume(false)
+    $('toggle').title = audio.paused ? m('播放', 'Play') : m('暂停', 'Pause')
+    for (const b of $('tabs').querySelectorAll('button')) {
+      const t = b.dataset.tab
+      b.textContent = t === 'songs' ? m('歌曲', 'Songs') : t === 'playlists' ? m('歌单', 'Playlists') : m('专辑', 'Albums')
+    }
+    const opts = [
+      ['all', m('全部（含本地）', 'All + local')],
+      ['shared', m('共享音乐库', 'Shared')],
+      ['personal', m('个人音乐库', 'Personal')],
+      ['local', m('本地歌曲', 'Local songs')]
+    ]
+    $('library').innerHTML = opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')
+    $('library').value = LIB
+    renderStatus()
+    renderHero()
+    if (queue.length) renderList()
+  }
+
+  function renderStatus() {
+    const s = $('status')
+    const n = $('notice')
+    $('rescan').hidden = !localEnabled
+    if (!configured) {
+      s.textContent = m('未配置', 'Not configured')
+      s.className = 'status err'
+      n.innerHTML = m('请点击右上角 <button id="noticeSet" class="link-btn">设置</button> 填写 NAS 地址、账号、密码，或填写「本地歌曲目录」，保存后立即生效。', 'Click <button id="noticeSet" class="link-btn">Settings</button> in the top-right to enter NAS URL/account/password or local music folders; changes apply immediately.')
+      $('noticeSet').onclick = () => openSettings()
+      n.hidden = false
+      return
+    }
+    if (nasConfigured && !connected) {
+      if (localEnabled) {
+        s.textContent = m('本地模式', 'Local mode')
+        s.className = 'status warn'
+        n.innerHTML = escapeHtml(lastError ? lastError + '；' : '') + m('当前显示本机曲库。', 'Showing local library only.') + ' <button id="noticeSet" class="link-btn">' + m('设置', 'Settings') + '</button>'
+      } else {
+        s.textContent = m('未连接', 'Disconnected')
+        s.className = 'status err'
+        n.innerHTML = escapeHtml(lastError || m('无法连接 NAS，请检查地址、账号与密码。', 'Cannot reach NAS; check URL, account and password.')) + ' <button id="noticeSet" class="link-btn">' + m('设置', 'Settings') + '</button>'
+      }
+      $('noticeSet').onclick = () => openSettings()
+      n.hidden = false
+      return
+    }
+    if (!nasConfigured && localEnabled) {
+      s.textContent = m('本地模式', 'Local mode')
+      s.className = 'status ok'
+      n.hidden = true
+      return
+    }
+    s.textContent = m('已连接', 'Connected')
+    s.className = 'status ok'
+    n.hidden = true
+  }
+
+  function renderHero() {
+    const s = queue[idx]
+    $('heroTitle').textContent = s ? s.title : m('选择一首歌曲开始播放', 'Pick a track to start')
+    $('heroSub').textContent = s ? [s.artist, s.album].filter(Boolean).join(' · ') : m('支持 NAS 双音乐库与本地歌曲', 'NAS libraries and local songs supported')
+    const chips = []
+    if (s && s.library) chips.push(s.source === 'local' ? m('本地歌曲', 'Local') : s.library === 'personal' ? m('个人库', 'Personal') : m('共享库', 'Shared'))
+    if (s && s.codec) chips.push(String(s.codec).toUpperCase())
+    if (s && s.bitrate) chips.push(`${Math.round(s.bitrate / 1000)} kbps`)
+    $('heroChips').innerHTML = chips.map((c) => `<span class="chip">${escapeHtml(c)}</span>`).join('')
+    $('toggle').innerHTML = audio.paused ? ICON_PLAY : ICON_PAUSE
+    $('toggle').title = audio.paused ? m('播放', 'Play') : m('暂停', 'Pause')
+    document.body.classList.toggle('paused', audio.paused)
+  }
+
+  function showCoverFallback() {
+    const img = $('bigCover')
+    img.onload = null
+    img.onerror = null
+    img.hidden = true
+    img.removeAttribute('src')
+    $('coverPh').hidden = false
+  }
+
+  async function refreshCover(s) {
+    const my = ++coverSeq
+    const img = $('bigCover')
+    if (!s || !s.id) { showCoverFallback(); return }
+    let url = ''
+    try {
+      const r = await invoke('as_ui_cover', { song: s })
+      url = r && r.url ? String(r.url) : ''
+    } catch { url = '' }
+    if (my !== coverSeq) return
+    if (!url) { showCoverFallback(); return }
+    // 默认先显示占位图标，只有图片真正加载成功才切换显示，避免破图图标
+    img.onload = () => {
+      if (my !== coverSeq) return
+      if (!img.naturalWidth) { showCoverFallback(); return }
+      img.hidden = false
+      $('coverPh').hidden = true
+    }
+    img.onerror = () => {
+      if (my !== coverSeq) return
+      showCoverFallback()
+    }
+    img.hidden = true
+    $('coverPh').hidden = false
+    img.src = url
+  }
+
+  function libLabel(item) {
+    if (item.source === 'custom') return m('自建', 'Custom')
+    if (item.library === 'local' || item.source === 'local') return m('本地', 'Local')
+    return item.library === 'personal' ? m('个人', 'Personal') : m('共享', 'Shared')
+  }
+
+  function isSongRows() {
+    return TAB === 'songs'
+  }
+
+  function renderList() {
+    const box = $('list')
+    box.innerHTML = ''
+    $('count').textContent = queue.length ? `${queue.length}` : ''
+    if (!queue.length) {
+      const d = document.createElement('div')
+      d.className = 'empty'
+      d.textContent = TAB === 'playlists'
+        ? m('暂无歌单，可点击「+ 新建歌单」创建自建歌单', 'No playlists yet; click "+ New playlist" to create one')
+        : m('暂无内容', 'Nothing to show')
+      box.appendChild(d)
+      return
+    }
+    queue.forEach((item, i) => {
+      const d = document.createElement('div')
+      d.className = 'item' + (isSongRows() && i === idx ? ' active' : '')
+      if (isSongRows()) {
+        const n = document.createElement('span')
+        n.className = 'idx'
+        n.innerHTML = (i === idx && !audio.paused)
+          ? '<span class="eq"><i></i><i></i><i></i></span>'
+          : String(i + 1).padStart(2, '0')
+        d.appendChild(n)
+        const meta = document.createElement('div')
+        meta.className = 'meta'
+        const t = document.createElement('div')
+        t.className = 't'
+        t.textContent = item.title || ''
+        const s = document.createElement('div')
+        s.className = 's'
+        s.textContent = [item.artist, item.album].filter(Boolean).join(' · ')
+        s.hidden = !s.textContent
+        meta.appendChild(t)
+        meta.appendChild(s)
+        d.appendChild(meta)
+        if (item.library || item.source === 'local') {
+          const lib = document.createElement('span')
+          lib.className = 'lib'
+          lib.textContent = libLabel(item)
+          d.appendChild(lib)
+        }
+        if (item.duration) {
+          const dur = document.createElement('span')
+          dur.className = 'dur'
+          dur.textContent = fmt(item.duration)
+          d.appendChild(dur)
+        }
+        if (view && view.kind === 'playlist' && view.source === 'custom') {
+          const rm = document.createElement('button')
+          rm.className = 'icon-btn row-act danger'
+          rm.title = m('从歌单移除', 'Remove from playlist')
+          rm.innerHTML = ICON_X
+          rm.onclick = async (e) => {
+            e.stopPropagation()
+            try {
+              await invoke('as_ui_custom_remove', { id: view.id, song: { index: i } })
+              queue.splice(i, 1)
+              if (idx === i) { idx = -1; audio.pause() }
+              else if (idx > i) idx--
+              renderList()
+              toast(m('已从歌单移除', 'Removed from playlist'))
+            } catch (err) { toast(err.message) }
+          }
+          d.appendChild(rm)
+        } else if (!view) {
+          const add = document.createElement('button')
+          add.className = 'icon-btn row-act'
+          add.title = m('添加到自建歌单', 'Add to custom playlist')
+          add.innerHTML = ICON_PLUS
+          add.onclick = (e) => { e.stopPropagation(); showAddToPlaylist(item) }
+          d.appendChild(add)
+        }
+        d.onclick = () => playAt(i)
+      } else {
+        const th = document.createElement('span')
+        th.className = 'thumb'
+        th.innerHTML = TAB === 'playlists'
+          ? (item.source === 'custom' ? ICON_CUSTOM : ICON_LIST)
+          : ICON_DISC
+        d.appendChild(th)
+        const meta = document.createElement('div')
+        meta.className = 'meta'
+        const t = document.createElement('div')
+        t.className = 't'
+        t.textContent = item.name || m('未命名歌单', 'Untitled playlist')
+        const s = document.createElement('div')
+        s.className = 's'
+        s.textContent = TAB === 'playlists'
+          ? (item.source === 'custom'
+              ? m(`${item.count || 0} 首 · 自建歌单`, `${item.count || 0} tracks · Custom playlist`)
+              : (item.library === 'personal' ? m('个人歌单', 'Personal playlist') : m('共享歌单', 'Shared playlist')))
+          : [item.artist, item.year].filter(Boolean).join(' · ')
+        s.hidden = !s.textContent
+        meta.appendChild(t)
+        meta.appendChild(s)
+        d.appendChild(meta)
+        if (item.library || item.source === 'custom') {
+          const lib = document.createElement('span')
+          lib.className = 'lib'
+          lib.textContent = libLabel(item)
+          d.appendChild(lib)
+        }
+        d.onclick = () => openItem(item)
+      }
+      box.appendChild(d)
+    })
+  }
+
+  function pickNext(auto) {
+    if (!queue.length) return -1
+    if (shuffle && queue.length > 1) {
+      let n = idx
+      while (n === idx) n = Math.floor(Math.random() * queue.length)
+      return n
+    }
+    if (idx + 1 < queue.length) return idx + 1
+    if (auto && repeat === 'one') return idx
+    return repeat === 'all' || !auto ? 0 : -1
+  }
+
+  async function playAt(i) {
+    const s = queue[i]
+    if (!s || !s.id) return
+    idx = i
+    renderList()
+    renderHero()
+    refreshCover(s)
+    try {
+      const r = await invoke('as_ui_stream', { song: s })
+      audio.src = r.url
+      audio.volume = Number($('vol').value)
+      await audio.play()
+      lastError = ''
+      renderStatus()
+    } catch (e) {
+      const msg = m('播放失败：', 'Playback failed: ') + (e && e.message ? e.message : String(e))
+      lastError = msg
+      toast(msg)
+      renderStatus()
+    }
+  }
+
+  async function openItem(item) {
+    try {
+      if (TAB === 'playlists') {
+        const r = await invoke('as_ui_playlist_songs', { playlistId: item.id, source: item.source || 'nas', library: item.library })
+        viewStack.push({ tab: TAB, queue: queue, idx: idx, title: item.name, view: view })
+        view = { kind: 'playlist', source: item.source || 'nas', id: item.id, title: item.name }
+        TAB = 'songs'
+        queue = r.songs || []
+        idx = -1
+        $('search').value = ''
+        updateHeader()
+        renderList()
+      } else {
+        const r = await invoke('as_ui_songs', { library: item.library === 'local' ? 'local' : item.library, album: item.name, limit: 150 })
+        viewStack.push({ tab: TAB, queue: queue, idx: idx, title: item.name, view: view })
+        view = { kind: 'album', title: item.name }
+        TAB = 'songs'
+        queue = r.songs || []
+        idx = -1
+        $('search').value = ''
+        updateHeader()
+        renderList()
+      }
+    } catch (e) {
+      toast(e && e.message ? e.message : String(e))
+    }
+  }
+
+  function updateHeader() {
+    for (const b of $('tabs').querySelectorAll('button')) b.classList.toggle('active', b.dataset.tab === TAB)
+    const inDetail = TAB === 'songs' && Boolean(view)
+    $('back').hidden = !inDetail
+    $('playAll').hidden = !inDetail
+    $('renamePl').hidden = !(view && view.kind === 'playlist' && view.source === 'custom')
+    $('deletePl').hidden = !(view && view.kind === 'playlist' && view.source === 'custom')
+    $('newPl').hidden = !(TAB === 'playlists' && !view)
+    $('search').disabled = inDetail
+    $('listTitle').textContent = view ? view.title : (TAB === 'songs' ? m('曲库', 'Library') : TAB === 'playlists' ? m('歌单', 'Playlists') : m('专辑', 'Albums'))
+  }
+
+  async function loadTab() {
+    if (!configured) { queue = []; idx = -1; view = null; updateHeader(); renderList(); return }
+    try {
+      let r
+      const kw = $('search').value.trim()
+      if (TAB === 'songs') r = kw ? await invoke('as_ui_search', { keyword: kw, library: LIB }) : await invoke('as_ui_songs', { library: LIB, limit: 120 })
+      else if (TAB === 'playlists') r = await invoke('as_ui_playlists', { library: LIB })
+      else r = await invoke('as_ui_albums', { library: LIB })
+      queue = (TAB === 'songs' ? r.songs : TAB === 'playlists' ? r.playlists : r.albums) || []
+      idx = -1
+      lastError = ''
+      renderStatus()
+      renderList()
+    } catch (e) {
+      lastError = e && e.message ? e.message : String(e)
+      queue = []
+      renderStatus()
+      renderList()
+    }
+  }
+
+  async function bootstrap() {
+    try {
+      const r = await invoke('as_ui_state', {})
+      configured = Boolean(r && r.configured)
+      nasConfigured = Boolean(r && r.nasConfigured)
+      localEnabled = Boolean(r && r.localEnabled)
+      connected = Boolean(r && r.connected)
+      lastError = (r && r.error) || ''
+      if (r && r.library) LIB = r.library
+      if (r && typeof r.panelTopmost === 'boolean') syncTopmost(r.panelTopmost)
+    } catch (e) {
+      configured = false; nasConfigured = false; localEnabled = false; connected = false
+      lastError = e && e.message ? e.message : String(e)
+    }
+    renderStatus()
+    await loadTab()
+  }
+
+  function closeModal() { $('modal').hidden = true }
+  function openModal(title, bodyHtml, actions) {
+    $('modalTitle').textContent = title
+    $('modalBody').innerHTML = bodyHtml
+    $('modalActions').innerHTML = ''
+    for (const a of actions) {
+      const b = document.createElement('button')
+      b.className = a.primary ? 'btn-primary' : 'btn-ghost'
+      b.textContent = a.label
+      b.onclick = () => a.onClick()
+      $('modalActions').appendChild(b)
+    }
+    $('modal').hidden = false
+  }
+
+  function showNameDialog(mode) {
+    const isRename = mode === 'rename'
+    const title = isRename ? m('重命名歌单', 'Rename playlist') : m('新建自建歌单', 'New custom playlist')
+    openModal(title, `<input id="plName" type="text" maxlength="60" placeholder="${m('输入歌单名称', 'Playlist name')}" value="${isRename && view ? escapeHtml(view.title) : ''}" />`, [
+      { label: m('取消', 'Cancel'), onClick: closeModal },
+      { label: m('保存', 'Save'), primary: true, onClick: async () => {
+        const name = $('plName').value.trim()
+        if (!name) { toast(m('请输入歌单名称', 'Enter a playlist name')); return }
+        try {
+          if (isRename && view) {
+            await invoke('as_ui_custom_rename', { id: view.id, name })
+            view.title = name
+            updateHeader()
+            toast(m('已重命名', 'Renamed'))
+          } else {
+            await invoke('as_ui_custom_create', { name })
+            toast(m('已创建歌单', 'Playlist created'))
+            if (view) view = null
+            if (TAB !== 'playlists') { TAB = 'playlists'; viewStack = [] }
+            updateHeader()
+            await loadTab()
+          }
+          closeModal()
+        } catch (e) { toast(e.message) }
+      } }
+    ])
+    $('plName').focus()
+  }
+
+  function showDeleteDialog() {
+    if (!view) return
+    openModal(m('删除自建歌单', 'Delete custom playlist'),
+      `<p>${m('确定删除「', 'Delete "')}${escapeHtml(view.title)}${m('」吗？此操作只删除歌单，不会删除歌曲文件。', '"? Only the playlist is removed; song files stay intact.')}</p>`, [
+      { label: m('取消', 'Cancel'), onClick: closeModal },
+      { label: m('删除', 'Delete'), primary: true, onClick: async () => {
+        try {
+          await invoke('as_ui_custom_delete', { id: view.id })
+          audio.pause()
+          view = null
+          viewStack = []
+          TAB = 'playlists'
+          updateHeader()
+          await loadTab()
+          closeModal()
+          toast(m('已删除歌单', 'Playlist deleted'))
+        } catch (e) { toast(e.message) }
+      } }
+    ])
+  }
+
+  async function showAddToPlaylist(song) {
+    let lists = []
+    try {
+      const r = await invoke('as_ui_playlists', { library: LIB })
+      lists = (r.playlists || []).filter((p) => p.source === 'custom')
+    } catch (e) { toast(e.message); return }
+    const rows = lists.map((p) => `<button data-id="${escapeHtml(p.id)}" class="pl-pick">${escapeHtml(p.name)}<span>${p.count || 0}</span></button>`).join('')
+    openModal(m('添加到自建歌单', 'Add to custom playlist'),
+      (rows ? `<div class="modal-list">${rows}</div>` : `<p>${m('还没有自建歌单，可在下方直接新建。', 'No custom playlists yet; create one below.')}</p>`) +
+      '<div class="divider"></div><input id="newPlName" type="text" maxlength="60" placeholder="' + m('新建歌单名称…', 'New playlist name...') + '" />', [
+      { label: m('取消', 'Cancel'), onClick: closeModal },
+      { label: m('新建并添加', 'Create & add'), primary: true, onClick: async () => {
+        const name = $('newPlName').value.trim()
+        if (!name) { toast(m('请输入歌单名称', 'Enter a playlist name')); return }
+        try {
+          await invoke('as_ui_custom_create', { name })
+          const r = await invoke('as_ui_playlists', { library: LIB })
+          const created = (r.playlists || []).find((p) => p.source === 'custom' && p.name === name)
+          if (created) await invoke('as_ui_custom_add', { id: created.id, songs: [song] })
+          closeModal()
+          toast(m('已添加到自建歌单', 'Added to custom playlist'))
+        } catch (e) { toast(e.message) }
+      } }
+    ])
+    for (const b of $('modalBody').querySelectorAll('.pl-pick')) {
+      b.onclick = async () => {
+        try {
+          await invoke('as_ui_custom_add', { id: b.dataset.id, songs: [song] })
+          closeModal()
+          toast(m('已添加到自建歌单', 'Added to custom playlist'))
+        } catch (e) { toast(e.message) }
+      }
+    }
+    $('newPlName').focus()
+  }
+
+  function settingsForm() {
+    return {
+      nasUrl: $('setNasUrl').value.trim(),
+      account: $('setAccount').value.trim(),
+      passwd: $('setPasswd').value,
+      library: $('setLibrary').value,
+      streamMode: $('setStreamMode').value,
+      localFolders: $('setLocalFolders').value.trim(),
+      allowInsecureTls: $('setInsecureTls').checked
+    }
+  }
+  function showSettingsMsg(text) {
+    const el = $('settingsMsg')
+    el.textContent = text || ''
+    el.hidden = !text
+  }
+  function closeSettings() { $('settingsModal').hidden = true }
+  async function openSettings() {
+    $('settingsModal').hidden = false
+    $('setPasswd').value = ''
+    $('setPasswd').type = 'password'
+    $('pwToggle').textContent = m('显示', 'Show')
+    showSettingsMsg('')
+    try {
+      const r = await invoke('as_ui_settings_get', {})
+      hasSavedPasswd = Boolean(r.hasPasswd)
+      $('setNasUrl').value = r.nasUrl || ''
+      $('setAccount').value = r.account || ''
+      $('setLibrary').value = r.library || 'all'
+      $('setStreamMode').value = r.streamMode || 'stream'
+      $('setLocalFolders').value = r.localFolders || ''
+      $('setInsecureTls').checked = Boolean(r.allowInsecureTls)
+      applyI18n()
+      if (r.source === 'host' && r.hostAvailable) {
+        showSettingsMsg(m('已载入宿主插件设置；在此保存后将由面板设置接管。', 'Loaded from host settings; saving here switches to panel settings.'))
+      }
+    } catch (e) { showSettingsMsg(e.message) }
+  }
+
+  $('settings').onclick = () => openSettings()
+  $('settingsClose').onclick = closeSettings
+  $('settingsCancel').onclick = closeSettings
+  $('settingsModal').onclick = (e) => { if (e.target === $('settingsModal')) closeSettings() }
+  $('pwToggle').onclick = () => {
+    const inp = $('setPasswd')
+    inp.type = inp.type === 'password' ? 'text' : 'password'
+    $('pwToggle').textContent = inp.type === 'password' ? m('显示', 'Show') : m('隐藏', 'Hide')
+  }
+  $('settingsTest').onclick = async () => {
+    const b = $('settingsTest')
+    b.disabled = true
+    showSettingsMsg(m('正在测试 NAS 连接…', 'Testing NAS connection...'))
+    try {
+      const r = await invoke('as_ui_settings_test', settingsForm())
+      showSettingsMsg(r.message || m('连接成功', 'Connected'))
+    } catch (e) { showSettingsMsg(e.message) }
+    finally { b.disabled = false }
+  }
+  $('settingsSave').onclick = async () => {
+    const b = $('settingsSave')
+    b.disabled = true
+    showSettingsMsg(m('正在保存…', 'Saving...'))
+    try {
+      const r = await invoke('as_ui_settings_save', settingsForm())
+      hasSavedPasswd = Boolean(r.settings && r.settings.hasPasswd)
+      closeSettings()
+      await bootstrap()
+      toast(r.connectError
+        ? m('设置已保存，但 NAS 连接失败：', 'Saved, but NAS connection failed: ') + r.connectError
+        : m('设置已保存并生效', 'Settings saved and applied'))
+    } catch (e) { showSettingsMsg(e.message) }
+    finally { b.disabled = false }
+  }
+  $('settingsReset').onclick = async () => {
+    showSettingsMsg(m('正在恢复…', 'Resetting...'))
+    try {
+      await invoke('as_ui_settings_reset', {})
+      closeSettings()
+      await bootstrap()
+      openSettings()
+      toast(m('已恢复宿主插件设置（若曾填写）', 'Restored host plugin settings, if any'))
+    } catch (e) { showSettingsMsg(e.message) }
+  }
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSettings(); closeModal() } })
+
+  let lastFocusBoot = 0
+  window.addEventListener('focus', () => {
+    const now = Date.now()
+    if (now - lastFocusBoot < 2000) return
+    lastFocusBoot = now
+    bootstrap()
+  })
+  $('refresh').onclick = () => bootstrap()
+  $('rescan').onclick = async () => {
+    try {
+      const r = await invoke('as_ui_local_rescan', {})
+      toast(m(`本地曲库已更新，共 ${r.count} 首`, `Local library updated: ${r.count} songs`))
+      await bootstrap()
+    } catch (e) { toast(e.message) }
+  }
+  $('library').onchange = (e) => { LIB = e.target.value; viewStack = []; view = null; audio.pause(); updateHeader(); loadTab() }
+  for (const b of $('tabs').querySelectorAll('button')) {
+    b.onclick = () => { audio.pause(); TAB = b.dataset.tab; viewStack = []; view = null; $('search').value = ''; updateHeader(); loadTab() }
+  }
+  $('back').onclick = () => {
+    const prev = viewStack.pop()
+    if (!prev) return
+    audio.pause()
+    TAB = prev.tab
+    queue = prev.queue
+    idx = prev.idx
+    view = prev.view || null
+    updateHeader()
+    renderList()
+  }
+  $('playAll').onclick = () => { if (queue.length) playAt(0) }
+  $('newPl').onclick = () => showNameDialog('create')
+  $('renamePl').onclick = () => showNameDialog('rename')
+  $('deletePl').onclick = () => showDeleteDialog()
+  $('modal').onclick = (e) => { if (e.target === $('modal')) closeModal() }
+  $('search').oninput = () => {
+    clearTimeout(searchTimer)
+    searchTimer = setTimeout(() => { TAB = 'songs'; view = null; viewStack = []; updateHeader(); loadTab() }, 320)
+  }
+  $('toggle').onclick = () => {
+    if (!queue[idx]) { if (queue.length) playAt(0); return }
+    if (audio.paused) audio.play().catch(() => {})
+    else audio.pause()
+  }
+  $('prev').onclick = () => { if (queue.length) playAt(idx <= 0 ? queue.length - 1 : idx - 1) }
+  $('next').onclick = () => { if (queue.length) playAt(pickNext(false)) }
+  $('shuffle').onclick = () => { shuffle = !shuffle; $('shuffle').classList.toggle('active', shuffle) }
+  $('repeat').onclick = () => {
+    repeat = repeat === 'off' ? 'all' : repeat === 'all' ? 'one' : 'off'
+    $('repeat').classList.toggle('active', repeat !== 'off')
+    $('repeat').title = repeat === 'one' ? m('单曲循环', 'Repeat one') : repeat === 'all' ? m('列表循环', 'Repeat all') : m('循环关闭', 'Repeat off')
+  }
+  let volHideTimer = null
+  let volFadeTimer = null
+  function syncVolume(showBubble) {
+    const v = Math.max(0, Math.min(1, Number(audio.volume) || 0))
+    const pct = Math.round(v * 100) + '%'
+    $('vol').value = String(v)
+    $('volVal').textContent = pct
+    $('mute').title = v > 0 ? m('静音', 'Mute') : m('取消静音', 'Unmute')
+    if (!showBubble) return
+    const bub = $('volBubble')
+    bub.textContent = pct
+    bub.hidden = false
+    void bub.offsetWidth
+    bub.classList.add('show')
+    $('volVal').classList.add('adjusting')
+    clearTimeout(volHideTimer)
+    clearTimeout(volFadeTimer)
+    volHideTimer = setTimeout(() => {
+      bub.classList.remove('show')
+      $('volVal').classList.remove('adjusting')
+      volFadeTimer = setTimeout(() => { bub.hidden = true }, 160)
+    }, 1000)
+  }
+  $('mute').onclick = () => {
+    if (audio.volume > 0) { lastVol = audio.volume; audio.volume = 0 }
+    else audio.volume = lastVol || 0.8
+    syncVolume(true)
+  }
+  $('seek').oninput = (e) => { if (Number.isFinite(audio.duration)) audio.currentTime = Number(e.target.value) * audio.duration / 100 }
+  $('vol').oninput = (e) => { audio.volume = Number(e.target.value); syncVolume(true) }
+  $('vol').onchange = (e) => { audio.volume = Number(e.target.value); syncVolume(true) }
+  $('vol').onpointerdown = () => syncVolume(true)
+  document.querySelector('.volume').addEventListener('wheel', (e) => {
+    e.preventDefault()
+    const step = Number($('vol').step) || 0.02
+    const dir = e.deltaY < 0 ? 1 : -1
+    const cur = Number(audio.volume) || 0
+    audio.volume = Math.max(0, Math.min(1, Math.round((cur + dir * step) * 100) / 100))
+    syncVolume(true)
+  }, { passive: false })
+
+  audio.addEventListener('play', () => { renderHero(); renderList() })
+  audio.addEventListener('pause', () => { renderHero(); renderList() })
+  audio.addEventListener('ended', () => {
+    const n = pickNext(true)
+    if (n >= 0) playAt(n)
+    else { audio.currentTime = 0; audio.pause() }
+  })
+  audio.addEventListener('timeupdate', () => {
+    const dur = Number(audio.duration) || (queue[idx] && queue[idx].duration) || 0
+    $('seek').value = dur > 0 ? String(Math.round(audio.currentTime * 100 / dur)) : '0'
+    $('cur').textContent = fmt(audio.currentTime)
+    $('dur').textContent = fmt(dur)
+  })
+  audio.addEventListener('error', () => {
+    const s = queue[idx]
+    lastError = s && s.source === 'local'
+      ? m('本地音频加载失败：请重扫本地曲库或检查面板设置中的目录', 'Local audio failed: rescan local music or check folders in Settings')
+      : m('音频流加载失败：请检查 NAS 地址可达性、证书与账号权限', 'Audio stream failed: check NAS reachability, TLS certificate and account permission')
+    renderStatus()
+  })
+
+  window.addEventListener('message', (e) => {
+    const d = e.data
+    if (!d || d.vrc !== true) return
+    if (d.type === 'theme') { applyTheme(d.theme); return }
+    if (d.type === 'language') { LANG = d.language === 'en' ? 'en' : 'zh'; applyI18n(); return }
+    if (d.type === 'pin-toggle') { void togglePin(); return }
+    if (d.type === 'init') {
+      if (d.theme) applyTheme(d.theme)
+      if (d.language) LANG = d.language === 'en' ? 'en' : 'zh'
+      applyI18n()
+      syncTopmost(topmost)
+      bootstrap()
+      return
+    }
+    if (d.type !== 'result') return
+    const p = pending.get(d.id)
+    if (!p) return
+    pending.delete(d.id)
+    if (d.error) { p.reject(new Error(d.error)); return }
+    try { p.resolve(d.text ? JSON.parse(d.text) : {}) }
+    catch { p.resolve({ text: d.text || '' }) }
+  })
+
+  audio.volume = Number($('vol').value)
+  applyTheme('light')
+  applyI18n()
+  updateHeader()
+  post({ type: 'ready' })
+</script>
+</body>
+</html>

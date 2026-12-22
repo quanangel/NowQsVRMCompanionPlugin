@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 1,
+  "id": "nowqs.audiostation",
+  "name": { "zh": "Audio Station 播放器", "en": "Audio Station Player" },
+  "version": "1.2.4",
+  "apiVersion": "1",
+  "description": {
+    "zh": "在面板内播放群晖 NAS Audio Station 与本机音乐，支持面板内设置 NAS、共享/个人/本地曲库、自建歌单、搜索与专辑",
+    "en": "Play music from Synology NAS Audio Station and local folders in a panel, with in-panel NAS settings, shared/personal/local libraries, custom playlists, search and albums"
+  },
+  "author": "NowQs",
+  "entry": { "command": "node", "args": ["plugin.js"] },
+  "permissions": ["network", "notify"],
+  "keepAlive": true,
+  "config": {
+    "nasUrl": {
+      "type": "string",
+      "label": { "zh": "NAS 访问地址", "en": "NAS URL" },
+      "description": {
+        "zh": "含协议与端口，例如 http://192.168.1.10:5000 或 https://192.168.1.10:5001",
+        "en": "Include scheme and port, e.g. http://192.168.1.10:5000 or https://192.168.1.10:5001"
+      }
+    },
+    "account": {
+      "type": "string",
+      "label": { "zh": "NAS 账号", "en": "NAS account" },
+      "description": {
+        "zh": "建议使用具有 Audio Station 权限的专用账号",
+        "en": "A dedicated account with Audio Station permission is recommended"
+      }
+    },
+    "passwd": {
+      "type": "string",
+      "label": { "zh": "NAS 密码", "en": "NAS password" },
+      "secret": true,
+      "description": {
+        "zh": "加密存储，仅在插件进程内解密使用",
+        "en": "Encrypted at rest, decrypted only inside the plugin process"
+      }
+    },
+    "library": {
+      "type": "select",
+      "label": { "zh": "默认音乐库", "en": "Default library" },
+      "options": ["all", "shared", "personal"],
+      "default": "all",
+      "description": {
+        "zh": "all=共享+个人，shared=共享音乐库，personal=个人音乐库；面板内可随时切换",
+        "en": "all=shared+personal, shared=shared library, personal=personal library; switchable in panel"
+      }
+    },
+    "streamMode": {
+      "type": "select",
+      "label": { "zh": "音频流模式", "en": "Stream mode" },
+      "options": ["stream", "transcode"],
+      "default": "stream",
+      "description": {
+        "zh": "stream=原始音质，transcode=由 NAS 转码为 MP3",
+        "en": "stream=original quality, transcode=MP3 transcoded by NAS"
+      }
+    },
+    "localFolders": {
+      "type": "string",
+      "label": { "zh": "本地歌曲目录", "en": "Local music folders" },
+      "description": {
+        "zh": "可选；填写本机音乐文件夹路径，多个目录用分号 ; 分隔，支持 mp3/flac/wav/m4a/ogg/opus/aac。可只填此项作为本地播放器使用",
+        "en": "Optional; local folders separated by ; (mp3/flac/wav/m4a/ogg/opus/aac). Can be used alone as a local-only player"
+      }
+    },
+    "allowInsecureTls": {
+      "type": "bool",
+      "label": { "zh": "允许自签证书", "en": "Allow self-signed TLS" },
+      "default": "false",
+      "description": {
+        "zh": "仅当 NAS 使用自签 HTTPS 证书时开启；浏览器播放仍可能拦截自签证书",
+        "en": "Enable only for self-signed HTTPS; the browser may still block self-signed streams"
+      }
+    }
+  },
+  "contributes": {
+    "commands": [
+      { "name": "as_ui_state", "hidden": true, "description": { "zh": "面板连接状态", "en": "Panel connection state" } },
+      { "name": "as_ui_settings_get", "hidden": true, "description": { "zh": "读取面板设置", "en": "Read panel settings" } },
+      { "name": "as_ui_settings_test", "hidden": true, "description": { "zh": "测试 NAS 连接", "en": "Test NAS connection" } },
+      { "name": "as_ui_settings_save", "hidden": true, "description": { "zh": "保存并应用面板设置", "en": "Save and apply panel settings" } },
+      { "name": "as_ui_settings_reset", "hidden": true, "description": { "zh": "恢复宿主默认设置", "en": "Reset to host settings" } },
+      { "name": "as_ui_pin_get", "hidden": true, "description": { "zh": "读取窗口置顶状态", "en": "Read window topmost state" } },
+      { "name": "as_ui_pin_set", "hidden": true, "description": { "zh": "保存窗口置顶状态", "en": "Save window topmost state" } },
+      { "name": "as_ui_songs", "hidden": true, "description": { "zh": "面板曲目列表", "en": "Panel song list" } },
+      { "name": "as_ui_search", "hidden": true, "description": { "zh": "面板搜索", "en": "Panel search" } },
+      { "name": "as_ui_playlists", "hidden": true, "description": { "zh": "面板歌单列表", "en": "Panel playlists" } },
+      { "name": "as_ui_playlist_songs", "hidden": true, "description": { "zh": "面板歌单曲目", "en": "Panel playlist songs" } },
+      { "name": "as_ui_albums", "hidden": true, "description": { "zh": "面板专辑列表", "en": "Panel albums" } },
+      { "name": "as_ui_stream", "hidden": true, "description": { "zh": "面板音频流地址", "en": "Panel stream URL" } },
+      { "name": "as_ui_cover", "hidden": true, "description": { "zh": "面板封面地址", "en": "Panel cover URL" } },
+      { "name": "as_ui_local_rescan", "hidden": true, "description": { "zh": "重扫本地曲库", "en": "Rescan local music" } },
+      { "name": "as_ui_custom_create", "hidden": true, "description": { "zh": "新建自建歌单", "en": "Create custom playlist" } },
+      { "name": "as_ui_custom_rename", "hidden": true, "description": { "zh": "重命名自建歌单", "en": "Rename custom playlist" } },
+      { "name": "as_ui_custom_delete", "hidden": true, "description": { "zh": "删除自建歌单", "en": "Delete custom playlist" } },
+      { "name": "as_ui_custom_add", "hidden": true, "description": { "zh": "添加歌曲到自建歌单", "en": "Add songs to custom playlist" } },
+      { "name": "as_ui_custom_remove", "hidden": true, "description": { "zh": "从自建歌单移除歌曲", "en": "Remove song from custom playlist" } },
+      {
+        "name": "as_status",
+        "usage": { "zh": "/as_status", "en": "/as_status" },
+        "description": { "zh": "查看 NAS 连接状态与默认音乐库", "en": "Show NAS connection status and default library" }
+      },
+      {
+        "name": "as_play",
+        "usage": { "zh": "/as_play 关键词", "en": "/as_play keyword" },
+        "description": { "zh": "在 Audio Station 中搜索歌曲并给出播放建议", "en": "Search songs in Audio Station and suggest what to play" }
+      },
+      {
+        "name": "as_search",
+        "usage": { "zh": "/as_search 关键词", "en": "/as_search keyword" },
+        "description": { "zh": "搜索 Audio Station 中的歌曲并返回前几首", "en": "Search songs in Audio Station and return top matches" }
+      },
+      {
+        "name": "as_playlist",
+        "usage": { "zh": "/as_playlist", "en": "/as_playlist" },
+        "description": { "zh": "列出自建歌单与 Audio Station 歌单", "en": "List custom playlists and Audio Station playlists" }
+      },
+      {
+        "name": "as_myplaylist",
+        "usage": { "zh": "/as_myplaylist", "en": "/as_myplaylist" },
+        "description": { "zh": "列出自建歌单及其曲目数", "en": "List custom playlists with track counts" }
+      },
+      {
+        "name": "as_local",
+        "usage": { "zh": "/as_local", "en": "/as_local" },
+        "description": { "zh": "列出本机音乐目录中的歌曲", "en": "List songs from local music folders" }
+      }
+    ],
+    "events": ["app.startup", "ui.language-changed"],
+    "ui": {
+      "toolbar": [
+        {
+          "label": { "zh": "乐", "en": "Music" },
+          "title": { "zh": "Audio Station 播放器", "en": "Audio Station Player" },
+          "panel": true
+        }
+      ],
+      "panel": {
+        "title": { "zh": "Audio Station 播放器", "en": "Audio Station Player" },
+        "entry": "ui/index.html",
+        "width": 460,
+        "height": 620
+      }
+    }
+  }
+}

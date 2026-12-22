@@ -1,0 +1,8 @@
+{
+  "tags": ["music", "audio", "synology", "nas", "local", "playlist", "音乐", "播放器", "群晖", "本地歌曲", "自建歌单"],
+  "changelog": {
+    "zh": "面板右上角「设置」独立窗口可直接配置 NAS 与本地目录并测试连接、保存即时生效，密码加密落盘；接入宿主标题栏置顶按钮并持久化置顶偏好；无封面时显示默认唱片图标；音量支持拖动、滚轮调节并实时显示百分比气泡；保留本地歌曲、自建歌单与自适应播放条。",
+    "en": "In-panel Settings window for NAS/local folders with connection test and instant apply (encrypted password at rest); host titlebar pin/topmost toggle with persisted preference; default disc icon when cover is missing; volume drag/wheel control with live percentage bubble; keeps local music, custom playlists and adaptive playback bar."
+  },
+  "minAppVersion": "0.107.0"
+}

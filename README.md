@@ -11,6 +11,7 @@ Official example and companion plugin repository for [NowQsVRMCompanion](http://
 | Directory | Plugin ID | Version | Platforms | Description |
 |-----------|-----------|---------|-----------|-------------|
 | [`nowqs.screen`](nowqs.screen/) | `nowqs.screen` | 1.23.4 | Windows / Linux | Screenshot, sticky image, offline OCR, screen translation, screen recording + editor (core pipeline ported to Linux; camera/cursor key-press overlay/scrolling capture pending port) |
+| [`nowqs.audiostation`](nowqs.audiostation/) | `nowqs.audiostation` | 1.2.4 | All platforms | Audio Station Player: plays Synology NAS Audio Station and local music in a panel, with in-panel NAS settings, shared/personal/local libraries, custom playlists, search and albums |
 | [`nowqs.notes`](nowqs.notes/) | `nowqs.notes` | 2.0.0 | All platforms | Markdown notes + panel UI (standalone "Window" display / standalone editor window; split from the original notes/todos/reminders plugin in record 189) |
 | [`nowqs.todos`](nowqs.todos/) | `nowqs.todos` | 1.0.0 | All platforms | Todo lists: due dates, priorities, completion state + panel UI |
 | [`nowqs.reminders`](nowqs.reminders/) | `nowqs.reminders` | 1.0.0 | All platforms | Timed reminders: due-time bubble and chat notifications, optional speech + panel UI |
@@ -19,9 +20,9 @@ Official example and companion plugin repository for [NowQsVRMCompanion](http://
 
 Each top-level directory is a directly installable plugin (`manifest.json` + `plugin.js` + optional `ui/`). `plugin-template` is the starting point for development; copy and modify it. The full plugin development guide (manifest schema, RPC protocol, lifecycle, permissions, UI panel bridge and debugging tips) is available in [`PLUGINS.md`](PLUGINS.md) (English) and [`PLUGINS.zh-CN.md`](PLUGINS.zh-CN.md) (Simplified Chinese).
 
-## Progress Sync with the Main App (through main app record 196)
+## Progress Sync with the Main App (through main app record 197)
 
-- Current main app line: v0.107. All 6 official plugins in this repository declare `apiVersion: "1"`, and the official market index `market/index.json` matches the versions in each plugin's `manifest.json` / `market.json`.
+- Current main app line: v0.107. All 7 official plugins in this repository declare `apiVersion: "1"`, and the official market index `market/index.json` matches the versions in each plugin's `manifest.json` / `market.json`.
 - Main app record 188: UI for `nowqs.notes` / `nowqs.screen` / `demo.echo` / `plugin-template` gained light/dark themes and zh/en bilingual support; this repository added the "UI Theme and Localization" specification accordingly.
 - Main app record 189: the original `nowqs.notes` was split into `nowqs.notes` 2.0.0 (notes), `nowqs.todos` 1.0.0 (todos) and `nowqs.reminders` 1.0.0 (reminders), each with independent data and a filtered migration from the legacy `plugin-data/nowqs.notes/data.json` on first launch; the official market index now lists 6 plugins.
 - Main app record 190: the "Panel" and "Settings" buttons in the host's Plugin Manager now toggle their windows (click again to close when already open, otherwise open/focus); no changes were needed for plugin manifests, the sidecar protocol or panel UIs.
@@ -31,6 +32,7 @@ Each top-level directory is a directly installable plugin (`manifest.json` + `pl
 - Main app record 194: a read-only sensitive-information audit of both repositories found no real keys, tokens, passwords, private keys, credentials or user configuration; it only found local machine paths in the `#if DEBUGAFF` debug probes of `nowqs.screen/cs/ScreenCap.cs`, plus author email exposure in commit metadata and an HTTP remote notice.
 - Main app record 195: fixed the two hardcoded local machine paths in the `#if DEBUGAFF` debug probes of `nowqs.screen/cs/ScreenCap.cs`, now using `nowqs-perf-dbg.txt` and `nowqs-overlay-hwnd.txt` under `Path.GetTempPath()`; unified all historical commit authors/committers in both repositories to `NowQs <quanangel@outlook.com>` and force-pushed the remotes; no impact on plugin functionality or API.
 - Main app record 196: documentation sync and bilingualization — this repository now provides both English (`README.md` / `PLUGINS.md`) and Simplified Chinese (`README.zh-CN.md` / `PLUGINS.zh-CN.md`) versions of its README and plugin development guide; the main app's English/Chinese READMEs were updated with Linux X11 gaze/idle status, Debian 10 armhf GTK3 `.deb` verification and bilingual documentation links.
+- Main app record 197: added the official plugin `nowqs.audiostation` 1.2.4 (Audio Station Player, Node.js sidecar with panel UI, `network` + `notify` permissions, `keepAlive: true`); regenerated the market index, now listing 7 plugins.
 
 ## Requirements
 
