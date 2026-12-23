@@ -116,3 +116,7 @@ node --check demo.echo/plugin.js
 - Main app line: v0.107 (the plugin host implementation lives in the main app's `internal/plugin`).
 - This repository is independent of the main app repository; commit plugin changes here. Main app builds no longer embed these plugins.
 - Documentation convention: English docs use `README.md` / `PLUGINS.md`; Simplified Chinese docs use `README.zh-CN.md` / `PLUGINS.zh-CN.md`. When changing one, update the other as well.
+
+## License
+
+This repository is licensed under the [Apache License 2.0](LICENSE). Code in `nowqs.newsnow` adapted from newsnext/newsnow retains its original MIT attribution (see [`nowqs.newsnow/LICENSE-NEWSNOW`](nowqs.newsnow/LICENSE-NEWSNOW) and source-file headers); third-party components inside individual plugins remain under their respective licenses.

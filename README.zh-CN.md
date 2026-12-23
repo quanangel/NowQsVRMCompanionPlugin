@@ -116,3 +116,7 @@ node --check demo.echo/plugin.js
 - 主程序版本线：v0.107（插件宿主实现位于主程序 `internal/plugin`）。
 - 本仓库独立于主程序仓库；修改插件后请在本仓库提交，主程序构建不再嵌入这些插件。
 - 文档约定：英文文档使用 `README.md` / `PLUGINS.md`，简体中文文档使用 `README.zh-CN.md` / `PLUGINS.zh-CN.md`；修改其中一份时请同步更新另一份。
+
+## 许可证
+
+本仓库以 [Apache License 2.0](LICENSE) 许可开源。`nowqs.newsnow` 中移植自 newsnext/newsnow 的代码保留其原始 MIT 归属（见 [`nowqs.newsnow/LICENSE-NEWSNOW`](nowqs.newsnow/LICENSE-NEWSNOW) 与源文件注释）；各插件内的第三方组件适用其各自许可。
