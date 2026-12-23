@@ -1,8 +1,8 @@
 {
   "tags": ["news", "hot", "trending", "rss", "新闻", "热榜", "资讯"],
   "changelog": {
-    "zh": "首版：newsnow 数据源卡片列表 + 单源独立弹窗，内置核心抓取器并支持 apiBaseUrl 兜底，浅/深主题与中/英双语。",
-    "en": "Initial release: newsnow source card list with per-source pop-out windows, built-in core fetchers plus apiBaseUrl fallback, light/dark themes and zh/en UI."
+    "zh": "修复宿主面板桥协议不兼容导致的面板空白问题（hidden 命令结果统一封装为 result.text，UI 按规范解析）；补充面板设置页与 MIT 归属声明。",
+    "en": "Fixed blank panel caused by host UI bridge protocol mismatch (hidden command results now wrapped in result.text and parsed per spec); includes in-panel settings and MIT attribution."
   },
   "minAppVersion": "0.107.0"
 }

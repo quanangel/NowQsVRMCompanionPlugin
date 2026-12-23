@@ -548,7 +548,13 @@ window.addEventListener('message', (e) => {
     if (!p) return
     pending.delete(d.id)
     if (d.type === 'error' || d.error) p.err(d.error || m('调用失败', 'Invocation failed'))
-    else p.ok(d.result)
+    else {
+      // 宿主桥按规范下发 result.text（JSON 字符串），兼容对象形式
+      let val = d.text !== undefined ? d.text : d.result
+      if (typeof val === 'string') { try { val = JSON.parse(val) } catch { /* 纯文本保留 */ } }
+      if (val == null) p.err(m('空响应', 'Empty response'))
+      else p.ok(val)
+    }
   }
 })
 

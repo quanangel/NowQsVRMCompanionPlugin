@@ -661,7 +661,13 @@ rl.on('line', (line) => {
   if (msg.method === 'command.invoke') {
     const p = msg.params || {}
     handleCommand(p.name, p.args).then(
-      (result) => send({ id: msg.id, result }),
+      (result) => {
+        // UI 桥命令统一以 JSON 字符串放进 result.text（规范 §5 command.invoke 返回格式）
+        const isUiBridge = /^nn_ui_/.test(String(p.name || ''))
+        send({ id: msg.id, result: isUiBridge
+          ? { text: typeof result === 'string' ? result : JSON.stringify(result), speak: false }
+          : result })
+      },
       (err) => send({ id: msg.id, error: (err && err.message) || String(err) })
     )
     return
