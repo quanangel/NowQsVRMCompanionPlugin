@@ -10,7 +10,7 @@ Official example and companion plugin repository for [NowQsVRMCompanion](https:/
 
 | Directory | Plugin ID | Version | Platforms | Description |
 |-----------|-----------|---------|-----------|-------------|
-| [`nowqs.screen`](nowqs.screen/) | `nowqs.screen` | 1.23.4 | Windows / Linux | Screenshot, sticky image, offline OCR, screen translation, screen recording + editor (core pipeline ported to Linux; camera/cursor key-press overlay/scrolling capture pending port) |
+| [`nowqs.screen`](nowqs.screen/) | `nowqs.screen` | 1.23.5 | Windows / Linux | Screenshot (auto-copy to clipboard on confirm), sticky image, offline OCR, screen translation, screen recording + editor (core pipeline ported to Linux; camera/cursor key-press overlay/scrolling capture pending port) |
 | [`nowqs.audiostation`](nowqs.audiostation/) | `nowqs.audiostation` | 1.2.4 | All platforms | Audio Station Player: plays Synology NAS Audio Station and local music in a panel, with in-panel NAS settings, shared/personal/local libraries, custom playlists, search and albums |
 | [`nowqs.newsnow`](nowqs.newsnow/) | `nowqs.newsnow` | 1.0.1 | All platforms | NewsNow Trends: real-time trending news reader with source cards in a panel, per-source pop-out windows, column filters, search, refresh and favorites; built-in fetchers plus `apiBaseUrl` fallback and custom RSS |
 | [`nowqs.notes`](nowqs.notes/) | `nowqs.notes` | 2.0.0 | All platforms | Markdown notes + panel UI (standalone "Window" display / standalone editor window; split from the original notes/todos/reminders plugin in record 189) |
@@ -21,7 +21,7 @@ Official example and companion plugin repository for [NowQsVRMCompanion](https:/
 
 Each top-level directory is a directly installable plugin (`manifest.json` + `plugin.js` + optional `ui/`). `plugin-template` is the starting point for development; copy and modify it. The full plugin development guide (manifest schema, RPC protocol, lifecycle, permissions, UI panel bridge and debugging tips) is available in [`PLUGINS.md`](PLUGINS.md) (English) and [`PLUGINS.zh-CN.md`](PLUGINS.zh-CN.md) (Simplified Chinese).
 
-## Progress Sync with the Main App (through main app record 206)
+## Progress Sync with the Main App (through main app record 209)
 
 - Current main app line: v0.107. All 8 official plugins in this repository declare `apiVersion: "1"`, and the official market index `market/index.json` matches the versions in each plugin's `manifest.json` / `market.json`.
 - Main app record 188: UI for `nowqs.notes` / `nowqs.screen` / `demo.echo` / `plugin-template` gained light/dark themes and zh/en bilingual support; this repository added the "UI Theme and Localization" specification accordingly.
@@ -37,6 +37,7 @@ Each top-level directory is a directly installable plugin (`manifest.json` + `pl
 - Main app record 204: added the official plugin `nowqs.newsnow` 1.0.0 (NewsNow Trends, Node.js sidecar with panel UI, `network` + `notify` permissions, `keepAlive: true`, built-in fetchers plus `apiBaseUrl` fallback and custom RSS, light/dark themes and zh/en UI); regenerated the market index, now listing 8 plugins.
 - Main app record 205: the host Plugin Manager → Plugin Market toolbar gained a "Show installed" filter (checked by default; unchecking hides installed plugins); plugin manifests and the market index needed no changes.
 - Main app record 206: updated `nowqs.newsnow` to 1.0.1 (fixed the blank panel caused by host UI bridge protocol mismatch: `nn_ui_*` command results are now wrapped as a `result.text` JSON string and parsed per spec by the panel UI, with object form still supported; added in-panel settings page and MIT attribution); regenerated the market index with `nowqs.newsnow@1.0.1`.
+- Main app record 209: updated `nowqs.screen` to 1.23.5 (auto-copy on capture confirm: region/fullscreen/scrolling captures now copy the final image to the system clipboard by default once confirmed, with a new "Auto-copy on confirm" toggle in the panel button bar, on by default; the legacy "After selection → Auto copy" preference migrates to `autoCopy=true` without copying twice; manifest, market index and docs updated).
 
 ## Requirements
 

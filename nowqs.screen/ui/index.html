@@ -29,6 +29,7 @@
   .checkline { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
   .checkline input { accent-color: #7c5cff; }
   .bar .check { display: flex; gap: 6px; align-items: center; margin-left: auto; color: #5a6478; font-size: 11px; cursor: pointer; }
+  .bar .check + .check { margin-left: 0; }
   .bar .check input { accent-color: #7c5cff; }
   /* 说明块：默认隐藏，宿主标题栏「?」图标按钮开关 */
   #help-block { margin-top: 8px; max-height: 250px; overflow-y: auto; background: rgba(255,255,255,.7); border: 1px solid rgba(30,40,90,.1); border-radius: 8px; padding: 8px 10px; font-size: 11px; line-height: 1.7; color: #5a6478; }
@@ -164,17 +165,17 @@
       <button id="tr-region" title="拖拽选区，识别并翻译">翻译</button>
       <button id="rec-region" title="拖拽选区录屏（需 ffmpeg）；声音/录屏提示/全屏在录屏工具栏设置，选框录屏期间保留；快捷键同功能">录屏</button>
       <button id="rec-camera" title="摄像头录屏；设备/虚拟背景/声音在录屏工具栏设置">摄像头</button>
+      <label class="check" title="确认截屏后自动把图片复制到系统剪贴板"><input type="checkbox" id="auto-copy"> <span id="auto-copy-label">确认后自动复制</span></label>
       <label class="check" title="截屏完成后自动打开贴图窗口"><input type="checkbox" id="auto-pin"> <span id="auto-pin-label">截屏后自动贴图</span></label>
     </div>
     <div class="bar" id="rec-live" hidden>
       <button id="rec-stop" class="danger" title="停止录屏并保存（录屏工具栏同效）">停止</button>
       <span id="rec-time" class="hint"></span>
     </div>
-    <div id="aa-line" title="区域截屏确认后立即执行（eSearch 式框选后自动操作）；自动贴图仅在关闭「截屏后自动贴图」时补开"><span id="aa-label">框选后</span>
-      <button id="aa-none">不执行</button>
+    <div id="aa-line" title="确认截屏后自动复制（可在上方关闭）；此处选择额外附加动作（eSearch 式框选后自动操作）；自动贴图仅在关闭「截屏后自动贴图」时补开"><span id="aa-label">附加动作</span>
+      <button id="aa-none">无</button>
       <button id="aa-ocr">自动识字</button>
       <button id="aa-translate">自动翻译</button>
-      <button id="aa-copy">自动复制</button>
       <button id="aa-pin">自动贴图</button>
     </div>
     <div id="shot-list"></div>
@@ -185,8 +186,8 @@
     <div id="help-block" hidden role="region" aria-label="使用说明">
       <h4>截屏</h4>
       <p>区域截屏：拖拽选区后进入标注（移动/矩形/椭圆/箭头/画笔/文字/马赛克/取色器/模糊，8 色 3 线宽、圆角/羽化；Ctrl+Z 撤销、方向键微调选区、Shift+方向键 ×10、F2 输入四则运算式精调 X/Y/W/H（+10、*2、100+20，首位运算符相对当前值）），回车确认、Esc/右键取消；工具栏竖排于选区右侧（色块/线宽/圆角/羽化点开弹层），放大镜实时显示坐标与像素色值（未选区时同样可用，单击即复制色值），顶部信息栏显示选区坐标与尺寸。全屏截屏：光标所在屏幕。</p>
-      <h4>框选后 / 滚动截屏</h4>
-      <p>「框选后」可设确认即自动识字/翻译/复制/贴图（自动贴图仅在关闭「截屏后自动贴图」时补开）。「滚动截屏」选区松开后自动滚动拼接长图（竖/横/对角的下拉，到底自动停）。</p>
+      <h4>确认后自动复制 / 附加动作 / 滚动截屏</h4>
+      <p>「确认后自动复制」默认开启：区域、全屏或滚动截屏确认完成后自动把最终图片复制到系统剪贴板（可在按钮栏关闭）。「附加动作」可再设确认后自动识字/翻译/贴图（自动贴图仅在关闭「截屏后自动贴图」时补开）。「滚动截屏」选区松开后自动滚动拼接长图（竖/横/对角的下拉，到底自动停）。</p>
       <h4>贴图 / 识字 / 翻译 / 搜图</h4>
       <p>「贴图」浮动窗：滚轮缩放、双击 1:1/适应、滑杆调可见度；「识字」离线 OCR；「翻译」识别后送入翻译窗口；「搜图」上传百度识图（失败自动复制图片并开引擎页手动粘贴）。</p>
       <h4>录屏 / 摄像头</h4>
@@ -321,10 +322,10 @@ const HELP_ZH = {
   p: Array.from(document.querySelectorAll('#help-block p')).map((x) => x.textContent),
 }
 const HELP_EN = {
-  h: ['Capture', 'After selection / Scroll capture', 'Pin / OCR / Translate / Image search', 'Recording / Camera', 'Editor'],
+  h: ['Capture', 'Auto-copy / Extra action / Scroll capture', 'Pin / OCR / Translate / Image search', 'Recording / Camera', 'Editor'],
   p: [
     'Region capture: drag a selection to annotate (move/rectangle/ellipse/arrow/pen/text/mosaic/picker/blur, 8 colors and 3 widths, corner radius/feather; Ctrl+Z undo, arrow keys nudge, Shift+arrows ×10, F2 enters arithmetic to fine-tune X/Y/W/H (+10, *2, 100+20 — a leading operator is relative to the current value)); Enter confirms, Esc/right-click cancels. The toolbar sits vertically to the right of the selection (color/width/radius/feather open popups); the magnifier shows live coordinates and pixel color (also works without a selection; a click copies the color value); the top info bar shows selection coordinates and size. Fullscreen capture: the monitor under the cursor.',
-    '"After selection" can auto OCR/translate/copy/pin on confirm (auto-pin only kicks in when "Auto-pin after capture" is off). "Scroll capture" auto-scrolls and stitches a long image after you release the selection (vertical/horizontal/diagonal dropdown; auto-stops at the end).',
+    '"Auto-copy on confirm" is on by default: after a region, fullscreen or scrolling capture is confirmed, the final image is copied to the system clipboard automatically (can be turned off in the button bar). "Extra action" can additionally run auto OCR/translate/pin after confirm (auto-pin only kicks in when "Auto-pin after capture" is off). "Scroll capture" auto-scrolls and stitches a long image after you release the selection (vertical/horizontal/diagonal dropdown; auto-stops at the end).',
     '"Pin" floating window: wheel to zoom, double-click for 1:1/fit, slider for opacity. "OCR" is offline recognition. "Translate" sends recognized text to the translate window. "Search" uploads to Baidu image search (on failure it copies the image and opens the engine page for manual paste).',
     '"Record" needs ffmpeg in PATH; max 10 minutes per take. After releasing the selection use F2 to fine-tune/custom size and Enter to confirm; the selection box then stays with a recording toolbar (audio source: system/microphone/both/none; recording hints: cursor highlight ring + click pulse and keystroke overlay — a transparent overlay recorded into the video, hooks are read-only, keystrokes are never written to disk, off by default; "Fullscreen" = the monitor under the cursor; "Stop" ends the take; the toolbar/selection box themselves are not recorded). "Camera": set device/virtual background (key color/tolerance/background color or image path) in the toolbar, then "Start". The recording shortcut matches the panel "Record" button: start a selection, press again to stop, press during selection to cancel.',
     '"Edit" in the recordings list = preview / ±1-frame stepping / save frame / time + frame crop / speed change (audio stays in sync) / multi-segment cuts / per-segment speed / auto-zoom following the mouse / export MP4/WebM/GIF/WebP/APNG/AVIF.',
@@ -356,16 +357,17 @@ function applyStatic() {
   T('rec-region', '录屏', 'Record')
   TT('rec-camera', '摄像头录屏；设备/虚拟背景/声音在录屏工具栏设置', 'Record the camera; device/virtual background/audio are set in the recording toolbar')
   T('rec-camera', '摄像头', 'Camera')
+  $('auto-copy').parentElement.title = tr('确认截屏后自动把图片复制到系统剪贴板', 'Automatically copy the image to the system clipboard after confirming a capture')
+  T('auto-copy-label', '确认后自动复制', 'Auto-copy on confirm')
   $('auto-pin').parentElement.title = tr('截屏完成后自动打开贴图窗口', 'Automatically open a pin window after capture')
   T('auto-pin-label', '截屏后自动贴图', 'Auto-pin after capture')
   TT('rec-stop', '停止录屏并保存（录屏工具栏同效）', 'Stop and save the recording (same as the recording toolbar)')
   T('rec-stop', '停止', 'Stop')
-  $('aa-line').title = tr('区域截屏确认后立即执行（eSearch 式框选后自动操作）；自动贴图仅在关闭「截屏后自动贴图」时补开', 'Runs right after a region capture is confirmed (eSearch-style post-selection action); auto-pin only kicks in when "Auto-pin after capture" is off')
-  T('aa-label', '框选后', 'After selection')
-  T('aa-none', '不执行', 'None')
+  $('aa-line').title = tr('确认截屏后自动复制（可在上方关闭）；此处选择额外附加动作（eSearch 式框选后自动操作）；自动贴图仅在关闭「截屏后自动贴图」时补开', 'Captures are copied automatically on confirm (can be turned off above); choose an extra after-selection action here (eSearch-style post-selection action); auto-pin only kicks in when "Auto-pin after capture" is off')
+  T('aa-label', '附加动作', 'Extra action')
+  T('aa-none', '无', 'None')
   T('aa-ocr', '自动识字', 'Auto OCR')
   T('aa-translate', '自动翻译', 'Auto translate')
-  T('aa-copy', '自动复制', 'Auto copy')
   T('aa-pin', '自动贴图', 'Auto pin')
   T('rec-hint', '录屏（声音/提示/摄像头设置在录屏工具栏）', 'Recordings (audio/hints/camera settings are in the recording toolbar)')
   $('help-block').setAttribute('aria-label', tr('使用说明', 'Usage'))
@@ -490,7 +492,7 @@ window.addEventListener('message', (e) => {
 post({ type: 'ready' })
 
 // ---------- 状态与路由 ----------
-let board = { shots: [], recordings: [], recording: null, prefs: { panelTopmost: false, autoPin: true, recSource: 'system', opacity: {}, size: {}, zoom: {} } }
+let board = { shots: [], recordings: [], recording: null, prefs: { panelTopmost: false, autoPin: true, autoCopy: true, recSource: 'system', opacity: {}, size: {}, zoom: {} } }
 let route = { page: 'list', kind: '', id: '' }
 let booted = false
 let pinned = false // 贴图窗自身置顶（不持久化）
@@ -579,14 +581,16 @@ async function refresh() {
     const changed = json !== lastBoardJson
     lastBoardJson = json
     board = JSON.parse(json)
-    if (!board.prefs) board.prefs = { panelTopmost: false, autoPin: true }
+    if (!board.prefs) board.prefs = { panelTopmost: false, autoPin: true, autoCopy: true }
     if (changed) {
       renderShots()
       renderRecs()
       renderCam()
       $('auto-pin').checked = board.prefs.autoPin !== false
-      const aa = board.prefs.autoAction || 'none'
-      for (const k of ['none', 'ocr', 'translate', 'copy', 'pin']) $('aa-' + k).classList.toggle('on', aa === k)
+      $('auto-copy').checked = board.prefs.autoCopy !== false
+      const aaRaw = board.prefs.autoAction || 'none'
+      const aa = aaRaw === 'copy' ? 'none' : aaRaw
+      for (const k of ['none', 'ocr', 'translate', 'pin']) $('aa-' + k).classList.toggle('on', aa === k)
     }
     renderRec()
     if (route.page === 'edit') renderEditProg()
@@ -655,12 +659,15 @@ $('rec-list').addEventListener('click', async (e) => {
 $('auto-pin').addEventListener('change', async () => {
   try { await invoke('screen_prefs', { autoPin: $('auto-pin').checked }) } catch (e) { showErr(e) }
 })
-for (const k of ['none', 'ocr', 'translate', 'copy', 'pin']) {
+$('auto-copy').addEventListener('change', async () => {
+  try { await invoke('screen_prefs', { autoCopy: $('auto-copy').checked }) } catch (e) { showErr(e) }
+})
+for (const k of ['none', 'ocr', 'translate', 'pin']) {
   $('aa-' + k).addEventListener('click', async () => {
     try {
       await invoke('screen_prefs', { autoAction: k })
       board.prefs.autoAction = k
-      for (const j of ['none', 'ocr', 'translate', 'copy', 'pin']) $('aa-' + j).classList.toggle('on', j === k)
+      for (const j of ['none', 'ocr', 'translate', 'pin']) $('aa-' + j).classList.toggle('on', j === k)
     } catch (e) { showErr(e) }
   })
 }

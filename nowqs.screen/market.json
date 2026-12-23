@@ -1,8 +1,8 @@
 {
   "tags": ["screenshot", "ocr", "translate", "截屏", "贴图", "翻译"],
   "changelog": {
-    "zh": "截屏、贴图、离线 OCR、屏幕翻译与录屏编辑器（Windows / Linux）；面板适配浅/深主题与中/英双语。",
-    "en": "Screenshot, pin, offline OCR, screen translation and recording editor (Windows / Linux); panel supports light/dark themes and zh/en UI."
+    "zh": "确认截屏后自动复制：区域/全屏/滚动截屏确认完成后默认自动复制图片到系统剪贴板（面板可关闭「确认后自动复制」），并可同时自动贴图或执行附加动作；原有框选后「自动复制」设置兼容保留。",
+    "en": "Auto-copy on capture confirm: region/fullscreen/scrolling captures now copy the image to the system clipboard by default once confirmed (can be turned off via \"Auto-copy on confirm\" in the panel), alongside auto-pin and optional extra actions; the legacy Auto copy setting remains compatible."
   },
   "minAppVersion": "0.107.0"
 }

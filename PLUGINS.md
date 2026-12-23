@@ -141,7 +141,7 @@ The host supports Windows / Linux / macOS. If a plugin depends on platform-speci
 - In this repository, `nowqs.screen` (screenshot/recording/offline OCR) declares `["windows","linux"]` (full features on Windows; on Linux the capture core chain landed in record 127, the annotation editor in 139 and recording in 144, with camera/cursor key-press overlay/scrolling capture still pending port—see below); `nowqs.notes`, `nowqs.todos`, `nowqs.reminders` and `demo.echo` are pure Node implementations and work on all platforms
 - Cross-platform plugins should note host capability differences: Linux system speech needs `espeak-ng` and clipboard needs `wl-clipboard`/`xclip`/`xsel`; macOS uses system `say`/`pbpaste`; local speech recognition (SAPI) is Windows-only, with other platforms using cloud Whisper; gaze follow/idle dozing are disabled on non-Windows platforms (except Linux/X11 in cgo builds—see the main app README)
 
-### nowqs.screen Linux Boundaries (v0.107, plugin 1.23.4)
+### nowqs.screen Linux Boundaries (v0.107, plugin 1.23.5)
 
 Linux has ported the core screenshot, annotation, OCR, translation and recording pipeline; Windows-only capabilities (camera/virtual background, cursor highlight/key-press overlay, scrolling capture, etc.) are still being ported:
 

@@ -3,7 +3,7 @@
 // （配置目录随宿主 os.UserConfigDir()：Win %APPDATA% / mac ~/Library/Application Support / Linux XDG_CONFIG_HOME||~/.config；本插件 Windows/Linux 生效，记录 127 起 Linux 截屏核心链）
 // 截屏组件：cs\ScreenCap.cs 首次使用时经系统自带 csc.exe 编译为 bin\screencap.exe
 // （WinForms 选区覆盖层 + GDI+ 捕获 + Windows 离线 OCR；物理像素坐标，DPI 感知；大图自动转 JPEG）。
-// 截屏完成经宿主 open 主动贴窗口（autoPin），notify 仅气泡不进对话。
+// 截屏确认完成默认自动复制到剪贴板（autoCopy），并经宿主 open 主动贴窗口（autoPin），notify 仅气泡不进对话。
 // 识字：OCR 结果存 shot.ocr 并开识字子页；屏幕翻译：OCR 后经宿主 translate 送入现有翻译链。
 // 录屏：ffmpeg gdigrab 画面 + 声音来源（system=WASAPI loopback 混流 / mic=dshow / none），stdin 发 q 优雅停止。
 // 以图搜图：百度 graph 直传；失败兜底复制图片到剪贴板并打开引擎页手动上传。
@@ -43,7 +43,7 @@ const MAX_RECORDINGS = 20
 const MAX_REC_MS = 10 * 60 * 1000 // 单次录屏上限 10 分钟，防失控大文件
 
 let config = {}
-let state = { seq: 1, vseq: 1, shots: [], recordings: [], prefs: { panelTopmost: false, autoPin: true, recSource: 'system', autoAction: 'none', camDevice: '', vbOn: false, vbKey: '#00FF00', vbTol: 0.3, vbBg: '#20243c', cursorHint: false, keyHint: false, opacity: {}, size: {}, zoom: {} } }
+let state = { seq: 1, vseq: 1, shots: [], recordings: [], prefs: { panelTopmost: false, autoPin: true, autoCopy: true, recSource: 'system', autoAction: 'none', camDevice: '', vbOn: false, vbKey: '#00FF00', vbTol: 0.3, vbBg: '#20243c', cursorHint: false, keyHint: false, opacity: {}, size: {}, zoom: {} } }
 let outSeq = 1
 let busy = false
 const activeChildren = new Set() // 并发 runExe 子进程集合：退出只删自身，shutdown 全杀，免单槽互覆漏杀孤儿
@@ -57,12 +57,15 @@ function log(m) { process.stderr.write(`[nowqs.screen] ${m}\n`) }
 function load() {
   try {
     const s = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'))
+    const prefs = { panelTopmost: false, autoPin: true, autoCopy: true, recSource: 'system', autoAction: 'none', opacity: {}, size: {}, zoom: {}, ...(s.prefs && typeof s.prefs === 'object' ? s.prefs : {}) }
+    // 旧版「框选后 → 自动复制」并入独立的 autoCopy（默认开启），迁移旧数据免重复复制。
+    if (prefs.autoAction === 'copy') prefs.autoAction = 'none'
     state = {
       seq: Number(s.seq) || 1,
       vseq: Number(s.vseq) || 1,
       shots: Array.isArray(s.shots) ? s.shots : [],
       recordings: Array.isArray(s.recordings) ? s.recordings : [],
-      prefs: { panelTopmost: false, autoPin: true, recSource: 'system', autoAction: 'none', opacity: {}, size: {}, zoom: {}, ...(s.prefs && typeof s.prefs === 'object' ? s.prefs : {}) },
+      prefs,
     }
   } catch { /* 首次运行 */ }
 }
@@ -1451,12 +1454,26 @@ function registerShot(m) {
 
 function afterCapture(m) {
   const s = registerShot(m)
+  const base = tr(`📸 已截屏 ${s.id}（${s.w}×${s.h}）`, `📸 Captured ${s.id} (${s.w}×${s.h})`)
+  // 确认截屏后默认自动复制到系统剪贴板（区域/全屏/滚动截屏共用），失败只气泡提示不阻断截屏/贴图。
+  if (state.prefs.autoCopy !== false) {
+    copyImage(shotPath(s)).then((r) => {
+      if (r && r.ok) toast(base + tr('，已复制到剪贴板', '; copied to clipboard'))
+      else toast(base + tr('，复制到剪贴板失败', '; clipboard copy failed'))
+    }).catch((e) => {
+      const msg = String(e && e.message ? e.message : e)
+      log('auto copy failed: ' + msg)
+      toast(base + tr('，复制到剪贴板失败：', '; clipboard copy failed: ') + msg)
+    })
+  } else {
+    toast(base)
+  }
   if (state.prefs.autoPin !== false) openPin(s)
-  toast(tr(`📸 已截屏 ${s.id}（${s.w}×${s.h}）`, `📸 Captured ${s.id} (${s.w}×${s.h})`))
   return s
 }
 
-// eSearch 式「框选后立马执行操作」：区域截屏确认后按偏好自动 识字/翻译/复制/贴图（异步，失败仅气泡）
+// eSearch 式「框选后额外动作」：确认并自动复制后按偏好再自动 识字/翻译/贴图（异步，失败仅气泡）。
+// 'copy' 保留为旧配置/旧调用兼容别名：load 与 screen_prefs 会把它并入 autoCopy=true。
 const AUTO_ACTIONS = ['none', 'ocr', 'translate', 'copy', 'pin']
 function runAutoAction(s) {
   const act = state.prefs.autoAction || 'none'
@@ -1467,10 +1484,6 @@ function runAutoAction(s) {
       sendTranslate(r.text)
       toast(tr(`🌐 ${s.id} 已识别 ${r.text.length} 字并送入翻译窗口`, `🌐 ${s.id}: recognized ${r.text.length} characters and sent to the translate window`))
     }).catch((e) => { log('auto translate failed: ' + e.message); toast(tr('自动翻译失败：', 'Auto translate failed: ') + e.message) })
-  } else if (act === 'copy') {
-    copyImage(shotPath(s)).then((m) => {
-      if (m.ok) toast(tr(`📋 已复制截屏 ${s.id} 到剪贴板`, `📋 Copied screenshot ${s.id} to the clipboard`))
-    }).catch(() => { /* 剪贴板占用忽略 */ })
   } else if (act === 'pin') {
     if (state.prefs.autoPin === false) openPin(s)
   }
@@ -1987,6 +2000,7 @@ const handlers = {
   screen_prefs(a) {
     if (a.panelTopmost !== undefined) state.prefs.panelTopmost = !!a.panelTopmost
     if (a.autoPin !== undefined) state.prefs.autoPin = !!a.autoPin
+    if (a.autoCopy !== undefined) state.prefs.autoCopy = !!a.autoCopy
     if (a.recSource !== undefined) {
       const s = String(a.recSource)
       if (REC_SOURCES.indexOf(s) >= 0) state.prefs.recSource = s
@@ -2003,7 +2017,12 @@ const handlers = {
     if (a.keyHint !== undefined) state.prefs.keyHint = !!a.keyHint
     if (a.autoAction !== undefined) {
       const s = String(a.autoAction)
-      if (AUTO_ACTIONS.indexOf(s) >= 0) state.prefs.autoAction = s
+      if (s === 'copy') {
+        state.prefs.autoCopy = true
+        state.prefs.autoAction = 'none'
+      } else if (AUTO_ACTIONS.indexOf(s) >= 0) {
+        state.prefs.autoAction = s
+      }
     }
     if (a.opacity && typeof a.opacity === 'object') {
       if (!state.prefs.opacity) state.prefs.opacity = {}

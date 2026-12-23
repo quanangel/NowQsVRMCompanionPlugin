@@ -141,7 +141,7 @@ rl.on('line', (line) => {
 - 插件仓库中的 `nowqs.screen`（截屏/录屏/离线 OCR）声明 `["windows","linux"]`（Windows 全功能；Linux 记录 127 起截屏核心链、139 标注编辑器、144 录屏，摄像头/光标击键提示/滚动截屏待移植，见下）；`nowqs.notes`（便签）、`nowqs.todos`（待办）、`nowqs.reminders`（提醒）、`demo.echo` 为纯 Node 实现，全平台可用
 - 跨平台插件注意宿主能力差异：Linux 系统语音需 `espeak-ng`、剪贴板需 `wl-clipboard`/`xclip`/`xsel`；macOS 用系统 `say`/`pbpaste`；本地语音识别（SAPI）仅 Windows，其余平台走云端 Whisper；视线跟随/空闲打盹在非 Windows 降级关闭
 
-### nowqs.screen 的 Linux 边界（v0.107，插件 1.23.4）
+### nowqs.screen 的 Linux 边界（v0.107，插件 1.23.5）
 
 Linux 已移植截屏、标注、OCR、翻译与录屏核心链；Windows 专属能力（摄像头/虚拟背景、光标高亮/击键浮显覆盖层、滚动截屏等）仍在移植中：
 
