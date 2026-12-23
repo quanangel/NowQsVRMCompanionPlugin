@@ -12,6 +12,7 @@
 |------|---------|------|------|------|
 | [`nowqs.screen`](nowqs.screen/) | `nowqs.screen` | 1.23.4 | Windows / Linux | 截屏、贴图、离线 OCR、屏幕翻译、录屏 + 编辑器（Linux 已移植核心链路；摄像头/光标击键提示/滚动截屏待移植） |
 | [`nowqs.audiostation`](nowqs.audiostation/) | `nowqs.audiostation` | 1.2.4 | 全平台 | Audio Station 播放器：在面板内播放群晖 NAS Audio Station 与本机音乐，支持面板内设置 NAS、共享/个人/本地曲库、自建歌单、搜索与专辑 |
+| [`nowqs.newsnow`](nowqs.newsnow/) | `nowqs.newsnow` | 1.0.0 | 全平台 | NewsNow 热榜：面板内实时热榜聚合阅读，单源独立弹窗，支持栏目筛选、搜索、刷新与关注；内置抓取器并支持 `apiBaseUrl` 兜底与自定义 RSS |
 | [`nowqs.notes`](nowqs.notes/) | `nowqs.notes` | 2.0.0 | 全平台 | Markdown 便签 + 面板 UI（「窗口」独立显示 / 独立编辑窗；记录 189 拆分自原便签待办提醒） |
 | [`nowqs.todos`](nowqs.todos/) | `nowqs.todos` | 1.0.0 | 全平台 | 待办清单：截止日期、优先级、完成状态 + 面板 UI |
 | [`nowqs.reminders`](nowqs.reminders/) | `nowqs.reminders` | 1.0.0 | 全平台 | 定时提醒：到点气泡与对话通知、可选朗读 + 面板 UI |
@@ -20,9 +21,9 @@
 
 每个顶层目录都是一个可直接安装的插件（`manifest.json` + `plugin.js` + 可选 `ui/`）。`plugin-template` 是开发起点，复制并修改后使用。完整的插件开发指南（清单 schema、RPC 协议、生命周期、权限、UI 面板桥与调试技巧）提供中文 [`PLUGINS.zh-CN.md`](PLUGINS.zh-CN.md) 与英文 [`PLUGINS.md`](PLUGINS.md) 两份。
 
-## 与主程序进度同步（截至主程序记录 197）
+## 与主程序进度同步（截至主程序记录 204）
 
-- 当前主程序版本线：v0.107；本仓库 7 个官方插件的 `apiVersion` 均为 `"1"`，官方市场索引 `market/index.json` 与各插件 `manifest.json` / `market.json` 版本一致。
+- 当前主程序版本线：v0.107；本仓库 8 个官方插件的 `apiVersion` 均为 `"1"`，官方市场索引 `market/index.json` 与各插件 `manifest.json` / `market.json` 版本一致。
 - 主程序记录 188：`nowqs.notes` / `nowqs.screen` / `demo.echo` / `plugin-template` 的 UI 完成浅/深主题与中/英双语适配，本仓库同步补充「UI 主题与多语言」规范。
 - 主程序记录 189：原 `nowqs.notes` 拆分为 `nowqs.notes` 2.0.0（便签）、`nowqs.todos` 1.0.0（待办）、`nowqs.reminders` 1.0.0（提醒），各自独立数据并在首次启动时从旧 `plugin-data/nowqs.notes/data.json` 过滤迁移；官方市场索引更新为 6 个插件。
 - 主程序记录 190：宿主插件管理页的「面板」「设置」按钮改为开关切换（对应窗口已打开时再次点击关闭，否则打开/聚焦）；插件清单、sidecar 协议与面板 UI 无需改动。
@@ -33,6 +34,7 @@
 - 主程序记录 195：修复 `nowqs.screen/cs/ScreenCap.cs` 两处 `#if DEBUGAFF` 调试探针的本机路径硬编码，改用 `Path.GetTempPath()` 下的 `nowqs-perf-dbg.txt` 与 `nowqs-overlay-hwnd.txt`；两仓库全部历史提交的作者/提交者统一为 `NowQs <quanangel@outlook.com>` 并强制推送远端；不影响插件功能与 API。
 - 主程序记录 196：文档同步与双语化——本仓库 `README` 与 `PLUGINS` 均提供英文（`README.md` / `PLUGINS.md`）与简体中文（`README.zh-CN.md` / `PLUGINS.zh-CN.md`）两份；主程序中/英 README 同步更新 Linux X11 视线跟随/空闲打盹、Debian 10 armhf GTK3 `.deb` 实机验证状态以及双语文档链接。
 - 主程序记录 197：新增官方插件 `nowqs.audiostation` 1.2.4（Audio Station 播放器，Node.js sidecar + 面板 UI，权限 `network` / `notify`，`keepAlive: true`）；重新生成市场索引，官方市场现为 7 个插件。
+- 主程序记录 204：新增官方插件 `nowqs.newsnow` 1.0.0（NewsNow 热榜，Node.js sidecar + 面板 UI，权限 `network` / `notify`，`keepAlive: true`，内置抓取器并支持 `apiBaseUrl` 兜底与自定义 RSS，浅/深主题与中/英双语）；重新生成市场索引，官方市场现为 8 个插件。
 
 ## 环境要求
 

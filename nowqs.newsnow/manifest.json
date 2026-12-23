@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "id": "nowqs.newsnow",
+  "name": { "zh": "NewsNow 热榜", "en": "NewsNow Trends" },
+  "version": "1.0.0",
+  "apiVersion": "1",
+  "description": {
+    "zh": "实时热榜聚合阅读：面板内以卡片列出新闻数据源，每个源可单独弹窗查看完整榜单，支持栏目筛选、搜索、刷新与关注；基于 newsnow 源定义与抓取器，并支持 apiBaseUrl 兜底",
+    "en": "Real-time trending news reader: source cards in a panel, each source opens in its own window with the full ranked list, plus column filters, search, refresh and favorites; powered by newsnow source definitions and fetchers with apiBaseUrl fallback"
+  },
+  "author": "NowQs",
+  "entry": { "command": "node", "args": ["plugin.js"] },
+  "permissions": ["network", "notify"],
+  "keepAlive": true,
+  "config": {
+    "defaultColumn": {
+      "type": "select",
+      "label": { "zh": "默认栏目", "en": "Default column" },
+      "options": ["all", "china", "world", "tech", "finance", "sports", "focus", "hottest", "realtime"],
+      "default": "all",
+      "description": {
+        "zh": "面板启动时默认展示的栏目；all=全部数据源",
+        "en": "Column shown when the panel opens; all = every source"
+      }
+    },
+    "enabledSources": {
+      "type": "string",
+      "label": { "zh": "启用的数据源 ID", "en": "Enabled source IDs" },
+      "description": {
+        "zh": "逗号分隔的数据源 ID，留空表示启用所有已实现抓取器的数据源；面板内的勾选偏好单独保存",
+        "en": "Comma-separated source IDs; empty enables all sources with a local fetcher. Panel toggles are saved separately"
+      }
+    },
+    "cacheMinutes": {
+      "type": "string",
+      "label": { "zh": "缓存有效期（分钟）", "en": "Cache TTL (minutes)" },
+      "default": "30",
+      "description": {
+        "zh": "对应 newsnow 的 TTL：有效期内使用缓存，登录态/强制刷新除外",
+        "en": "Matches newsnow TTL: reuse cache within this window unless force-refreshed"
+      }
+    },
+    "minIntervalMinutes": {
+      "type": "string",
+      "label": { "zh": "最小抓取间隔（分钟）", "en": "Min fetch interval (minutes)" },
+      "default": "2",
+      "description": {
+        "zh": "自适应抓取的下限，避免频繁请求触发源站限流",
+        "en": "Lower bound of adaptive fetch interval to avoid rate limiting"
+      }
+    },
+    "maxItemsPerSource": {
+      "type": "string",
+      "label": { "zh": "单源条目上限", "en": "Max items per source" },
+      "default": "20",
+      "description": {
+        "zh": "每个数据源最多保留的条数，最大 30",
+        "en": "Maximum items kept per source, capped at 30"
+      }
+    },
+    "autoSpeak": {
+      "type": "bool",
+      "label": { "zh": "自动朗读命令结果", "en": "Speak command results" },
+      "default": "false",
+      "description": {
+        "zh": "斜杠命令返回的摘要是否触发 TTS 朗读",
+        "en": "Whether slash command summaries trigger TTS"
+      }
+    },
+    "apiBaseUrl": {
+      "type": "string",
+      "label": { "zh": "NewsNow API 兜底地址", "en": "NewsNow API fallback URL" },
+      "description": {
+        "zh": "可选，如 https://newsnow.busiyi.world；本地无抓取器或抓取失败时按 /api/s?id=<源ID> 请求该实例",
+        "en": "Optional, e.g. https://newsnow.busiyi.world; used via /api/s?id=<sourceId> when no local fetcher exists or local fetch fails"
+      }
+    },
+    "proxyUrl": {
+      "type": "string",
+      "label": { "zh": "HTTP 代理地址", "en": "HTTP proxy URL" },
+      "description": {
+        "zh": "可选，支持 http:// 或 https:// 代理；需配置环境变量时也可使用 HTTPS_PROXY",
+        "en": "Optional http:// or https:// proxy; HTTPS_PROXY is also respected"
+      }
+    },
+    "customRss": {
+      "type": "string",
+      "label": { "zh": "自定义 RSS 数据源", "en": "Custom RSS sources" },
+      "description": {
+        "zh": "可选，格式：显示名|RSS地址;显示名2|RSS地址2，作为额外数据源加入列表",
+        "en": "Optional: Name|RSS URL;Name2|RSS URL2, added as extra sources"
+      }
+    }
+  },
+  "contributes": {
+    "commands": [
+      { "name": "nn_ui_state", "hidden": true, "description": { "zh": "面板连接与配置状态", "en": "Panel connection state" } },
+      { "name": "nn_ui_sources", "hidden": true, "description": { "zh": "面板数据源目录", "en": "Panel source catalog" } },
+      { "name": "nn_ui_open_source", "hidden": true, "description": { "zh": "打开单源弹窗", "en": "Open single-source window" } },
+      { "name": "nn_ui_source_items", "hidden": true, "description": { "zh": "读取或刷新单源内容", "en": "Read or refresh one source" } },
+      { "name": "nn_ui_prefs", "hidden": true, "description": { "zh": "保存面板偏好", "en": "Save panel preferences" } },
+      { "name": "nn_ui_settings", "hidden": true, "description": { "zh": "读取面板设置", "en": "Read panel settings" } },
+      { "name": "nn_ui_set_settings", "hidden": true, "description": { "zh": "保存面板设置", "en": "Save panel settings" } },
+      { "name": "nn_ui_news", "hidden": true, "description": { "zh": "面板栏目聚合内容", "en": "Panel column digest" } },
+      { "name": "nn_ui_search", "hidden": true, "description": { "zh": "面板跨源搜索", "en": "Panel cross-source search" } },
+      { "name": "nn_ui_refresh", "hidden": true, "description": { "zh": "面板强制刷新", "en": "Panel force refresh" } },
+      { "name": "nn_ui_open_link", "hidden": true, "description": { "zh": "返回新闻原文链接", "en": "Return article URL" } },
+      {
+        "name": "news",
+        "usage": { "zh": "/news [栏目|源ID]", "en": "/news [column|sourceId]" },
+        "description": { "zh": "查看默认或指定栏目/数据源的热榜摘要", "en": "Show trending digest for a column or source" }
+      },
+      {
+        "name": "news_hot",
+        "usage": { "zh": "/news_hot [源ID]", "en": "/news_hot [sourceId]" },
+        "description": { "zh": "查看最热栏目或指定数据源的热门条目", "en": "Show hottest items from a column or source" }
+      },
+      {
+        "name": "news_search",
+        "usage": { "zh": "/news_search 关键词", "en": "/news_search keyword" },
+        "description": { "zh": "在已缓存的热榜条目中搜索关键词", "en": "Search cached trending items by keyword" }
+      },
+      {
+        "name": "news_sources",
+        "usage": "/news_sources",
+        "description": { "zh": "列出可用数据源、栏目与启用状态", "en": "List available sources, columns and enabled state" }
+      },
+      {
+        "name": "news_refresh",
+        "usage": { "zh": "/news_refresh [源ID]", "en": "/news_refresh [sourceId]" },
+        "description": { "zh": "强制刷新指定数据源或当前栏目缓存", "en": "Force refresh one source or the current column" }
+      }
+    ],
+    "events": ["app.startup"],
+    "ui": {
+      "toolbar": [
+        {
+          "label": { "zh": "闻", "en": "News" },
+          "title": { "zh": "NewsNow 热榜", "en": "NewsNow Trends" },
+          "panel": true
+        }
+      ],
+      "panel": {
+        "title": { "zh": "NewsNow 热榜", "en": "NewsNow Trends" },
+        "entry": "ui/index.html",
+        "width": 460,
+        "height": 640
+      }
+    }
+  }
+}

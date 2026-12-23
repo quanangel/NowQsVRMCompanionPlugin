@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NewsNow 热榜</title>
+<style>
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  padding: 12px; min-height: 100vh; display: flex; flex-direction: column; gap: 10px;
+  background: transparent; color: #2b3242; color-scheme: light;
+  font: 12px/1.6 "Segoe UI", "Microsoft YaHei", "Noto Sans CJK SC", "PingFang SC", sans-serif;
+  overflow-wrap: anywhere;
+}
+button, input { font: inherit; color: #2b3242; background: rgba(255,255,255,.9); border: 1px solid rgba(30,40,90,.14); border-radius: 8px; padding: 5px 9px; }
+input { width: 100%; min-width: 0; }
+.searchbar button { flex: none; white-space: nowrap; }
+button { cursor: pointer; }
+button:not(:disabled):hover { background: #fff; border-color: rgba(30,40,90,.24); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button:focus-visible, input:focus-visible { outline: 2px solid rgba(124,92,255,.55); outline-offset: 1px; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-thumb { background: rgba(120,130,160,.3); border-radius: 4px; }
+
+.top { display: flex; align-items: center; gap: 8px; }
+.brand { font-size: 14px; font-weight: 500; color: #1c2333; flex: 1; }
+.icon-btn { padding: 4px 7px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+.tabs { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; }
+.tabs button { white-space: nowrap; padding: 3px 9px; border-radius: 999px; font-size: 12px; }
+.tabs button.on { background: #7c5cff; color: #fff; border-color: #7c5cff; }
+.searchbar { display: flex; gap: 6px; }
+.list { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; overflow-y: auto; padding-right: 2px; }
+.empty { text-align: center; padding: 24px 10px; color: #6b7488; }
+
+.card { border-radius: 14px; padding: 10px; border: 1px solid var(--tone-border); background: var(--tone-bg); }
+.card-head { display: flex; align-items: center; gap: 8px; }
+.avatar { width: 28px; height: 28px; border-radius: 8px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; background: var(--tone-icon); color: var(--tone-icon-text); }
+.card-title { flex: 1; min-width: 0; }
+.card-name { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 13px; font-weight: 500; color: #1c2333; }
+.tag { font-size: 10px; font-weight: 400; padding: 0 5px; border-radius: 4px; background: var(--tone-icon); color: var(--tone-icon-text); }
+.card-meta { font-size: 11px; color: #6b7488; }
+.card-actions { display: flex; gap: 4px; align-items: center; }
+.card-actions button { padding: 3px 7px; font-size: 11px; }
+.star.on { color: #d97706; border-color: rgba(217,119,6,.4); }
+
+.inner { margin-top: 8px; padding: 5px 9px; border-radius: 10px; background: rgba(255,255,255,.72); border: 1px solid rgba(30,40,90,.07); }
+.row { display: flex; gap: 7px; align-items: flex-start; padding: 3px 0; border-bottom: 1px solid rgba(30,40,90,.06); }
+.row:last-child { border-bottom: none; }
+.rk { min-width: 16px; color: #7b849a; font-size: 11px; text-align: right; font-variant-numeric: tabular-nums; }
+.row-title { flex: 1; min-width: 0; }
+.badge { display: inline-block; margin-left: 5px; padding: 0 4px; border-radius: 3px; font-size: 10px; line-height: 1.5; background: rgba(239,68,68,.16); color: #dc2626; }
+.row-info { font-size: 10px; color: #7b849a; margin-left: 5px; }
+.row-link { padding: 0 5px; font-size: 10px; border-radius: 5px; }
+.card-foot { margin-top: 7px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #6b7488; }
+.card-foot button { padding: 3px 9px; font-size: 11px; }
+
+.tone-blue { --tone-bg: rgba(59,110,165,.13); --tone-border: rgba(59,110,165,.30); --tone-icon: rgba(59,130,246,.2); --tone-icon-text: #2563eb; }
+.tone-red { --tone-bg: rgba(205,70,70,.12); --tone-border: rgba(205,70,70,.28); --tone-icon: rgba(239,68,68,.18); --tone-icon-text: #dc2626; }
+.tone-green { --tone-bg: rgba(34,150,90,.13); --tone-border: rgba(34,150,90,.28); --tone-icon: rgba(34,197,94,.18); --tone-icon-text: #16a34a; }
+.tone-gray { --tone-bg: rgba(100,116,139,.13); --tone-border: rgba(100,116,139,.28); --tone-icon: rgba(100,116,139,.2); --tone-icon-text: #475569; }
+.tone-amber { --tone-bg: rgba(217,130,20,.13); --tone-border: rgba(217,130,20,.30); --tone-icon: rgba(245,158,11,.2); --tone-icon-text: #b45309; }
+.tone-teal { --tone-bg: rgba(20,160,145,.13); --tone-border: rgba(20,160,145,.28); --tone-icon: rgba(20,184,166,.2); --tone-icon-text: #0d9488; }
+.tone-purple { --tone-bg: rgba(124,92,255,.12); --tone-border: rgba(124,92,255,.28); --tone-icon: rgba(139,92,246,.2); --tone-icon-text: #7c3aed; }
+
+.sec-title { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; font-weight: 600; color: #1c2333; margin: 4px 0 2px; }
+.sec-title button { padding: 2px 7px; font-size: 10px; }
+.form { display: flex; flex-direction: column; gap: 7px; padding: 10px; border-radius: 12px; background: rgba(255,255,255,.6); border: 1px solid rgba(30,40,90,.08); }
+.field { display: flex; flex-direction: column; gap: 2px; }
+.field label { font-size: 11px; font-weight: 500; color: #3c465b; }
+.field .hint { font-size: 10px; color: #6b7488; }
+.field textarea, select { font: inherit; color: #2b3242; background: rgba(255,255,255,.9); border: 1px solid rgba(30,40,90,.14); border-radius: 8px; padding: 5px 9px; width: 100%; }
+.field textarea { resize: vertical; min-height: 44px; }
+select:focus-visible { outline: 2px solid rgba(124,92,255,.55); outline-offset: 1px; }
+.field input[type="checkbox"] { width: auto; accent-color: #7c5cff; }
+.check-row { display: flex; align-items: center; gap: 7px; font-size: 11px; }
+.form-actions { display: flex; gap: 6px; justify-content: flex-end; margin-top: 2px; }
+.src-toggle { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; border: 1px solid rgba(30,40,90,.07); background: rgba(255,255,255,.55); }
+.src-toggle input { width: auto; accent-color: #7c5cff; flex: none; }
+.src-toggle .st-name { flex: 1; min-width: 0; font-size: 11px; }
+.src-toggle .st-tag { font-size: 10px; color: #6b7488; flex: none; }
+.src-toggle-list { display: flex; flex-direction: column; gap: 4px; }
+
+body[data-theme="dark"] { background: #0e111a; color: #cdd4e6; color-scheme: dark; }
+body[data-theme="dark"] .brand, body[data-theme="dark"] .card-name { color: #e6ebf7; }
+body[data-theme="dark"] button, body[data-theme="dark"] input { color: #e6ebf7; background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.13); }
+body[data-theme="dark"] button:not(:disabled):hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.22); }
+body[data-theme="dark"] .tabs button.on { background: #7cc7ff; color: #0e111a; border-color: #7cc7ff; }
+body[data-theme="dark"] .card-meta, body[data-theme="dark"] .card-foot, body[data-theme="dark"] .empty { color: #93a0bd; }
+body[data-theme="dark"] .inner { background: rgba(0,0,0,.28); border-color: rgba(255,255,255,.06); }
+body[data-theme="dark"] .row { border-color: rgba(255,255,255,.07); }
+body[data-theme="dark"] .rk, body[data-theme="dark"] .row-info { color: #8b97b2; }
+body[data-theme="dark"] .badge { background: rgba(248,113,113,.22); color: #fca5a5; }
+body[data-theme="dark"] .tone-blue { --tone-bg: rgba(59,130,246,.16); --tone-border: rgba(96,165,250,.32); --tone-icon: rgba(96,165,250,.2); --tone-icon-text: #93c5fd; }
+body[data-theme="dark"] .tone-red { --tone-bg: rgba(239,68,68,.15); --tone-border: rgba(248,113,113,.3); --tone-icon: rgba(248,113,113,.2); --tone-icon-text: #fca5a5; }
+body[data-theme="dark"] .tone-green { --tone-bg: rgba(34,197,94,.15); --tone-border: rgba(74,222,128,.3); --tone-icon: rgba(74,222,128,.18); --tone-icon-text: #86efac; }
+body[data-theme="dark"] .tone-gray { --tone-bg: rgba(148,163,184,.14); --tone-border: rgba(148,163,184,.28); --tone-icon: rgba(148,163,184,.2); --tone-icon-text: #cbd5e1; }
+body[data-theme="dark"] .tone-amber { --tone-bg: rgba(245,158,11,.15); --tone-border: rgba(251,191,36,.3); --tone-icon: rgba(251,191,36,.2); --tone-icon-text: #fcd34d; }
+body[data-theme="dark"] .tone-teal { --tone-bg: rgba(20,184,166,.15); --tone-border: rgba(45,212,191,.3); --tone-icon: rgba(45,212,191,.2); --tone-icon-text: #5eead4; }
+body[data-theme="dark"] .tone-purple { --tone-bg: rgba(139,92,246,.16); --tone-border: rgba(167,139,250,.32); --tone-icon: rgba(167,139,250,.2); --tone-icon-text: #c4b5fd; }
+body[data-theme="dark"] .sec-title { color: #e6ebf7; }
+body[data-theme="dark"] .form { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.08); }
+body[data-theme="dark"] .field label, body[data-theme="dark"] .check-row { color: #cdd4e6; }
+body[data-theme="dark"] .field .hint, body[data-theme="dark"] .st-tag { color: #93a0bd; }
+body[data-theme="dark"] .field textarea, body[data-theme="dark"] select { color: #e6ebf7; background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.13); }
+body[data-theme="dark"] .src-toggle { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.08); }
+</style>
+</head>
+<body>
+<div id="page-list">
+  <div class="top">
+    <span class="brand" data-i18n="brand">NewsNow 热榜</span>
+    <button class="icon-btn" id="refresh-all" title="刷新全部 / Refresh all">↻</button>
+    <button class="icon-btn" id="settings-btn" title="设置 / Settings">⚙</button>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div class="searchbar">
+    <input id="filter" type="search" placeholder="筛选数据源 / Filter sources" />
+    <button id="search-btn" data-i18n="search">搜索</button>
+  </div>
+  <div class="list" id="cards"></div>
+  <div id="search-results" hidden></div>
+</div>
+
+<div id="page-source" hidden>
+  <div class="top">
+    <span class="brand" id="source-title">NewsNow</span>
+    <button class="icon-btn" id="src-refresh" title="刷新 / Refresh">↻</button>
+    <button class="icon-btn star" id="src-star" title="关注 / Favorite">☆</button>
+  </div>
+  <div class="card" id="source-card"></div>
+</div>
+
+<div id="page-settings" hidden>
+  <div class="top">
+    <span class="brand" data-i18n="settings-title">设置</span>
+    <button class="icon-btn" id="set-back" title="返回 / Back">←</button>
+  </div>
+  <div class="list" id="settings-body"></div>
+</div>
+
+<script>
+'use strict'
+let LANG = 'zh'
+let route = { page: 'list', kind: '', id: '' }
+let booted = false
+let seq = 1
+const pending = new Map()
+let sources = []
+let columns = {}
+let focus = []
+let currentColumn = 'all'
+let filterText = ''
+let view = 'cards'
+let srcTimer = null
+let settings = null
+let settingSources = []
+let settingEnabled = {}
+let settingSrcFilter = ''
+let settingsNotice = ''
+
+const m = (zh, en) => (LANG === 'en' ? en : zh)
+const $ = (id) => document.getElementById(id)
+const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+const safeUrl = (u) => /^https?:\/\//i.test(String(u || '')) ? String(u) : ''
+const post = (msg) => parent.postMessage(Object.assign({ vrc: true }, msg), '*')
+
+function invoke(name, args) {
+  return new Promise((resolve, reject) => {
+    const id = seq++
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error(m('请求超时', 'Request timeout'))) }, 30000)
+    pending.set(id, {
+      ok: (v) => { clearTimeout(timer); resolve(v) },
+      err: (e) => { clearTimeout(timer); reject(new Error(String(e))) },
+    })
+    post({ type: 'invoke', id, name, args: JSON.stringify(args || {}) })
+  })
+}
+
+function toast(text) { post({ type: 'toast', text }) }
+function appendChat(text) { post({ type: 'chat.append', text }) }
+function setTitle(text) { if (route.page === 'source') post({ type: 'title', text }) }
+
+function applyStatic() {
+  $('refresh-all').title = m('刷新全部', 'Refresh all')
+  $('settings-btn').title = m('设置', 'Settings')
+  $('set-back').title = m('返回', 'Back')
+  $('src-refresh').title = m('刷新', 'Refresh')
+  $('src-star').title = m('关注', 'Favorite')
+  $('filter').placeholder = m('筛选数据源', 'Filter sources')
+  $('search-btn').textContent = m('搜索', 'Search')
+  document.querySelector('[data-i18n="brand"]').textContent = m('NewsNow 热榜', 'NewsNow Trends')
+  document.querySelector('[data-i18n="settings-title"]').textContent = m('设置', 'Settings')
+  if (sources.length) renderTabs()
+}
+
+function relTime(ts) {
+  if (!ts) return m('尚未更新', 'Not updated')
+  const mins = Math.max(0, Math.round((Date.now() - ts) / 60000))
+  if (mins < 1) return m('刚刚更新', 'Just now')
+  if (mins < 60) return m(`${mins} 分钟前更新`, `${mins} min ago`)
+  const hrs = Math.floor(mins / 60)
+  if (hrs < 24) return m(`${hrs} 小时前更新`, `${hrs} h ago`)
+  return m(`${Math.floor(hrs / 24)} 天前更新`, `${Math.floor(hrs / 24)} d ago`)
+}
+
+function srcName(s) { return LANG === 'en' ? (s.nameEn || s.name) : s.name }
+function srcTitle(s) { return LANG === 'en' ? (s.titleEn || s.title || '') : (s.title || '') }
+function srcHead(s) { const t = srcTitle(s); return t ? `${srcName(s)} · ${t}` : srcName(s) }
+function colName(c) { const x = columns[c]; return x ? (LANG === 'en' ? x.en : x.zh) : c }
+
+function toneOf(s) { return ['blue','red','green','gray','amber','teal','purple'].includes(s.tone) ? s.tone : 'blue' }
+function badgeHtml(extra) {
+  const b = extra && extra.badge
+  return b ? `<span class="badge">${esc(b)}</span>` : ''
+}
+function itemRows(items, withLink) {
+  if (!items || !items.length) return `<div class="empty">${m('暂无条目', 'No items')}</div>`
+  return items.map((it, i) => {
+    const info = it.extra && it.extra.info ? `<span class="row-info">${esc(it.extra.info)}</span>` : ''
+    const link = withLink && safeUrl(it.url)
+      ? `<button class="row-link" data-link="${esc(it.url)}" data-title="${esc(it.title)}">${m('原文', 'Open')}</button>`
+      : ''
+    return `<div class="row"><span class="rk">${i + 1}</span><span class="row-title">${esc(it.title)}${badgeHtml(it.extra)}${info}</span>${link}</div>`
+  }).join('')
+}
+
+function cardHeadHtml(s, opts) {
+  const starred = focus.includes(s.id)
+  const tagText = srcTitle(s) || (s.type === 'hottest' ? m('最热', 'Hottest') : m('实时', 'Realtime'))
+  return `<div class="card-head">
+    <div class="avatar">${esc(s.icon || srcName(s).slice(0, 1))}</div>
+    <div class="card-title">
+      <div class="card-name">${esc(srcName(s))}<span class="tag">${esc(tagText)}</span></div>
+      <div class="card-meta">${esc(relTime(s.updated))}${s.localFetcher === false && !s.customUrl ? ' · API' : ''}</div>
+    </div>
+    <div class="card-actions">
+      <button class="icon-btn" data-act="refresh" data-id="${esc(s.id)}" title="${m('刷新此源', 'Refresh source')}">↻</button>
+      <button class="icon-btn star ${starred ? 'on' : ''}" data-act="star" data-id="${esc(s.id)}" title="${m('关注', 'Favorite')}">${starred ? '★' : '☆'}</button>
+      ${opts.open ? `<button data-act="open" data-id="${esc(s.id)}">${m('查看', 'Open')}</button>` : ''}
+    </div>
+  </div>`
+}
+
+function renderTabs() {
+  const order = ['all','focus','hottest','realtime','china','world','tech','finance','sports']
+  $('tabs').innerHTML = order.filter((c) => columns[c]).map((c) =>
+    `<button data-col="${c}" class="${c === currentColumn ? 'on' : ''}">${esc(colName(c))}</button>`
+  ).join('')
+}
+
+function renderCards() {
+  const kw = filterText.trim().toLowerCase()
+  let list = sources.filter((s) => s.enabled && (!kw || `${srcName(s)} ${srcTitle(s)} ${s.id}`.toLowerCase().includes(kw)))
+  if (currentColumn === 'focus') list = list.filter((s) => focus.includes(s.id))
+  else if (currentColumn === 'hottest') list = list.filter((s) => s.type === 'hottest')
+  else if (currentColumn === 'realtime') list = list.filter((s) => s.type === 'realtime')
+  else if (currentColumn !== 'all') list = list.filter((s) => s.column === currentColumn)
+  if (!list.length) {
+    $('cards').innerHTML = `<div class="empty">${m('没有符合条件的数据源', 'No matching sources')}</div>`
+    return
+  }
+  $('cards').innerHTML = list.map((s) => {
+    const items = (s.items || []).slice(0, 5)
+    return `<div class="card tone-${toneOf(s)}">
+      ${cardHeadHtml(s, { open: false })}
+      <div class="inner">${itemRows(items, false)}</div>
+      <div class="card-foot">
+        <span>${s.count ? m(`共 ${s.count} 条`, `${s.count} items`) : m('点击「查看全部」加载', 'Click View all to load')}</span>
+        <button data-act="open" data-id="${esc(s.id)}">${m('查看全部', 'View all')}</button>
+      </div>
+    </div>`
+  }).join('')
+}
+
+function renderSearchResults(keyword, results) {
+  view = 'search'
+  $('cards').hidden = true
+  const box = $('search-results')
+  box.hidden = false
+  if (!results.length) {
+    box.innerHTML = `<div class="empty">${m(`缓存中未找到「${keyword}」`, `No cached items for "${keyword}"`)}</div>`
+    return
+  }
+  box.innerHTML = `<div class="empty" style="padding:6px 0;text-align:left">${m(`找到 ${results.length} 条结果`, `${results.length} results`)} <button id="back-cards" style="float:right">${m('返回列表', 'Back')}</button></div>` +
+    results.map((r) => `<div class="card tone-${toneOf(r)}"><div class="card-name" style="margin-bottom:4px">${esc(LANG === 'en' ? (r.sourceNameEn || r.sourceName) : r.sourceName)}</div><div class="inner">${itemRows([r.item], true)}</div></div>`).join('')
+}
+
+function renderSource(data) {
+  const s = data.source
+  if (!s) {
+    $('source-card').innerHTML = `<div class="empty">${m('数据源不存在', 'Source not found')}</div>`
+    return
+  }
+  const nav = sources.find((x) => x.id === s.id)
+  const merged = Object.assign({}, s, nav || {})
+  const name = srcHead(merged)
+  $('source-title').textContent = name
+  setTitle(name)
+  $('src-star').textContent = focus.includes(s.id) ? '★' : '☆'
+  $('src-star').classList.toggle('on', focus.includes(s.id))
+  $('source-card').className = `card tone-${toneOf(merged)}`
+  $('source-card').innerHTML = `${cardHeadHtml(merged, { open: false })}
+    <div class="inner">${itemRows(data.items || [], true)}</div>
+    <div class="card-foot">
+      <span>${esc(relTime(data.updated))} · ${(data.items || []).length} ${m('条', 'items')}</span>
+      <span>${data.status === 'cache' ? m('缓存内容', 'Cached') : m('实时内容', 'Fresh')}</span>
+    </div>
+    ${data.message ? `<div class="empty" style="padding:6px 0">${esc(data.message)}</div>` : ''}`
+}
+
+async function loadList(force) {
+  try {
+    const r = await invoke('nn_ui_news', { column: currentColumn, force: Boolean(force) })
+    const meta = await invoke('nn_ui_sources', {})
+    sources = (meta.sources || []).map((s) => {
+      const card = (r.cards || []).find((c) => c.source && c.source.id === s.id)
+      return Object.assign({}, s, { items: card ? card.items : [], updated: card ? card.updated : s.updated })
+    })
+    columns = meta.columns || columns
+    focus = meta.focus || focus
+    currentColumn = meta.column || currentColumn
+    renderTabs()
+    if (view === 'cards') renderCards()
+  } catch (e) {
+    $('cards').innerHTML = `<div class="empty">${esc(e.message)}</div>`
+  }
+}
+
+async function loadSource(id, force) {
+  try {
+    const r = await invoke('nn_ui_source_items', { sourceId: id, force: Boolean(force) })
+    if (!r.ok && r.message) toast(r.message)
+    renderSource(r)
+  } catch (e) {
+    $('source-card').innerHTML = `<div class="empty">${esc(e.message)}</div>`
+  }
+}
+
+async function toggleFocus(id) {
+  const next = focus.includes(id) ? focus.filter((x) => x !== id) : focus.concat([id])
+  focus = next
+  try { await invoke('nn_ui_prefs', { focus: next }) } catch (e) { toast(e.message) }
+  if (route.page === 'source') $('src-star').textContent = focus.includes(id) ? '★' : '☆'
+  else renderCards()
+}
+
+async function refreshOne(id) {
+  toast(m('正在刷新…', 'Refreshing...'))
+  try {
+    const r = await invoke('nn_ui_refresh', { sourceId: id })
+    if (r.ok) {
+      const idx = sources.findIndex((s) => s.id === id)
+      if (idx >= 0) sources[idx] = Object.assign({}, sources[idx], { items: r.items, updated: r.updated, count: r.items.length })
+      if (route.page === 'source') renderSource(Object.assign({}, r.source, { items: r.items, updated: r.updated, status: r.status }))
+      else renderCards()
+    } else toast(r.message || m('刷新失败', 'Refresh failed'))
+  } catch (e) { toast(e.message) }
+}
+
+async function openSource(id) {
+  try {
+    const r = await invoke('nn_ui_open_source', { sourceId: id })
+    if (!r.ok) toast(r.message || m('打开失败', 'Open failed'))
+  } catch (e) { toast(e.message) }
+}
+
+const SETTINGS_DEFAULTS = {
+  defaultColumn: 'all', enabledSources: '', cacheMinutes: '30', minIntervalMinutes: '2',
+  maxItemsPerSource: '20', autoSpeak: false, apiBaseUrl: '', proxyUrl: '', customRss: '',
+}
+
+function settingFields() {
+  return [
+    { key: 'defaultColumn', label: m('默认栏目', 'Default column'), type: 'select', options: Object.keys(columns), optLabel: colName, hint: m('面板启动时展示的栏目', 'Column shown when the panel opens') },
+    { key: 'cacheMinutes', label: m('缓存有效期（分钟）', 'Cache TTL (minutes)'), type: 'number', min: 1, max: 1440, hint: m('有效期内复用缓存，1–1440', 'Reuse cache within this window, 1–1440') },
+    { key: 'minIntervalMinutes', label: m('最小抓取间隔（分钟）', 'Min fetch interval (minutes)'), type: 'number', min: 1, max: 240, hint: m('自适应抓取下限，1–240', 'Lower bound of adaptive fetch interval, 1–240') },
+    { key: 'maxItemsPerSource', label: m('单源条目上限', 'Max items per source'), type: 'number', min: 1, max: 30, hint: m('每个源最多保留条数，1–30', 'Items kept per source, 1–30') },
+    { key: 'autoSpeak', label: m('自动朗读命令结果', 'Speak command results'), type: 'bool', hint: m('斜杠命令摘要是否触发 TTS', 'Whether slash command summaries trigger TTS') },
+    { key: 'apiBaseUrl', label: m('NewsNow API 兜底地址', 'NewsNow API fallback URL'), type: 'text', placeholder: 'https://newsnow.busiyi.world', hint: m('本地无抓取器或抓取失败时兜底', 'Fallback when no local fetcher or fetch fails') },
+    { key: 'proxyUrl', label: m('HTTP 代理地址', 'HTTP proxy URL'), type: 'text', placeholder: 'http://127.0.0.1:7890', hint: m('留空则使用系统代理环境变量', 'Empty uses system proxy env vars') },
+    { key: 'enabledSources', label: m('启用的数据源 ID 白名单', 'Enabled source ID whitelist'), type: 'text', placeholder: 'zhihu,weibo,ithome', hint: m('逗号分隔，留空表示不限制；设置后仅白名单内源生效', 'Comma-separated; empty means no whitelist') },
+    { key: 'customRss', label: m('自定义 RSS 数据源', 'Custom RSS sources'), type: 'textarea', placeholder: '显示名|https://example.com/rss;名称2|https://example.com/rss2', hint: m('格式：显示名|RSS地址，多项用分号分隔', 'Format: Name|RSS URL, separated by semicolons') },
+  ]
+}
+
+function renderField(f) {
+  const v = settings[f.key]
+  const id = `sf-${f.key}`
+  const hint = f.hint ? `<div class="hint">${esc(f.hint)}</div>` : ''
+  let ctrl = ''
+  if (f.type === 'select') {
+    ctrl = `<select id="${id}" data-set-key="${f.key}">` + f.options.map((o) =>
+      `<option value="${esc(o)}" ${String(v) === String(o) ? 'selected' : ''}>${esc(f.optLabel ? f.optLabel(o) : o)}</option>`
+    ).join('') + '</select>'
+  } else if (f.type === 'bool') {
+    ctrl = `<label class="check-row"><input id="${id}" type="checkbox" data-set-key="${f.key}" ${v ? 'checked' : ''} /><span>${esc(f.label)}</span></label>`
+  } else if (f.type === 'textarea') {
+    ctrl = `<textarea id="${id}" data-set-key="${f.key}" placeholder="${esc(f.placeholder || '')}">${esc(v == null ? '' : v)}</textarea>`
+  } else {
+    ctrl = `<input id="${id}" type="${f.type}" data-set-key="${f.key}" value="${esc(v == null ? '' : v)}" placeholder="${esc(f.placeholder || '')}" ${f.min != null ? `min="${f.min}"` : ''} ${f.max != null ? `max="${f.max}"` : ''} />`
+  }
+  return `<div class="field">${f.type === 'bool' ? '' : `<label for="${id}">${esc(f.label)}</label>`}${ctrl}${hint}</div>`
+}
+
+function effectiveSettingEnabled(s) {
+  const wl = String(settings.enabledSources || '').trim()
+  if (wl) {
+    const ids = wl.split(/[,，\s]+/).filter(Boolean)
+    if (!ids.includes(s.id)) return false
+  }
+  return settingEnabled[s.id] !== false
+}
+
+function whitelistSetting() {
+  return String(settings.enabledSources || '').trim()
+}
+
+function renderSettingSources() {
+  const box = $('set-src-list')
+  if (!box || !settings) return
+  const wl = whitelistSetting()
+  const kw = settingSrcFilter.trim().toLowerCase()
+  const list = settingSources.filter((s) => !kw || `${srcName(s)} ${srcTitle(s)} ${s.id}`.toLowerCase().includes(kw))
+  if (!list.length) {
+    box.innerHTML = `<div class="empty">${m('没有符合条件的数据源', 'No matching sources')}</div>`
+    return
+  }
+  box.innerHTML = list.map((s) => {
+    const on = effectiveSettingEnabled(s)
+    const tag = srcTitle(s) || colName(s.column)
+    const via = s.localFetcher === false && !s.customUrl ? m('API', 'API') : m('本地', 'Local')
+    return `<label class="src-toggle"><input type="checkbox" data-toggle-src="${esc(s.id)}" ${on ? 'checked' : ''} ${wl ? 'disabled' : ''} /><span class="st-name">${esc(srcName(s))} · ${esc(tag)}</span><span class="st-tag">${esc(via)}</span></label>`
+  }).join('')
+}
+
+function renderSettingsForm() {
+  if (!settings) return
+  const wl = whitelistSetting()
+  const notice = settingsNotice || (wl ? m('白名单模式：请在上方「启用的数据源 ID 白名单」中编辑启停', 'Whitelist mode: edit the enabled source IDs field above') : '')
+  $('settings-body').innerHTML =
+    `<div class="sec-title"><span>${m('常规设置', 'General')}</span></div>` +
+    `<div class="form">${settingFields().map(renderField).join('')}` +
+      `<div class="form-actions"><button data-set-act="reset">${m('恢复默认', 'Reset')}</button><button data-set-act="save">${m('保存设置', 'Save')}</button></div>` +
+    `</div>` +
+    (notice ? `<div class="empty" style="padding:4px 0;text-align:left">${esc(notice)}</div>` : '') +
+    `<div class="sec-title"><span>${m('数据源管理', 'Sources')}</span><span><button data-set-act="enable-all" ${wl ? 'disabled' : ''}>${m('全选', 'All')}</button> <button data-set-act="disable-all" ${wl ? 'disabled' : ''}>${m('全不选', 'None')}</button></span></div>` +
+    `<input id="set-src-filter" type="search" placeholder="${m('筛选数据源', 'Filter sources')}" value="${esc(settingSrcFilter)}" />` +
+    `<div id="set-src-list" class="src-toggle-list"></div>`
+  renderSettingSources()
+}
+
+function showPage() {
+  $('page-list').hidden = route.page !== 'list'
+  $('page-source').hidden = route.page !== 'source'
+  $('page-settings').hidden = route.page !== 'settings'
+}
+
+async function openSettings() {
+  route.page = 'settings'
+  showPage()
+  $('settings-body').innerHTML = `<div class="empty">${m('正在加载设置…', 'Loading settings...')}</div>`
+  try {
+    const [s, meta] = await Promise.all([invoke('nn_ui_settings'), invoke('nn_ui_sources')])
+    settings = Object.assign({}, s.settings)
+    columns = meta.columns || columns
+    settingSources = meta.sources || []
+    settingEnabled = {}
+    for (const x of settingSources) settingEnabled[x.id] = x.enabled
+    settingSrcFilter = ''
+    settingsNotice = ''
+    renderSettingsForm()
+  } catch (e) {
+    $('settings-body').innerHTML = `<div class="empty">${esc(e.message)}</div>`
+  }
+}
+
+async function saveSettings() {
+  if (!settings) return
+  try {
+    const r = await invoke('nn_ui_set_settings', { settings })
+    settings = Object.assign({}, r.settings)
+    settingsNotice = m('设置已保存并生效', 'Settings saved and applied')
+    if (String(settings.enabledSources || '').trim()) {
+      settingsNotice += ' · ' + m('白名单外的源不会启用', 'Sources outside the whitelist stay disabled')
+    }
+    const meta = await invoke('nn_ui_sources')
+    settingSources = meta.sources || []
+    settingEnabled = {}
+    for (const x of settingSources) settingEnabled[x.id] = x.enabled
+    renderSettingsForm()
+    await loadList(false)
+  } catch (e) { toast(e.message) }
+}
+
+async function bulkSources(on) {
+  const map = {}
+  for (const s of settingSources) map[s.id] = on
+  settingEnabled = map
+  renderSettingSources()
+  if (on && String(settings.enabledSources || '').trim()) {
+    settingsNotice = m('提示：已设置启用白名单，白名单外的源仍不会启用。', 'Note: an enabled-source whitelist is set; sources outside it stay disabled.')
+  }
+  try { await invoke('nn_ui_prefs', { enabled: map }) } catch (e) { toast(e.message) }
+}
+
+async function boot(d) {
+  route = { page: d.page || 'list', kind: d.kind || '', id: d.id || '' }
+  document.body.dataset.theme = d.theme === 'dark' ? 'dark' : 'light'
+  if (d.language) LANG = d.language === 'en' ? 'en' : 'zh'
+  applyStatic()
+  showPage()
+  if (!booted) booted = true
+  if (route.page === 'source') {
+    const meta = await invoke('nn_ui_sources', {}).catch(() => ({ sources: [], focus: [] }))
+    sources = meta.sources || []
+    focus = meta.focus || focus
+    await loadSource(route.id, false)
+    if (srcTimer) clearInterval(srcTimer)
+    srcTimer = setInterval(() => { void loadSource(route.id, false) }, 120000)
+  } else if (route.page === 'settings') {
+    await openSettings()
+  } else {
+    await loadList(false)
+  }
+}
+
+window.addEventListener('message', (e) => {
+  const d = e.data
+  if (!d || d.vrc !== true) return
+  if (d.type === 'init') { void boot(d); return }
+  if (d.type === 'theme') { document.body.dataset.theme = d.theme === 'dark' ? 'dark' : 'light'; return }
+  if (d.type === 'language') {
+    LANG = d.language === 'en' ? 'en' : 'zh'
+    applyStatic()
+    if (route.page === 'settings') {
+      renderSettingsForm()
+    } else if (route.page === 'source') {
+      const s = sources.find((x) => x.id === route.id)
+      if (s) setTitle(srcHead(s))
+      void loadSource(route.id, false)
+    } else if (view === 'cards') renderCards()
+    return
+  }
+  if (d.type === 'result' || d.type === 'error') {
+    const p = pending.get(d.id)
+    if (!p) return
+    pending.delete(d.id)
+    if (d.type === 'error' || d.error) p.err(d.error || m('调用失败', 'Invocation failed'))
+    else p.ok(d.result)
+  }
+})
+
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('button')
+  if (!btn) return
+  if (btn.id === 'refresh-all') { view = 'cards'; $('search-results').hidden = true; $('cards').hidden = false; return void loadList(true) }
+  if (btn.id === 'settings-btn') return void openSettings()
+  if (btn.id === 'set-back') { route.page = 'list'; showPage(); return void loadList(false) }
+  if (btn.id === 'src-refresh') return void loadSource(route.id, true)
+  const setAct = btn.dataset.setAct
+  if (setAct === 'save') return void saveSettings()
+  if (setAct === 'reset') {
+    settings = Object.assign({}, SETTINGS_DEFAULTS)
+    settingsNotice = m('已填入默认值，点击「保存设置」生效', 'Defaults filled; click Save to apply')
+    return renderSettingsForm()
+  }
+  if (setAct === 'enable-all') return void bulkSources(true)
+  if (setAct === 'disable-all') return void bulkSources(false)
+  if (btn.id === 'src-star') return void toggleFocus(route.id)
+  if (btn.id === 'search-btn') {
+    const kw = $('filter').value.trim()
+    if (!kw) { view = 'cards'; $('search-results').hidden = true; $('cards').hidden = false; return renderCards() }
+    return invoke('nn_ui_search', { q: kw }).then((r) => renderSearchResults(kw, r.results || [])).catch((err) => toast(err.message))
+  }
+  if (btn.id === 'back-cards') { view = 'cards'; $('search-results').hidden = true; $('cards').hidden = false; return renderCards() }
+  const col = btn.dataset.col
+  if (col) {
+    currentColumn = col
+    view = 'cards'
+    $('search-results').hidden = true
+    $('cards').hidden = false
+    renderTabs()
+    return invoke('nn_ui_prefs', { column: col }).catch(() => {})
+  }
+  const act = btn.dataset.act
+  const id = btn.dataset.id
+  if (act === 'open') return void openSource(id)
+  if (act === 'refresh') return void refreshOne(id)
+  if (act === 'star') return void toggleFocus(id)
+  const link = btn.dataset.link
+  if (link) {
+    return invoke('nn_ui_open_link', { url: link, title: btn.dataset.title || '' })
+      .then((r) => { if (r.ok) toast(m('已将原文链接写入对话', 'Article URL sent to chat')) })
+      .catch((err) => toast(err.message))
+  }
+})
+
+$('filter').addEventListener('input', (e) => {
+  filterText = e.target.value
+  if (view === 'cards') renderCards()
+})
+$('filter').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('search-btn').click() })
+
+$('settings-body').addEventListener('input', (e) => {
+  const el = e.target
+  if (el.id === 'set-src-filter') {
+    settingSrcFilter = el.value
+    return renderSettingSources()
+  }
+  const key = el.dataset && el.dataset.setKey
+  if (key && settings && el.type !== 'checkbox' && el.tagName !== 'SELECT') {
+    settings[key] = el.value
+    if (key === 'enabledSources') renderSettingSources()
+  }
+})
+$('settings-body').addEventListener('change', (e) => {
+  const el = e.target
+  const key = el.dataset && el.dataset.setKey
+  if (key && settings) {
+    settings[key] = el.type === 'checkbox' ? el.checked : el.value
+    if (key === 'enabledSources') renderSettingSources()
+    return
+  }
+  const sid = el.dataset && el.dataset.toggleSrc
+  if (sid && settings) {
+    settingEnabled[sid] = el.checked
+    void invoke('nn_ui_prefs', { enabled: { [sid]: el.checked } }).catch((err) => toast(err.message))
+  }
+})
+
+post({ type: 'ready' })
+</script>
+</body>
+</html>
