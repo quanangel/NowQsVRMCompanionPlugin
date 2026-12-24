@@ -594,6 +594,8 @@ async function refresh() {
     lastBoardJson = json
     board = JSON.parse(json)
     if (!board.prefs) board.prefs = { panelTopmost: false, autoPin: true, autoCopy: true }
+    // macOS（记录 218 增补）：已授权屏幕录制时隐藏授权提示与「打开系统设置」按钮；未授权/探测失败仍显示
+    if (board.platform === 'darwin') $('mac-perm-tip').hidden = board.screenPerm === true
     if (changed) {
       renderShots()
       renderRecs()
@@ -1391,7 +1393,7 @@ async function boot(d) {
       const el = $(id)
       if (el) el.hidden = true
     }
-    $('mac-perm-tip').hidden = false
+    $('mac-perm-tip').hidden = board.screenPerm === true
   }
   post({ type: 'topmost', on: !!board.prefs.panelTopmost })
   post({ type: 'help', visible: true, on: helpOn })

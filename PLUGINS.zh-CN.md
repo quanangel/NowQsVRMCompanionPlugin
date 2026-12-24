@@ -141,7 +141,7 @@ rl.on('line', (line) => {
 - 插件仓库中的 `nowqs.screen`（截屏/录屏/离线 OCR）声明 `["windows","linux","darwin"]`（Windows 全功能；Linux 记录 127 起截屏核心链、139 标注编辑器、144 录屏；macOS 记录 218 起截屏核心链，录屏/摄像头/滚动截屏待移植，见下）；`nowqs.notes`（便签）、`nowqs.todos`（待办）、`nowqs.reminders`（提醒）、`demo.echo` 为纯 Node 实现，全平台可用
 - 跨平台插件注意宿主能力差异：Linux 系统语音需 `espeak-ng`、剪贴板需 `wl-clipboard`/`xclip`/`xsel`；macOS 用系统 `say`/`pbpaste`；本地语音识别（SAPI）仅 Windows，其余平台走云端 Whisper；视线跟随/空闲打盹在非 Windows 降级关闭
 
-### nowqs.screen 的 Linux / macOS 边界（v0.109，插件 1.24.0）
+### nowqs.screen 的 Linux / macOS 边界（v0.109，插件 1.24.1）
 
 Linux 已移植截屏、标注、OCR、翻译与录屏核心链；macOS 已移植截屏核心链（截屏、标注、贴图、OCR、翻译、以图搜图）。Windows 专属能力（摄像头/虚拟背景、光标高亮/击键浮显覆盖层、滚动截屏等）仍在移植中：
 
@@ -149,9 +149,9 @@ Linux 已移植截屏、标注、OCR、翻译与录屏核心链；macOS 已移�
 - **标注编辑器**（记录 139 起对齐 Windows）：9 工具（移动/矩形/椭圆/箭头/画笔/文字/马赛克/取色器/模糊）、8 色×3 线宽、圆角/羽化、撤销、F2 四则运算精调、放大镜取色/坐标、文字输入；图标用内联 SVG 避免字体缺字形
 - **OCR/剪贴板/另存/打开**：OCR＝`tesseract`（`sudo apt install tesseract-ocr tesseract-ocr-chi-sim`，自动选 `chi_sim+eng`）；剪贴板＝`xclip`(X11)/`wl-copy`(Wayland)；另存＝`zenity` 对话框，缺省自动存 `~/Pictures`；打开＝`xdg-open`（播放等外部打开会主动发现 XAUTHORITY，兼容 VLC/XWayland）
 - **录屏**（记录 144/146/147）：Wayland GNOME Screencast（`org.gnome.Shell.Screencast`，默认 h264/mp4）/ X11 `x11grab` 画面 + `pulse` 系统/麦克风音频（`default.monitor`/`default`，无 pulse 时降级仅画面）；web 录屏工具栏支持声音来源、区域/全屏选项、倒计时 3 秒自隐（开录延时由 sidecar 持有，避免关窗取消定时器）、停止与计时；播放/打开走 `openUrl` 主动发现 `XAUTHORITY`
-- **macOS（记录 218，需宿主 v0.109.0+ / `minAppVersion` 0.109.0）**：抓屏走系统 `/usr/sbin/screencapture -x -t png -R x,y,w,h`，坐标由 JXA 查询 `NSScreen.screens` / `NSEvent.mouseLocation` 得到逻辑点（主屏左上角原点、Y 向下）；按 PNG IHDR 物理像素计算 Retina `scale`（Retina 为 2×）；选区覆盖层复用宿主全屏无标题栏子页，宿主新增 `internal/window/pluginfull_darwin.go` 在主线程经 NSScreen/NSEvent 落位到光标所在显示器；标注编辑器对齐 Windows；剪贴板=`osascript` PNG（`«class PNGf»`）/ `pbcopy`；离线识字=系统 Vision（`VNRecognizeTextRequest`，`zh-Hans`+`zh-Hant`+`en-US`，无第三方依赖）；屏幕翻译=OCR 后走宿主 translate；以图搜图兜底剪贴板+浏览器；另存=`osascript choose file name`；打开/定位=`open` / `open -R`。首次截屏需授权**屏幕录制**（系统设置 → 隐私与安全性 → 屏幕录制 → 勾选 NowQsVRMCompanion → 重启应用）；失败时面板显示授权提示与「打开系统设置」按钮（`screen_open_perms` 仅打开设置面板，不修改系统设置）
+- **macOS（记录 218，需宿主 v0.109.0+ / `minAppVersion` 0.109.0）**：抓屏走系统 `/usr/sbin/screencapture -x -t png -R x,y,w,h`，坐标由 JXA 查询 `NSScreen.screens` / `NSEvent.mouseLocation` 得到逻辑点（主屏左上角原点、Y 向下）；按 PNG IHDR 物理像素计算 Retina `scale`（Retina 为 2×）；选区覆盖层复用宿主全屏无标题栏子页，宿主新增 `internal/window/pluginfull_darwin.go` 在主线程经 NSScreen/NSEvent 落位到光标所在显示器；标注编辑器对齐 Windows；剪贴板=`osascript` PNG（`«class PNGf»`）/ `pbcopy`；离线识字=系统 Vision（`VNRecognizeTextRequest`，`zh-Hans`+`zh-Hant`+`en-US`，无第三方依赖）；屏幕翻译=OCR 后走宿主 translate；以图搜图兜底剪贴板+浏览器；另存=`osascript choose file name`；打开/定位=`open` / `open -R`。首次截屏需授权**屏幕录制**（系统设置 → 隐私与安全性 → 屏幕录制 → 勾选 NowQsVRMCompanion → 重启应用）；面板经 JXA 绑定 `CGPreflightScreenCaptureAccess` 预检授权（`screen_board.screenPerm`，结果缓存 5s），未授权或探测失败时显示授权提示与「打开系统设置」按钮，已授权时自动隐藏提示与按钮（`screen_open_perms` 仅打开设置面板，不修改系统设置）
 - **仍待移植**：摄像头/虚拟背景、光标高亮/击键浮显覆盖层、滚动截屏（以及依赖鼠标轨迹的编辑器自动缩放等 Windows 专属能力）——面板在 Linux 自动隐藏对应入口，命令调用返回明确的「待移植」提示；**macOS** 的录屏（屏幕/摄像头）、滚动截屏与光标/击键提示覆盖层也暂未移植——面板隐藏对应入口，命令调用返回明确提示
-- 依赖工具缺失时返回可读错误（提示安装命令），不静默失败；Wayland 合成器禁止客户端定位窗口，全屏子页退化为合成器全屏；macOS 截屏失败会给出屏幕录制授权路径，面板可打开系统设置
+- 依赖工具缺失时返回可读错误（提示安装命令），不静默失败；Wayland 合成器禁止客户端定位窗口，全屏子页退化为合成器全屏；macOS 截屏失败会给出屏幕录制授权路径，面板可打开系统设置；已授权时自动隐藏授权提示与按钮
 
 ### 命令声明
 

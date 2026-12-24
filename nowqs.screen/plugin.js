@@ -532,6 +532,30 @@ function macPermHint() {
   )
 }
 
+// 记录 218 增补：屏幕录制授权预检（CGPreflightScreenCaptureAccess，不弹窗、不修改系统设置）。
+// JXA 需 bindFunction 绑定 CoreGraphics C 函数；结果缓存 5s 避免面板 2s 轮询反复拉起 osascript。
+// 返回 true/false；探测失败返回 null（面板此时保守显示授权提示）。
+let macPermCache = { t: 0, ok: null }
+function macScreenPerm(force) {
+  if (!IS_MAC) return null
+  const now = Date.now()
+  if (!force && macPermCache.ok !== null && now - macPermCache.t < 5000) return macPermCache.ok
+  const js = "ObjC.import('CoreGraphics');ObjC.bindFunction('CGPreflightScreenCaptureAccess',['bool',[]]);String($.CGPreflightScreenCaptureAccess())"
+  const r = shSync('osascript', ['-l', 'JavaScript', '-e', js], { timeout: 6000 })
+  let ok = null
+  if (r.status === 0) {
+    const out = String(r.stdout || '').trim().toLowerCase()
+    if (out === 'true' || out === '1') ok = true
+    else if (out === 'false' || out === '0') ok = false
+  }
+  if (ok !== macPermCache.ok) {
+    const detail = String((r.stderr || '') + (r.error && r.error.message || '')).trim().replace(/\s+/g, ' ').slice(-200)
+    capDbg('mac screen perm=' + String(ok) + (ok === null ? ' status=' + r.status + ' detail=' + detail : ''))
+  }
+  macPermCache = { t: now, ok }
+  return ok
+}
+
 function macCaptureError(detail) {
   const d = detail ? String(detail).trim().replace(/\s+/g, ' ').slice(-200) : ''
   return new Error(tr('截屏失败：', 'Capture failed: ') + macPermHint() + (d ? '（' + d + '）' : ''))
@@ -550,6 +574,7 @@ function macGrabFull(outPath, mon) {
   if (r.status !== 0 || !sz || !sz.w || !sz.h) {
     const detail = String((r.stderr || '') + (r.stdout || '')).trim() || (r.error && r.error.message) || ''
     capDbg('mac capture failed status=' + r.status + ' detail=' + detail)
+    macPermCache.t = 0 // 授权状态可能变化（被撤销），下次查询强制重新预检
     try { fs.unlinkSync(outPath) } catch { /* 无 */ }
     throw macCaptureError(detail)
   }
@@ -2257,6 +2282,7 @@ const handlers = {
       recording: rec ? { id: rec.id, w: rec.w, h: rec.h, mode: rec.mode, source: rec.source, startedAt: rec.startedAt, stopping: rec.stopping } : null,
       mediaPort,
       platform: process.platform,
+      screenPerm: macScreenPerm(), // macOS 屏幕录制授权预检；其它平台为 null
       exporting: exportJob ? { id: exportJob.id, srcId: exportJob.srcId, format: exportJob.format, pct: exportJob.pct } : null,
     })
   },
@@ -2282,6 +2308,7 @@ rl.on('line', (line) => {
     config = (msg.params && msg.params.config) || {}
     setLang(msg.params && msg.params.language)
     load()
+    if (IS_MAC) macScreenPerm() // 预检屏幕录制授权并落诊断日志（不弹窗、不改设置），预热缓存
     fs.mkdirSync(SHOTS_DIR, { recursive: true })
     cleanRecTemps()
     startMediaServer()
