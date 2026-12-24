@@ -1,8 +1,8 @@
 {
   "tags": ["screenshot", "ocr", "translate", "截屏", "贴图", "翻译"],
   "changelog": {
-    "zh": "确认截屏后自动复制：区域/全屏/滚动截屏确认完成后默认自动复制图片到系统剪贴板（面板可关闭「确认后自动复制」），并可同时自动贴图或执行附加动作；原有框选后「自动复制」设置兼容保留。",
-    "en": "Auto-copy on capture confirm: region/fullscreen/scrolling captures now copy the image to the system clipboard by default once confirmed (can be turned off via \"Auto-copy on confirm\" in the panel), alongside auto-pin and optional extra actions; the legacy Auto copy setting remains compatible."
+    "zh": "macOS 移植（记录 218）：截屏核心链可用——screencapture -R 逻辑点坐标 + Retina 像素缩放、复用宿主全屏子页的选区与标注编辑器（9 工具/8 色 3 线宽/圆角羽化/F2/放大镜）、确认后自动复制与自动贴图、剪贴板=osascript PNG / pbcopy、离线识字=系统 Vision（中英混排）、屏幕翻译、以图搜图兜底、另存=osascript 保存对话框、访达定位=open -R；首次截屏需在「系统设置 → 隐私与安全性 → 屏幕录制」勾选 NowQsVRMCompanion 后重启应用（失败提示与面板「打开系统设置」按钮）；录屏/摄像头/滚动截屏暂未移植并隐藏入口。",
+    "en": "macOS port (record 218): the capture core chain works — screencapture -R with logical-point coordinates and Retina pixel scaling, region selection and annotation editor reusing the host fullscreen subpage (9 tools / 8 colors × 3 line widths / radius & feather / F2 fine-tune / magnifier), auto-copy and auto-pin on confirm, clipboard via osascript PNG / pbcopy, offline OCR via system Vision (Chinese + English), screen translation, reverse image search fallback, save-as via osascript dialog, reveal in Finder via open -R; on first capture enable NowQsVRMCompanion in System Settings → Privacy & Security → Screen Recording and restart the app (failure hint plus an Open Settings button in the panel); recording, camera and scroll capture are not yet ported and their entries are hidden."
   },
-  "minAppVersion": "0.107.0"
+  "minAppVersion": "0.109.0"
 }

@@ -10,7 +10,7 @@ Official example and companion plugin repository for [NowQsVRMCompanion](https:/
 
 | Directory | Plugin ID | Version | Platforms | Description |
 |-----------|-----------|---------|-----------|-------------|
-| [`nowqs.screen`](nowqs.screen/) | `nowqs.screen` | 1.23.5 | Windows / Linux | Screenshot (auto-copy to clipboard on confirm), sticky image, offline OCR, screen translation, screen recording + editor (core pipeline ported to Linux; camera/cursor key-press overlay/scrolling capture pending port) |
+| [`nowqs.screen`](nowqs.screen/) | `nowqs.screen` | 1.24.0 | Windows / Linux / macOS | Screenshot (auto-copy to clipboard on confirm), sticky image, offline OCR, screen translation, screen recording + editor (core pipeline ported to Linux; capture/annotation/pin/OCR/translation/image-search core ported to macOS, Screen Recording permission required on first use; camera/cursor key-press overlay/scrolling capture pending port) |
 | [`nowqs.audiostation`](nowqs.audiostation/) | `nowqs.audiostation` | 1.2.4 | All platforms | Audio Station Player: plays Synology NAS Audio Station and local music in a panel, with in-panel NAS settings, shared/personal/local libraries, custom playlists, search and albums |
 | [`nowqs.newsnow`](nowqs.newsnow/) | `nowqs.newsnow` | 1.0.1 | All platforms | NewsNow Trends: real-time trending news reader with source cards in a panel, per-source pop-out windows, column filters, search, refresh and favorites; built-in fetchers plus `apiBaseUrl` fallback and custom RSS |
 | [`nowqs.notes`](nowqs.notes/) | `nowqs.notes` | 2.0.0 | All platforms | Markdown notes + panel UI (standalone "Window" display / standalone editor window; split from the original notes/todos/reminders plugin in record 189) |
@@ -21,9 +21,9 @@ Official example and companion plugin repository for [NowQsVRMCompanion](https:/
 
 Each top-level directory is a directly installable plugin (`manifest.json` + `plugin.js` + optional `ui/`). `plugin-template` is the starting point for development; copy and modify it. The full plugin development guide (manifest schema, RPC protocol, lifecycle, permissions, UI panel bridge and debugging tips) is available in [`PLUGINS.md`](PLUGINS.md) (English) and [`PLUGINS.zh-CN.md`](PLUGINS.zh-CN.md) (Simplified Chinese).
 
-## Progress Sync with the Main App (through main app record 209)
+## Progress Sync with the Main App (through main app record 218)
 
-- Current main app line: v0.107. All 8 official plugins in this repository declare `apiVersion: "1"`, and the official market index `market/index.json` matches the versions in each plugin's `manifest.json` / `market.json`.
+- Current main app line: v0.109. All 8 official plugins in this repository declare `apiVersion: "1"`, and the official market index `market/index.json` matches the versions in each plugin's `manifest.json` / `market.json`. `nowqs.screen` 1.24.0 has `minAppVersion` `0.109.0`: the macOS selection overlay depends on that host version's `pluginfull_darwin.go` (monitor-under-cursor placement).
 - Main app record 188: UI for `nowqs.notes` / `nowqs.screen` / `demo.echo` / `plugin-template` gained light/dark themes and zh/en bilingual support; this repository added the "UI Theme and Localization" specification accordingly.
 - Main app record 189: the original `nowqs.notes` was split into `nowqs.notes` 2.0.0 (notes), `nowqs.todos` 1.0.0 (todos) and `nowqs.reminders` 1.0.0 (reminders), each with independent data and a filtered migration from the legacy `plugin-data/nowqs.notes/data.json` on first launch; the official market index now lists 6 plugins.
 - Main app record 190: the "Panel" and "Settings" buttons in the host's Plugin Manager now toggle their windows (click again to close when already open, otherwise open/focus); no changes were needed for plugin manifests, the sidecar protocol or panel UIs.
@@ -38,6 +38,7 @@ Each top-level directory is a directly installable plugin (`manifest.json` + `pl
 - Main app record 205: the host Plugin Manager → Plugin Market toolbar gained a "Show installed" filter (checked by default; unchecking hides installed plugins); plugin manifests and the market index needed no changes.
 - Main app record 206: updated `nowqs.newsnow` to 1.0.1 (fixed the blank panel caused by host UI bridge protocol mismatch: `nn_ui_*` command results are now wrapped as a `result.text` JSON string and parsed per spec by the panel UI, with object form still supported; added in-panel settings page and MIT attribution); regenerated the market index with `nowqs.newsnow@1.0.1`.
 - Main app record 209: updated `nowqs.screen` to 1.23.5 (auto-copy on capture confirm: region/fullscreen/scrolling captures now copy the final image to the system clipboard by default once confirmed, with a new "Auto-copy on confirm" toggle in the panel button bar, on by default; the legacy "After selection → Auto copy" preference migrates to `autoCopy=true` without copying twice; manifest, market index and docs updated).
+- Main app record 218: updated `nowqs.screen` to 1.24.0 (macOS port: manifest `platforms` now includes `darwin`; `screencapture -x -t png -R` captures the monitor under the cursor in logical points and records the Retina scale from the PNG dimensions; the selection overlay reuses the host fullscreen sub-page (host adds `internal/window/pluginfull_darwin.go` using NSScreen/NSEvent to place it on the cursor's display), annotation editor / auto-copy and auto-pin on confirm, `osascript` PNG clipboard / `pbcopy`, JXA Vision Chinese+English OCR, screen translation, reverse image search fallback, `osascript` save-as dialog and `open -R` Finder reveal; the panel shows the Screen Recording permission hint and an Open Settings button; recording/camera/scrolling capture are not yet ported, their entries are hidden, and command invocations return a clear message; `screen_select_frame` now returns `scale` for Retina selection coordinate/size conversion).
 
 ## Requirements
 
@@ -45,7 +46,7 @@ Each top-level directory is a directly installable plugin (`manifest.json` + `pl
 - Extra dependencies for `nowqs.screen` (as needed by each feature):
   - Windows: built-in WinForms / `csc`, `ffmpeg` (screen recording), Windows OCR language packs.
   - Linux: `ffmpeg` (X11 capture/recording), `tesseract-ocr` (OCR, optionally `tesseract-ocr-chi-sim`), `xclip` or `wl-clipboard` (clipboard), `zenity` (save dialogs), `xrandr` / `xdotool` (monitor and cursor positioning).
-  - macOS: `nowqs.screen` is disabled by its manifest `platforms` gate.
+  - macOS: requires main app v0.109.0+ (`nowqs.screen` 1.24.0 `minAppVersion`); built-in `screencapture`, `osascript` (display/cursor queries, PNG clipboard, save dialog, Vision OCR), `pbcopy` and `open`; no third-party tools required. Recording/camera/scrolling capture are not yet ported. On first capture, enable NowQsVRMCompanion in System Settings → Privacy & Security → Screen Recording and restart the app (the panel offers an Open Settings button that only opens the settings pane and never changes system settings).
 
 ## Installation
 
@@ -113,7 +114,7 @@ node --check demo.echo/plugin.js
 ## Version and Compatibility
 
 - Plugin `apiVersion` is currently `"1"` and must match the API version supported by the main app.
-- Main app line: v0.107 (the plugin host implementation lives in the main app's `internal/plugin`).
+- Main app line: v0.109 (the plugin host implementation lives in the main app's `internal/plugin`).
 - This repository is independent of the main app repository; commit plugin changes here. Main app builds no longer embed these plugins.
 - Documentation convention: English docs use `README.md` / `PLUGINS.md`; Simplified Chinese docs use `README.zh-CN.md` / `PLUGINS.zh-CN.md`. When changing one, update the other as well.
 

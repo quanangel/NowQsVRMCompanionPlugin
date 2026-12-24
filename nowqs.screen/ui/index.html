@@ -142,6 +142,10 @@
   .rb-btns { display: flex; gap: 8px; }
   .rb-count { font-size: 40px; font-weight: 700; text-align: center; color: #6a7bff; line-height: 1.2; }
   .rb-time { font-size: 13px; font-weight: 600; }
+  #mac-perm-tip { align-items: center; gap: 8px; margin: 6px 0; color: #b45309; }
+  #mac-perm-tip:not([hidden]) { display: flex; }
+  body[data-theme="dark"] #mac-perm-tip { color: #fbbf24; }
+  #mac-perm-text { flex: 1; min-width: 0; }
 </style>
 </head>
 <body>
@@ -172,6 +176,10 @@
       <button id="rec-stop" class="danger" title="停止录屏并保存（录屏工具栏同效）">停止</button>
       <span id="rec-time" class="hint"></span>
     </div>
+    <div id="mac-perm-tip" class="hint" hidden>
+      <span id="mac-perm-text"></span>
+      <button id="open-perms">打开系统设置</button>
+    </div>
     <div id="aa-line" title="确认截屏后自动复制（可在上方关闭）；此处选择额外附加动作（eSearch 式框选后自动操作）；自动贴图仅在关闭「截屏后自动贴图」时补开"><span id="aa-label">附加动作</span>
       <button id="aa-none">无</button>
       <button id="aa-ocr">自动识字</button>
@@ -190,8 +198,8 @@
       <p>「确认后自动复制」默认开启：区域、全屏或滚动截屏确认完成后自动把最终图片复制到系统剪贴板（可在按钮栏关闭）。「附加动作」可再设确认后自动识字/翻译/贴图（自动贴图仅在关闭「截屏后自动贴图」时补开）。「滚动截屏」选区松开后自动滚动拼接长图（竖/横/对角的下拉，到底自动停）。</p>
       <h4>贴图 / 识字 / 翻译 / 搜图</h4>
       <p>「贴图」浮动窗：滚轮缩放、双击 1:1/适应、滑杆调可见度；「识字」离线 OCR；「翻译」识别后送入翻译窗口；「搜图」上传百度识图（失败自动复制图片并开引擎页手动粘贴）。</p>
-      <h4>录屏 / 摄像头</h4>
-      <p>「录屏」需 PATH 中有 ffmpeg，单次上限 10 分钟；选区松开后 F2 精调/自定义大小、Enter 确认，确认后选框保留并带录屏工具栏（声音来源：系统/麦克风/系统+麦克风同录/无声；录屏提示：光标高亮环+点击脉冲、击键浮显，透明覆盖层录进画面、钩子只读、击键不写盘、默认关；「全屏」=光标所在屏；「停止」结束；工具栏/选框本身录不进画面）。「摄像头」工具栏设设备/虚拟背景（抠像色/容差/背景色或图片路径）后「开始」。录屏快捷键与面板「录屏」按钮同功能：选区开始、再按停止、选区中再按取消。</p>
+      <h4 id="help-rec-h">录屏 / 摄像头</h4>
+      <p id="help-rec-p">「录屏」需 PATH 中有 ffmpeg，单次上限 10 分钟；选区松开后 F2 精调/自定义大小、Enter 确认，确认后选框保留并带录屏工具栏（声音来源：系统/麦克风/系统+麦克风同录/无声；录屏提示：光标高亮环+点击脉冲、击键浮显，透明覆盖层录进画面、钩子只读、击键不写盘、默认关；「全屏」=光标所在屏；「停止」结束；工具栏/选框本身录不进画面）。「摄像头」工具栏设设备/虚拟背景（抠像色/容差/背景色或图片路径）后「开始」。录屏快捷键与面板「录屏」按钮同功能：选区开始、再按停止、选区中再按取消。</p>
       <h4>编辑</h4>
       <p>录屏列表「编辑」=预览/±1帧逐帧/存帧/时间+画面裁剪/变速（音画同步）/多段删除/分段变速/自动缩放聚焦鼠标/导出 MP4/WebM/GIF/WebP/APNG/AVIF。</p>
     </div>
@@ -370,6 +378,8 @@ function applyStatic() {
   T('aa-translate', '自动翻译', 'Auto translate')
   T('aa-pin', '自动贴图', 'Auto pin')
   T('rec-hint', '录屏（声音/提示/摄像头设置在录屏工具栏）', 'Recordings (audio/hints/camera settings are in the recording toolbar)')
+  T('mac-perm-text', 'macOS 首次截屏需授权「屏幕录制」：系统设置 → 隐私与安全性 → 屏幕录制，勾选 NowQsVRMCompanion 后重启应用。', 'macOS requires Screen Recording permission: System Settings → Privacy & Security → Screen Recording, enable NowQsVRMCompanion, then restart the app.')
+  T('open-perms', '打开系统设置', 'Open Settings')
   $('help-block').setAttribute('aria-label', tr('使用说明', 'Usage'))
   const hh = document.querySelectorAll('#help-block h4')
   const hp = document.querySelectorAll('#help-block p')
@@ -441,7 +451,9 @@ function applyRecbarStatic() {
   $('rb-cancel').textContent = tr('取消', 'Cancel')
   $('rb-stop').textContent = tr('停止', 'Stop')
   $('rb-hidenow').textContent = tr('隐藏工具栏', 'Hide toolbar')
-  $('rb-hint').textContent = tr('Wayland 无逐窗捕获排除：保留工具栏可能录进画面；停止也可用面板「停止」或 Ctrl+Alt+R', 'Wayland has no per-window capture exclusion: keeping the toolbar may record it; stop also via the panel Stop or Ctrl+Alt+R')
+  $('rb-hint').textContent = board.platform === 'darwin'
+    ? tr('macOS 录屏尚未移植（当前支持截屏、贴图、识字、翻译、搜图）', 'Recording is not yet supported on macOS (capturing, pinning, OCR, translation and image search are available)')
+    : tr('Wayland 无逐窗捕获排除：保留工具栏可能录进画面；停止也可用面板「停止」或 Ctrl+Alt+R', 'Wayland has no per-window capture exclusion: keeping the toolbar may record it; stop also via the panel Stop or Ctrl+Alt+R')
 }
 // ---------- 宿主桥 ----------
 let seq = 1
@@ -536,7 +548,7 @@ function renderShots() {
     `<button data-act="search" data-id="${esc(s.id)}" title="${tr('以图搜图（百度识图）', 'Search by image (Baidu image search)')}">${tr('搜图', 'Search')}</button>` +
     `<button data-act="copy" data-id="${esc(s.id)}">${tr('复制', 'Copy')}</button>` +
     `<button data-act="saveas" data-id="${esc(s.id)}">${tr('另存', 'Save as')}</button>` +
-    `<button data-act="folder" data-id="${esc(s.id)}" title="${tr('在资源管理器中定位', 'Locate in Explorer')}">${tr('文件夹', 'Folder')}</button>` +
+    `<button data-act="folder" data-id="${esc(s.id)}" title="${board.platform === 'darwin' ? tr('在访达中显示', 'Reveal in Finder') : tr('在资源管理器中定位', 'Locate in Explorer')}">${tr('文件夹', 'Folder')}</button>` +
     `<button data-act="del" data-id="${esc(s.id)}" class="danger">${tr('删除', 'Delete')}</button></div>`
   ).join('')
 }
@@ -635,6 +647,9 @@ $('tr-region').addEventListener('click', async () => {
 })
 $('open-folder').addEventListener('click', async () => {
   try { await invoke('screen_folder', {}) } catch (e) { showErr(e) }
+})
+$('open-perms').addEventListener('click', async () => {
+  try { const t = await invoke('screen_open_perms'); post({ type: 'toast', text: t }) } catch (e) { showErr(e) }
 })
 $('rec-region').addEventListener('click', async () => {
   try { await invoke('screen_record', { mode: 'region' }) } catch (e) { showErr(e) }
@@ -774,20 +789,29 @@ window.addEventListener('keydown', (e) => {
 
 // ---------- 选区覆盖层（记录 127 Linux：冻结帧 canvas 拖拽，页内裁剪回传 base64） ----------
 // 记录 139：标注编辑器/F2 精调/放大镜已对齐 Windows ScreenCap（见下方 helper 块）。
-let selFrame = null   // 冻结帧显示器原点 {x,y}（物理像素，登记坐标用）
+let selFrame = null   // 冻结帧显示器原点 {x,y}（逻辑点；macOS Retina 帧像素=逻辑点×selScale）
+let selScale = 1      // 冻结帧像素 / 逻辑点缩放（Linux/Windows 选区页为 1；macOS Retina 常为 2）
 let selImg = null     // 冻结帧 Image（canvas 背板=帧原始尺寸，CSS 铺满全窗）
-let selRect = null    // 选区 {x,y,w,h}（帧坐标）
+let selRect = null    // 选区 {x,y,w,h}（帧像素坐标）
 let selDrag = null    // 拖拽起点
 let selDone = false   // 已确认/取消：beforeunload 不再兜底
 
 function selInfo(text) { $('sel-info').textContent = text }
+function selLogical() {
+  return {
+    x: selFrame.x + selRect.x / selScale, y: selFrame.y + selRect.y / selScale,
+    w: selRect.w / selScale, h: selRect.h / selScale,
+  }
+}
 function selHint() {
-  if (selRec) return selRect
-    ? `${selFrame.x + selRect.x}, ${selFrame.y + selRect.y}  ${selRect.w}×${selRect.h} · ` + tr('回车确认开录屏工具栏 · Esc/右键取消 · 方向键微调（Shift×10）· F2 精调', 'Enter confirms and opens the recording toolbar · Esc/right-click cancels · arrows nudge (Shift×10) · F2 fine-tune')
-    : tr('拖拽选择录屏区域 · Esc/右键取消', 'Drag to select the recording area · Esc/right-click cancels')
-  return selRect
-    ? `${selFrame.x + selRect.x}, ${selFrame.y + selRect.y}  ${selRect.w}×${selRect.h} · ` + tr('回车确认 · Esc/右键取消 · 方向键微调（Shift×10）· Ctrl+Z 撤销 · F2 精调', 'Enter confirms · Esc/right-click cancels · arrows nudge (Shift×10) · Ctrl+Z undo · F2 fine-tune')
-    : tr('拖拽选择区域 · Esc/右键取消 · 单击复制色值', 'Drag to select an area · Esc/right-click cancels · click copies color')
+  if (selRec) {
+    if (!selRect) return tr('拖拽选择录屏区域 · Esc/右键取消', 'Drag to select the recording area · Esc/right-click cancels')
+    const l = selLogical()
+    return `${Math.round(l.x)}, ${Math.round(l.y)}  ${Math.round(l.w)}×${Math.round(l.h)} · ` + tr('回车确认开录屏工具栏 · Esc/右键取消 · 方向键微调（Shift×10）· F2 精调', 'Enter confirms and opens the recording toolbar · Esc/right-click cancels · arrows nudge (Shift×10) · F2 fine-tune')
+  }
+  if (!selRect) return tr('拖拽选择区域 · Esc/右键取消 · 单击复制色值', 'Drag to select an area · Esc/right-click cancels · click copies color')
+  const l = selLogical()
+  return `${Math.round(l.x)}, ${Math.round(l.y)}  ${Math.round(l.w)}×${Math.round(l.h)} · ` + tr('回车确认 · Esc/右键取消 · 方向键微调（Shift×10）· Ctrl+Z 撤销 · F2 精调', 'Enter confirms · Esc/right-click cancels · arrows nudge (Shift×10) · Ctrl+Z undo · F2 fine-tune')
 }
 function selDraw() {
   const cv = $('sel-canvas'), ctx = cv.getContext('2d')
@@ -841,7 +865,8 @@ async function selConfirm() {
   try {
     // 记录 144：录屏选区只回传矩形（不裁剪/不合成标注），插件开 recbar 工具栏
     if (selRec) {
-      await invoke('screen_select_done', { x: selFrame.x + selRect.x, y: selFrame.y + selRect.y, w: selRect.w, h: selRect.h })
+      const l = selLogical()
+      await invoke('screen_select_done', { x: Math.round(l.x), y: Math.round(l.y), w: Math.round(l.w), h: Math.round(l.h) })
       post({ type: 'close' })
       return
     }
@@ -853,7 +878,8 @@ async function selConfirm() {
     for (const a of annos) renderAnno(cc, a)
     cc.restore()
     const data = c.toDataURL('image/png').split(',')[1]
-    await invoke('screen_select_done', { data, x: selFrame.x + selRect.x, y: selFrame.y + selRect.y, w: selRect.w, h: selRect.h, scale: 1 })
+    const l = selLogical()
+    await invoke('screen_select_done', { data, x: Math.round(l.x), y: Math.round(l.y), w: selRect.w, h: selRect.h, scale: selScale })
   } catch (e) {
     selDone = false
     showErr(e)
@@ -873,6 +899,7 @@ async function initSelect() {
   try {
     const m = JSON.parse(await invoke('screen_select_frame'))
     selFrame = { x: Number(m.x) || 0, y: Number(m.y) || 0 }
+    selScale = Number(m.scale) || 1
     const img = new Image()
     await new Promise((res, rej) => {
       img.onload = res
@@ -1053,9 +1080,9 @@ function updateMag(pt, e) { const mag = $('sel-mag'); if (!selImg || !selPix) { 
   for (let dy = 0; dy < N; dy++) for (let dx = 0; dx < N; dx++) { const sx = clamp(pt.x - half + dx, 0, selPix.width - 1), sy = clamp(pt.y - half + dy, 0, selPix.height - 1); const si = (sy * selPix.width + sx) * 4, di = (dy * N + dx) * 4; id.data[di] = selPix.data[si]; id.data[di + 1] = selPix.data[si + 1]; id.data[di + 2] = selPix.data[si + 2]; id.data[di + 3] = 255 }
   tx.putImageData(id, 0, 0); mx.imageSmoothingEnabled = false; mx.clearRect(0, 0, 121, 121); mx.drawImage(t, 0, 0, N, N, 0, 0, 121, 121)
   mx.strokeStyle = 'rgba(255,255,255,.8)'; mx.lineWidth = 1; mx.strokeRect(60.5, 60.5, 11, 11)
-  $('sel-mag-label').textContent = `${selFrame.x + pt.x}, ${selFrame.y + pt.y}  ${hexAt(pt)}`
+  $('sel-mag-label').textContent = `${Math.round(selFrame.x + pt.x / selScale)}, ${Math.round(selFrame.y + pt.y / selScale)}  ${hexAt(pt)}`
   const mw = mag.offsetWidth || 140, mh = mag.offsetHeight || 160; let L = e.clientX + 18, T = e.clientY + 18; if (L + mw > innerWidth - 8) L = e.clientX - mw - 18; if (T + mh > innerHeight - 8) T = e.clientY - mh - 18; mag.style.left = L + 'px'; mag.style.top = T + 'px' }
-function copyColor(pt) { const hex = hexAt(pt); invoke('screen_copytext', { text: hex }).then(() => selInfo(tr('已复制色值 ', 'Copied color ') + hex)).catch(() => selInfo(hex + ' · ' + tr('复制需 wl-copy/xclip', 'copy needs wl-copy/xclip'))) }
+function copyColor(pt) { const hex = hexAt(pt); invoke('screen_copytext', { text: hex }).then(() => selInfo(tr('已复制色值 ', 'Copied color ') + hex)).catch(() => selInfo(hex + ' · ' + tr('复制失败', 'copy failed'))) }
 const POP_OPTS = {
   color: () => SEL_COLORS.map((c, i) => ({ swatch: c, on: () => colorIdx === i, set: () => { colorIdx = i } })),
   width: () => SEL_WIDTHS.map((w, i) => ({ label: String(w), on: () => widthIdx === i, set: () => { widthIdx = i } })),
@@ -1357,6 +1384,14 @@ async function boot(d) {
   // Linux（记录 127 一期→144）：滚动截屏/摄像头待移植隐藏；录屏已移植（144）保留入口
   if (board.platform === 'linux') {
     for (const id of ['cap-scroll', 'scroll-dir', 'rec-camera']) $(id).hidden = true
+  }
+  // macOS（记录 218）：核心截屏/标注/贴图/OCR/翻译/搜图已移植；滚动截屏、录屏、摄像头待移植隐藏
+  if (board.platform === 'darwin') {
+    for (const id of ['cap-scroll', 'scroll-dir', 'rec-camera', 'rec-region', 'help-rec-h', 'help-rec-p']) {
+      const el = $(id)
+      if (el) el.hidden = true
+    }
+    $('mac-perm-tip').hidden = false
   }
   post({ type: 'topmost', on: !!board.prefs.panelTopmost })
   post({ type: 'help', visible: true, on: helpOn })

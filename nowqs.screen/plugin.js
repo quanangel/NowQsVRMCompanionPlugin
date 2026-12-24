@@ -1,6 +1,6 @@
 // nowqs.screen — 截屏 / 屏幕贴图 / 识字 / 屏幕翻译 / 录屏 / 以图搜图 sidecar（NDJSON RPC，apiVersion 1）
 // 数据：<用户配置目录>/NowQsVRMCompanion/plugin-data/nowqs.screen/{data.json, shots/, recordings/, bin/}
-// （配置目录随宿主 os.UserConfigDir()：Win %APPDATA% / mac ~/Library/Application Support / Linux XDG_CONFIG_HOME||~/.config；本插件 Windows/Linux 生效，记录 127 起 Linux 截屏核心链）
+// （配置目录随宿主 os.UserConfigDir()：Win %APPDATA% / mac ~/Library/Application Support / Linux XDG_CONFIG_HOME||~/.config；Windows 全功能，记录 127 起 Linux 核心链，记录 218 起 macOS 截屏核心链）
 // 截屏组件：cs\ScreenCap.cs 首次使用时经系统自带 csc.exe 编译为 bin\screencap.exe
 // （WinForms 选区覆盖层 + GDI+ 捕获 + Windows 离线 OCR；物理像素坐标，DPI 感知；大图自动转 JPEG）。
 // 截屏确认完成默认自动复制到剪贴板（autoCopy），并经宿主 open 主动贴窗口（autoPin），notify 仅气泡不进对话。
@@ -30,8 +30,11 @@ const CS_SRC = path.join(__dirname, 'cs', 'ScreenCap.cs')
 // 记录 127：Linux 移植——原生 C# 组件仅 Windows；Linux X11 走 ffmpeg/x11grab，
 // Wayland 走 xdg-desktop-portal Screenshot（记录 133：GNOME 41+ 旧 dbus AccessDenied），
 // GNOME dbus/grim 兜底，tesseract、xclip/wl-copy、xdg-open，选区覆盖层走宿主全屏子页。
+// 记录 218：macOS 移植——screencapture + osascript（NSScreen/NSEvent 显示器与光标、
+// 剪贴板 PNG、另存对话框）+ JXA Vision OCR + pbcopy + open，选区覆盖层复用宿主全屏子页。
 const IS_WIN = process.platform === 'win32'
 const IS_LINUX = process.platform === 'linux'
+const IS_MAC = process.platform === 'darwin'
 const IS_WAYLAND = IS_LINUX && !!(process.env.WAYLAND_DISPLAY || process.env.XDG_SESSION_TYPE === 'wayland')
 const DATA_FILE = path.join(DATA_DIR, 'data.json')
 
@@ -257,6 +260,11 @@ function linuxXauthority() {
   return process.env.HOME ? path.join(process.env.HOME, '.Xauthority') : ''
 }
 function openUrl(url) {
+  if (IS_MAC) {
+    const child = spawn('open', [url], { detached: true, stdio: 'ignore' })
+    child.unref()
+    return
+  }
   if (IS_LINUX) {
     const env = Object.assign({}, process.env)
     const xa = linuxXauthority()
@@ -493,14 +501,160 @@ function linuxOcr(file) {
   return { text: String(r.stdout || '').trim(), lang }
 }
 
-// 统一剪贴板/另存/OCR 入口：Windows 走 C# 组件，Linux 走上述助手。
+// ---------- macOS 原生能力助手（记录 218） ----------
+// 显示器/光标：JXA 读 NSScreen.screens / NSEvent.mouseLocation，统一转为主屏左上角原点的
+// Y 向下逻辑点坐标（与 Wails / screencapture -R 一致）。screencapture 的 -R 使用逻辑点，
+// Retina 输出像素为点的 scale 倍，登记 scale 供贴图窗按逻辑尺寸显示。
+function macScreenInfo() {
+  const js = "ObjC.import('AppKit');var a=$.NSScreen.screens;var n=Number(a.count);var s=[];var ph=0;for(var i=0;i<n;i++){var sc=a.objectAtIndex(i);var f=sc.frame;if(i===0)ph=f.size.height;s.push({i:i+1,x:f.origin.x,y:ph-(f.origin.y+f.size.height),w:f.size.width,h:f.size.height,scale:Number(sc.backingScaleFactor),primary:i===0});}var m=$.NSEvent.mouseLocation;JSON.stringify({screens:s,mouse:{x:m.x,y:ph-m.y}});"
+  const r = shSync('osascript', ['-l', 'JavaScript', '-e', js], { timeout: 6000 })
+  if (r.status !== 0) return null
+  try {
+    const j = JSON.parse(String(r.stdout || '').trim())
+    if (j && Array.isArray(j.screens) && j.screens.length) return j
+  } catch { /* 解析失败 */ }
+  return null
+}
+
+function macCursorMonitor() {
+  const info = macScreenInfo()
+  if (!info) return null
+  const mx = Number(info.mouse && info.mouse.x) || 0
+  const my = Number(info.mouse && info.mouse.y) || 0
+  const hit = info.screens.find((s) => mx >= s.x && my >= s.y && mx < s.x + s.w && my < s.y + s.h)
+  return hit || info.screens.find((s) => s.primary) || info.screens[0]
+}
+
+function macPermHint() {
+  return tr(
+    'macOS 首次使用需授权屏幕录制：打开「系统设置 → 隐私与安全性 → 屏幕录制」，勾选 NowQsVRMCompanion 后重启应用',
+    'macOS needs Screen Recording permission on first use: open System Settings → Privacy & Security → Screen Recording, enable NowQsVRMCompanion, then restart the app'
+  )
+}
+
+function macCaptureError(detail) {
+  const d = detail ? String(detail).trim().replace(/\s+/g, ' ').slice(-200) : ''
+  return new Error(tr('截屏失败：', 'Capture failed: ') + macPermHint() + (d ? '（' + d + '）' : ''))
+}
+
+function macGrabFull(outPath, mon) {
+  const m = mon || macCursorMonitor()
+  if (!m) throw new Error(tr('未检测到 macOS 显示器信息（osascript/NSScreen 查询失败）', 'Could not query macOS displays (osascript/NSScreen failed)'))
+  const x = Math.round(Number(m.x) || 0)
+  const y = Math.round(Number(m.y) || 0)
+  const w = Math.max(1, Math.round(Number(m.w) || 0))
+  const h = Math.max(1, Math.round(Number(m.h) || 0))
+  const r = shSync('/usr/sbin/screencapture', ['-x', '-t', 'png', '-R', `${x},${y},${w},${h}`, outPath], { timeout: 25000 })
+  let sz = null
+  try { if (fs.existsSync(outPath) && fs.statSync(outPath).size > 0) sz = probeSize(outPath) } catch { sz = null }
+  if (r.status !== 0 || !sz || !sz.w || !sz.h) {
+    const detail = String((r.stderr || '') + (r.stdout || '')).trim() || (r.error && r.error.message) || ''
+    capDbg('mac capture failed status=' + r.status + ' detail=' + detail)
+    try { fs.unlinkSync(outPath) } catch { /* 无 */ }
+    throw macCaptureError(detail)
+  }
+  const scale = Math.round((sz.w / w) * 100) / 100 || 1
+  capDbg(`mac capture ok mon=${x},${y},${w}x${h} px=${sz.w}x${sz.h} scale=${scale}`)
+  return { x, y, w: sz.w, h: sz.h, scale }
+}
+
+function macCopyImage(file) {
+  // osascript 以 argv 传路径，避免空格/引号/中文转义问题；写入 public.png 剪贴板类型。
+  const r = shSync('osascript', [
+    '-e', 'on run argv',
+    '-e', 'set the clipboard to (read (POSIX file (item 1 of argv)) as «class PNGf»)',
+    '-e', 'end run', file,
+  ], { timeout: 15000 })
+  if (r.status === 0) return { ok: true }
+  throw new Error(tr('复制失败：', 'Copy failed: ') + String(r.stderr || (r.error && r.error.message) || '').trim().slice(-200))
+}
+
+function macCopyText(text) {
+  const r = spawnSync('pbcopy', [], { input: text, timeout: 8000 })
+  if (r.status === 0) return { ok: true }
+  throw new Error(tr('复制失败：pbcopy 不可用', 'Copy failed: pbcopy unavailable'))
+}
+
+function macSaveAs(src, name) {
+  const r = shSync('osascript', [
+    '-e', 'on run argv',
+    '-e', 'set f to choose file name with prompt "另存截屏 / Save screenshot" default name (item 1 of argv)',
+    '-e', 'return POSIX path of f',
+    '-e', 'end run', name,
+  ], { timeout: 0 })
+  if (r.error) throw new Error(tr('另存失败：', 'Save-as failed: ') + r.error.message)
+  if (r.status !== 0) {
+    const err = String(r.stderr || '')
+    if (/-128|User canceled|用户已取消|cancelled|canceled/i.test(err)) return { cancel: true }
+    throw new Error(tr('另存失败：', 'Save-as failed: ') + err.trim().slice(-200))
+  }
+  const dst = String(r.stdout || '').trim()
+  if (!dst) return { cancel: true }
+  fs.copyFileSync(src, dst)
+  return { ok: true, path: dst }
+}
+
+// 离线 OCR：系统自带 Vision（VNRecognizeTextRequest），中英混排，无需第三方依赖。
+const MAC_OCR_JS = `ObjC.import('Foundation');
+ObjC.import('AppKit');
+ObjC.import('Vision');
+function run(argv) {
+  try {
+    var url = $.NSURL.fileURLWithPath(argv[0]);
+    var handler = $.VNImageRequestHandler.alloc.initWithURLOptions(url, $());
+    var req = $.VNRecognizeTextRequest.alloc.init;
+    req.recognitionLevel = 0;
+    req.usesLanguageCorrection = true;
+    req.recognitionLanguages = ['zh-Hans', 'zh-Hant', 'en-US'];
+    var err = Ref();
+    var ok = handler.performRequestsError($.NSArray.arrayWithObject(req), err);
+    if (!ok) return JSON.stringify({ error: 'Vision perform failed: ' + err[0] });
+    var res = req.results;
+    var n = res ? Number(res.count) : 0;
+    var lines = [];
+    for (var i = 0; i < n; i++) {
+      var ob = res.objectAtIndex(i);
+      var cands = ob.topCandidates(1);
+      if (!cands || Number(cands.count) < 1) continue;
+      lines.push(ObjC.unwrap(cands.objectAtIndex(0).string));
+    }
+    return JSON.stringify({ text: lines.join('\\n'), lang: 'zh-Hans+en-US' });
+  } catch (e) {
+    return JSON.stringify({ error: String(e) });
+  }
+}
+`
+
+function macOcr(file) {
+  fs.mkdirSync(BIN_DIR, { recursive: true })
+  const jsPath = path.join(BIN_DIR, 'ocr-macos.js')
+  try {
+    if (!fs.existsSync(jsPath) || fs.readFileSync(jsPath, 'utf8') !== MAC_OCR_JS) fs.writeFileSync(jsPath, MAC_OCR_JS)
+  } catch (e) {
+    throw new Error(tr('识字失败：无法写入 OCR 助手（', 'OCR failed: cannot write the OCR helper (') + e.message + ')')
+  }
+  const r = shSync('osascript', ['-l', 'JavaScript', jsPath, file], { timeout: 30000 })
+  if (r.error) throw new Error(tr('识字失败：', 'OCR failed: ') + r.error.message)
+  const out = String(r.stdout || '').trim()
+  let j = null
+  try { j = JSON.parse(out) } catch { /* 非 JSON */ }
+  if (r.status !== 0 || !j || j.error) {
+    throw new Error(tr('识字失败：', 'OCR failed: ') + String((j && j.error) || r.stderr || out || '').trim().slice(-200))
+  }
+  return { text: String(j.text || '').trim(), lang: j.lang || 'zh-Hans+en-US' }
+}
+
+// 统一剪贴板/另存/OCR 入口：Windows 走 C# 组件，Linux/macOS 走上述助手。
 function copyImage(file) {
+  if (IS_MAC) return Promise.resolve().then(() => macCopyImage(file))
   return IS_LINUX ? Promise.resolve().then(() => linuxCopyImage(file)) : runExe(['copy', file], 10000)
 }
 function copyTextFile(tmp) {
+  if (IS_MAC) return Promise.resolve().then(() => macCopyText(fs.readFileSync(tmp, 'utf8')))
   return IS_LINUX ? Promise.resolve().then(() => linuxCopyText(fs.readFileSync(tmp, 'utf8'))) : runExe(['copytext', tmp], 10000)
 }
 function ocrFile(file) {
+  if (IS_MAC) return Promise.resolve().then(() => macOcr(file))
   return IS_LINUX ? Promise.resolve().then(() => linuxOcr(file)) : runExe(['ocr', file], 25000)
 }
 
@@ -1334,6 +1488,7 @@ function linuxRecordFlow(mode) {
   return tr('选区覆盖层已启动：拖拽选择录屏区域，回车确认开录屏工具栏，Esc/右键取消', 'Selection overlay started: drag to select the recording area; Enter confirms and opens the recording toolbar; Esc/right-click cancels')
 }
 function recordFlow(mode) {
+  if (IS_MAC) throw new Error(tr('macOS 录屏暂未移植（当前支持截屏、贴图、识字、翻译、搜图）', 'Recording is not yet supported on macOS (capturing, pinning, OCR, translation and image search are available)'))
   if (IS_LINUX) return linuxRecordFlow(mode)
   if (rec) throw new Error(tr('已有录屏正在进行，请先「停止」', 'A recording is already in progress; stop it first'))
   if (busy) throw new Error(tr('已有截屏/选区正在进行，请先完成或取消（Esc）', 'A capture/selection is already in progress; finish or cancel it (Esc) first'))
@@ -1518,7 +1673,7 @@ function parseRecMode(a) {
 // 捕获流程（busy 防并发）：full 同步等结果；region 覆盖层由用户操作，立即返回，
 // 完成后调 after(m)（可返回 Promise）。after 里自行决定贴图/识字/翻译。
 function captureFlow(mode, after, verb, annotate, dir) {
-  if (IS_LINUX) return linuxCaptureFlow(mode, after, verb, dir)
+  if (IS_LINUX || IS_MAC) return webCaptureFlow(mode, after, verb, dir)
   if (busy) throw new Error(tr('已有截屏正在进行，请先完成或取消（Esc）', 'A capture is already in progress; finish or cancel it (Esc) first'))
   fs.mkdirSync(SHOTS_DIR, { recursive: true })
   const outPath = path.join(SHOTS_DIR, 's' + state.seq + '.png')
@@ -1548,7 +1703,7 @@ function captureFlow(mode, after, verb, annotate, dir) {
   return tr(`选区覆盖层已启动：拖拽选择要${vz}的区域，Esc 或右键取消`, `Selection overlay started: drag to select the area for ${ve}; Esc or right-click cancels`)
 }
 
-// ---------- Linux 选区覆盖层（记录 127：宿主全屏无标题栏子页 + web canvas） ----------
+// ---------- Linux / macOS 选区覆盖层（记录 127：宿主全屏无标题栏子页 + web canvas） ----------
 // 流程：captureFlow(region) → 先抓冻结帧（记录 133，防覆盖层入镜）→ open select 页
 // （fullscreen/chrome=false）→ 页 invoke screen_select_frame 读回预抓帧 → 拖拽选区 →
 // 页内 canvas 裁剪 → invoke screen_select_done 回传 base64 落盘登记 → 页自行 close；
@@ -1556,15 +1711,24 @@ function captureFlow(mode, after, verb, annotate, dir) {
 let pendingSelect = null // {id, outPath, after, frame:{x,y,w,h,scale}}
 const SEL_FRAME = path.join(BIN_DIR, 'select-frame.png')
 
-function linuxCaptureFlow(mode, after, verb, dir) {
+function grabFullFrame(outPath) {
+  if (IS_MAC) return macGrabFull(outPath, null)
+  return linuxGrabFull(outPath, IS_WAYLAND ? null : linuxCursorMonitor())
+}
+
+function webCaptureFlow(mode, after, verb, dir) {
   if (busy) throw new Error(tr('已有截屏正在进行，请先完成或取消（Esc）', 'A capture is already in progress; finish or cancel it (Esc) first'))
-  if (mode === 'scroll') throw new Error(tr('Linux 暂不支持滚动截屏（待移植）', 'Scroll capture is not yet supported on Linux'))
+  if (mode === 'scroll') {
+    throw new Error(IS_MAC
+      ? tr('macOS 暂不支持滚动截屏（待移植）', 'Scroll capture is not yet supported on macOS')
+      : tr('Linux 暂不支持滚动截屏（待移植）', 'Scroll capture is not yet supported on Linux'))
+  }
   fs.mkdirSync(SHOTS_DIR, { recursive: true })
   const outPath = path.join(SHOTS_DIR, 's' + state.seq + '.png')
   busy = true
   if (mode === 'full') {
     try {
-      const m = linuxGrabFull(outPath, IS_WAYLAND ? null : linuxCursorMonitor())
+      const m = grabFullFrame(outPath)
       busy = false
       m.fmt = 'png'
       m.path = outPath
@@ -1581,7 +1745,7 @@ function linuxCaptureFlow(mode, after, verb, dir) {
   // 对齐 Windows「先冻结后选区」语义，覆盖层打开即有帧。抓取失败释放 busy 直接报错。
   try {
     fs.mkdirSync(BIN_DIR, { recursive: true })
-    pendingSelect.frame = linuxGrabFull(SEL_FRAME, IS_WAYLAND ? null : linuxCursorMonitor())
+    pendingSelect.frame = grabFullFrame(SEL_FRAME)
   } catch (e) {
     pendingSelect = null
     busy = false
@@ -1610,7 +1774,12 @@ const handlers = {
     // 记录 133：冻结帧已在覆盖层打开前抓好（linuxCaptureFlow），此处仅读回，不再现场捕获
     if (!p.frame || !fs.existsSync(SEL_FRAME)) throw new Error(tr('冻结帧缺失，请取消后重试', 'Frozen frame missing; cancel and retry'))
     const data = fs.readFileSync(SEL_FRAME).toString('base64')
-    return JSON.stringify({ x: p.frame.x, y: p.frame.y, w: p.frame.w, h: p.frame.h, data })
+    const sc = Number(p.frame.scale) || 1
+    return JSON.stringify({
+      x: p.frame.x, y: p.frame.y,
+      w: Math.round(p.frame.w / sc), h: Math.round(p.frame.h / sc),
+      scale: sc, data,
+    })
   },
 
   screen_select_done(a) {
@@ -1660,6 +1829,7 @@ const handlers = {
     })
   },
   screen_rec_start(a) {
+    if (IS_MAC) throw new Error(tr('macOS 录屏暂未移植（当前支持截屏、贴图、识字、翻译、搜图）', 'Recording is not yet supported on macOS (capturing, pinning, OCR, translation and image search are available)'))
     if (rec) throw new Error(tr('已有录屏正在进行，请先「停止」', 'A recording is already in progress; stop it first'))
     if (recCountdown) throw new Error(tr('录屏倒计时进行中', 'A recording countdown is in progress'))
     const full = !!(a && a.full)
@@ -1825,7 +1995,9 @@ const handlers = {
   screen_saveas(a) {
     const s = findShot(String(a.id || a._raw || ''))
     if (!s) throw new Error(tr(`截屏不存在：${a.id || a._raw}`, `Screenshot not found: ${a.id || a._raw}`))
-    const p = IS_LINUX ? Promise.resolve().then(() => linuxSaveAs(shotPath(s), s.file)) : runExe(['saveas', shotPath(s)], 0)
+    const p = IS_MAC
+      ? Promise.resolve().then(() => macSaveAs(shotPath(s), s.file))
+      : IS_LINUX ? Promise.resolve().then(() => linuxSaveAs(shotPath(s), s.file)) : runExe(['saveas', shotPath(s)], 0)
     return p.then((m) => {
       if (m.cancel) return tr('已取消另存', 'Save-as cancelled')
       if (m.fallback) toast(tr('未找到 zenity，已存到 Pictures：', 'zenity not found; saved to Pictures: ') + m.path)
@@ -1846,6 +2018,23 @@ const handlers = {
 
   screen_folder(a) {
     const id = String(a.id || a._raw || '').trim()
+    if (IS_MAC) {
+      // macOS 访达：有具体文件时用 open -R 定位并选中；否则打开目录。
+      if (id.startsWith('v')) {
+        fs.mkdirSync(REC_DIR, { recursive: true })
+        const r = findRec(id)
+        if (!r) throw new Error(tr(`录屏不存在：${id}`, `Recording not found: ${id}`))
+        const child = spawn('open', ['-R', recPath(r)], { detached: true, stdio: 'ignore' })
+        child.unref()
+        return tr(`已在访达中定位 ${r.id}`, `Revealed ${r.id} in Finder`)
+      }
+      fs.mkdirSync(SHOTS_DIR, { recursive: true })
+      const s = id ? findShot(id) : null
+      if (id && !s) throw new Error(tr(`截屏不存在：${id}`, `Screenshot not found: ${id}`))
+      const child = spawn('open', s ? ['-R', shotPath(s)] : [SHOTS_DIR], { detached: true, stdio: 'ignore' })
+      child.unref()
+      return s ? tr(`已在访达中定位 ${s.id}`, `Revealed ${s.id} in Finder`) : tr('已打开截屏文件夹', 'Opened the screenshots folder')
+    }
     if (IS_LINUX) {
       // Linux 文件管理器无统一「定位文件」协议，退化为打开所在目录
       const dir = id.startsWith('v') ? REC_DIR : SHOTS_DIR
@@ -1993,8 +2182,16 @@ const handlers = {
   // 面板偏好（置顶、自动贴图、贴图窗可见度/尺寸/缩放），面板 UI 使用；随 screen_board 下发
   // 采集设备枚举（面板摄像头/声音下拉用）：dshow 音频=麦克风、视频=摄像头。
   screen_devices() {
-    if (IS_LINUX) return JSON.stringify({ mics: [], cameras: [] }) // Linux 采集设备枚举待录屏移植（记录 129）
+    if (IS_LINUX || IS_MAC) return JSON.stringify({ mics: [], cameras: [] }) // Linux/macOS 采集设备枚举待录屏移植（记录 129/218）
     return JSON.stringify({ mics: listMicDevices(), cameras: listVideoDevices() })
+  },
+
+  // macOS 打开「屏幕录制」隐私设置面板（首次授权引导；不修改系统设置，由用户手动勾选）。
+  screen_open_perms() {
+    if (!IS_MAC) return tr('仅 macOS 需要屏幕录制授权', 'Screen Recording permission is only needed on macOS')
+    const child = spawn('open', ['x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture'], { detached: true, stdio: 'ignore' })
+    child.unref()
+    return macPermHint()
   },
 
   screen_prefs(a) {

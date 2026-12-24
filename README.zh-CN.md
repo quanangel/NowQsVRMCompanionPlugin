@@ -10,7 +10,7 @@
 
 | 目录 | 插件 ID | 版本 | 平台 | 说明 |
 |------|---------|------|------|------|
-| [`nowqs.screen`](nowqs.screen/) | `nowqs.screen` | 1.23.5 | Windows / Linux | 截屏（确认后自动复制到剪贴板）、贴图、离线 OCR、屏幕翻译、录屏 + 编辑器（Linux 已移植核心链路；摄像头/光标击键提示/滚动截屏待移植） |
+| [`nowqs.screen`](nowqs.screen/) | `nowqs.screen` | 1.24.0 | Windows / Linux / macOS | 截屏（确认后自动复制到剪贴板）、贴图、离线 OCR、屏幕翻译、录屏 + 编辑器（Linux 已移植核心链路；macOS 已移植截屏/标注/贴图/OCR/翻译/搜图核心链，首次需屏幕录制授权；摄像头/光标击键提示/滚动截屏待移植） |
 | [`nowqs.audiostation`](nowqs.audiostation/) | `nowqs.audiostation` | 1.2.4 | 全平台 | Audio Station 播放器：在面板内播放群晖 NAS Audio Station 与本机音乐，支持面板内设置 NAS、共享/个人/本地曲库、自建歌单、搜索与专辑 |
 | [`nowqs.newsnow`](nowqs.newsnow/) | `nowqs.newsnow` | 1.0.1 | 全平台 | NewsNow 热榜：面板内实时热榜聚合阅读，单源独立弹窗，支持栏目筛选、搜索、刷新与关注；内置抓取器并支持 `apiBaseUrl` 兜底与自定义 RSS |
 | [`nowqs.notes`](nowqs.notes/) | `nowqs.notes` | 2.0.0 | 全平台 | Markdown 便签 + 面板 UI（「窗口」独立显示 / 独立编辑窗；记录 189 拆分自原便签待办提醒） |
@@ -21,9 +21,9 @@
 
 每个顶层目录都是一个可直接安装的插件（`manifest.json` + `plugin.js` + 可选 `ui/`）。`plugin-template` 是开发起点，复制并修改后使用。完整的插件开发指南（清单 schema、RPC 协议、生命周期、权限、UI 面板桥与调试技巧）提供中文 [`PLUGINS.zh-CN.md`](PLUGINS.zh-CN.md) 与英文 [`PLUGINS.md`](PLUGINS.md) 两份。
 
-## 与主程序进度同步（截至主程序记录 209）
+## 与主程序进度同步（截至主程序记录 218）
 
-- 当前主程序版本线：v0.107；本仓库 8 个官方插件的 `apiVersion` 均为 `"1"`，官方市场索引 `market/index.json` 与各插件 `manifest.json` / `market.json` 版本一致。
+- 当前主程序版本线：v0.109；本仓库 8 个官方插件的 `apiVersion` 均为 `"1"`，官方市场索引 `market/index.json` 与各插件 `manifest.json` / `market.json` 版本一致。`nowqs.screen` 1.24.0 的 `minAppVersion` 为 `0.109.0`：macOS 选区覆盖层依赖该版本宿主的 `pluginfull_darwin.go`（光标所在显示器落位）。
 - 主程序记录 188：`nowqs.notes` / `nowqs.screen` / `demo.echo` / `plugin-template` 的 UI 完成浅/深主题与中/英双语适配，本仓库同步补充「UI 主题与多语言」规范。
 - 主程序记录 189：原 `nowqs.notes` 拆分为 `nowqs.notes` 2.0.0（便签）、`nowqs.todos` 1.0.0（待办）、`nowqs.reminders` 1.0.0（提醒），各自独立数据并在首次启动时从旧 `plugin-data/nowqs.notes/data.json` 过滤迁移；官方市场索引更新为 6 个插件。
 - 主程序记录 190：宿主插件管理页的「面板」「设置」按钮改为开关切换（对应窗口已打开时再次点击关闭，否则打开/聚焦）；插件清单、sidecar 协议与面板 UI 无需改动。
@@ -38,6 +38,7 @@
 - 主程序记录 205：宿主插件管理 → 插件市场工具栏新增「显示已安装」筛选（默认勾选；取消勾选后隐藏已安装插件）；插件清单与市场索引无需改动。
 - 主程序记录 206：`nowqs.newsnow` 更新至 1.0.1（修复宿主面板桥协议不兼容导致的面板空白问题：`nn_ui_*` 命令结果统一封装为 `result.text` JSON 字符串，面板 UI 按规范解析并兼容对象形式；补充面板设置页与 MIT 归属声明）；重新生成市场索引，`nowqs.newsnow@1.0.1` 已更新。
 - 主程序记录 209：`nowqs.screen` 更新至 1.23.5（确认截屏后自动复制：区域/全屏/滚动截屏确认完成后默认自动复制最终图片到系统剪贴板，面板按钮栏新增「确认后自动复制」开关，默认开启；旧版「框选后 → 自动复制」偏好自动迁移为 `autoCopy=true` 且不重复复制；manifest、市场索引与文档同步）。
+- 主程序记录 218：`nowqs.screen` 更新至 1.24.0（macOS 移植：清单 `platforms` 加入 `darwin`；`screencapture -x -t png -R` 按光标所在显示器逻辑点抓屏并按 PNG 尺寸登记 Retina scale，选区覆盖层复用宿主全屏子页（宿主新增 `internal/window/pluginfull_darwin.go` 以 NSScreen/NSEvent 落位到光标所在显示器），标注编辑器/确认后自动复制与贴图、`osascript` PNG 剪贴板 / `pbcopy`、JXA Vision 中英 OCR、屏幕翻译、以图搜图兜底、`osascript` 另存对话框、`open -R` 访达定位；面板显示屏幕录制授权提示与「打开系统设置」按钮；录屏/摄像头/滚动截屏暂未移植并隐藏入口，命令调用返回明确提示；`screen_select_frame` 新增 `scale` 供 Retina 选区坐标/尺寸换算）。
 
 ## 环境要求
 
@@ -45,7 +46,7 @@
 - `nowqs.screen` 额外依赖（按功能需要）：
   - Windows：系统自带 WinForms / `csc`，`ffmpeg`（录屏），Windows OCR 语言包。
   - Linux：`ffmpeg`（X11 抓屏/录屏）、`tesseract-ocr`（OCR，可加 `tesseract-ocr-chi-sim`）、`xclip` 或 `wl-clipboard`（剪贴板）、`zenity`（另存对话框）、`xrandr` / `xdotool`（显示器与光标定位）。
-  - macOS：`nowqs.screen` 通过清单 `platforms` 门禁不启用。
+  - macOS：需要主程序 v0.109.0+（`nowqs.screen` 1.24.0 的 `minAppVersion`）；系统自带 `screencapture`、`osascript`（显示器/光标查询、PNG 剪贴板、保存对话框、Vision OCR）、`pbcopy`、`open`，无需第三方工具；录屏/摄像头/滚动截屏暂未移植。首次截屏需在 系统设置 → 隐私与安全性 → 屏幕录制 勾选 NowQsVRMCompanion 后重启应用（面板提供「打开系统设置」按钮，仅打开设置面板，不修改系统设置）。
 
 ## 安装
 
@@ -113,7 +114,7 @@ node --check demo.echo/plugin.js
 ## 版本与兼容性
 
 - 插件 `apiVersion` 当前为 `"1"`，需与主程序支持的 API 版本一致。
-- 主程序版本线：v0.107（插件宿主实现位于主程序 `internal/plugin`）。
+- 主程序版本线：v0.109（插件宿主实现位于主程序 `internal/plugin`）。
 - 本仓库独立于主程序仓库；修改插件后请在本仓库提交，主程序构建不再嵌入这些插件。
 - 文档约定：英文文档使用 `README.md` / `PLUGINS.md`，简体中文文档使用 `README.zh-CN.md` / `PLUGINS.zh-CN.md`；修改其中一份时请同步更新另一份。
 
