@@ -10,7 +10,8 @@
 html, body { margin: 0; }
 body {
   padding: 12px; min-height: 100vh; display: flex; flex-direction: column; gap: 10px;
-  background: transparent; color: #2b3242; color-scheme: light;
+  /* 与宿主 .plugin-panel 的浅色玻璃底色一致；子窗口透明合成下 transparent 会透出灰格棋盘纹 */
+  background: #fafbff; color: #2b3242; color-scheme: light;
   font: 12px/1.6 "Segoe UI", "Microsoft YaHei", "Noto Sans CJK SC", "PingFang SC", sans-serif;
   overflow-wrap: anywhere;
 }
@@ -27,6 +28,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgba(124,92,255,.
 .top { display: flex; align-items: center; gap: 8px; }
 .brand { font-size: 14px; font-weight: 500; color: #1c2333; flex: 1; }
 .icon-btn { padding: 4px 7px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+.icon-btn.busy { color: #7c5cff; animation: nn-spin .9s linear infinite; }
+@keyframes nn-spin { to { transform: rotate(360deg); } }
+.status { font-size: 11px; color: #6b7488; padding: 0 2px; min-height: 14px; }
+.status[hidden] { display: none; }
 .tabs { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; }
 .tabs button { white-space: nowrap; padding: 3px 9px; border-radius: 999px; font-size: 12px; }
 .tabs button.on { background: #7c5cff; color: #fff; border-color: #7c5cff; }
@@ -44,12 +49,15 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgba(124,92,255,.
 .card-actions { display: flex; gap: 4px; align-items: center; }
 .card-actions button { padding: 3px 7px; font-size: 11px; }
 .star.on { color: #d97706; border-color: rgba(217,119,6,.4); }
+.topmost.on { color: #7c5cff; border-color: rgba(124,92,255,.45); background: rgba(124,92,255,.1); }
 
 .inner { margin-top: 8px; padding: 5px 9px; border-radius: 10px; background: rgba(255,255,255,.72); border: 1px solid rgba(30,40,90,.07); }
 .row { display: flex; gap: 7px; align-items: flex-start; padding: 3px 0; border-bottom: 1px solid rgba(30,40,90,.06); }
 .row:last-child { border-bottom: none; }
 .rk { min-width: 16px; color: #7b849a; font-size: 11px; text-align: right; font-variant-numeric: tabular-nums; }
 .row-title { flex: 1; min-width: 0; }
+button.row-title { display: block; width: 100%; padding: 0; border: none; border-radius: 0; background: none; text-align: left; font: inherit; line-height: inherit; color: inherit; }
+button.row-title:not(:disabled):hover { background: none; border: none; text-decoration: underline; }
 .badge { display: inline-block; margin-left: 5px; padding: 0 4px; border-radius: 3px; font-size: 10px; line-height: 1.5; background: rgba(239,68,68,.16); color: #dc2626; }
 .row-info { font-size: 10px; color: #7b849a; margin-left: 5px; }
 .row-link { padding: 0 5px; font-size: 10px; border-radius: 5px; }
@@ -86,6 +94,7 @@ body[data-theme="dark"] { background: #0e111a; color: #cdd4e6; color-scheme: dar
 body[data-theme="dark"] .brand, body[data-theme="dark"] .card-name { color: #e6ebf7; }
 body[data-theme="dark"] button, body[data-theme="dark"] input { color: #e6ebf7; background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.13); }
 body[data-theme="dark"] button:not(:disabled):hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.22); }
+body[data-theme="dark"] button.row-title, body[data-theme="dark"] button.row-title:not(:disabled):hover { background: none; border: none; color: inherit; }
 body[data-theme="dark"] .tabs button.on { background: #7cc7ff; color: #0e111a; border-color: #7cc7ff; }
 body[data-theme="dark"] .card-meta, body[data-theme="dark"] .card-foot, body[data-theme="dark"] .empty { color: #93a0bd; }
 body[data-theme="dark"] .inner { background: rgba(0,0,0,.28); border-color: rgba(255,255,255,.06); }
@@ -105,6 +114,46 @@ body[data-theme="dark"] .field label, body[data-theme="dark"] .check-row { color
 body[data-theme="dark"] .field .hint, body[data-theme="dark"] .st-tag { color: #93a0bd; }
 body[data-theme="dark"] .field textarea, body[data-theme="dark"] select { color: #e6ebf7; background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.13); }
 body[data-theme="dark"] .src-toggle { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.08); }
+/* 单源弹窗：以内容为窗口（无宿主标题栏），卡片铺满窗口并由系统按圆角裁剪窗口外轮廓
+   （见 nn_ui_shape_window），不出现窗口四角的彩色边框；内容在卡片内滚动 */
+body[data-page="source"] { padding: 0; gap: 0; overflow: hidden; height: 100vh; background: #fafbff; }
+body[data-theme="dark"][data-page="source"] { background: #0e111a; }
+body[data-page="source"] #page-source { height: 100%; min-height: 0; overflow: hidden; }
+body[data-page="source"] #source-card {
+  height: 100%; width: 100%; overflow: hidden;
+  display: flex; flex-direction: column;
+  padding: 0 14px 10px;
+  border: 1px solid var(--tone-border); border-radius: 16px;
+  background: linear-gradient(var(--tone-bg), var(--tone-bg)), #fafbff;
+  box-shadow: none;
+}
+body[data-theme="dark"][data-page="source"] #source-card {
+  background: linear-gradient(var(--tone-bg), var(--tone-bg)), #141927;
+  box-shadow: 0 6px 18px rgba(0,0,0,.4), 0 1px 2px rgba(0,0,0,.3);
+}
+body[data-page="source"] .card-head {
+  flex: none; cursor: grab; user-select: none; position: relative; z-index: 2;
+  margin: 0 -14px; padding: 12px 14px 8px;
+  border-radius: 15px 15px 0 0;
+  background: linear-gradient(var(--tone-bg), var(--tone-bg)), #fafbff;
+}
+body[data-page="source"] .inner {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  overscroll-behavior: contain; scrollbar-width: thin;
+}
+body[data-page="source"] .card-foot { flex: none; }
+body[data-page="source"] #source-card > .empty { flex: 1 1 auto; overflow-y: auto; }
+body[data-theme="dark"][data-page="source"] .card-head {
+  background: linear-gradient(var(--tone-bg), var(--tone-bg)), #141927;
+}
+body[data-page="source"] .card-head.dragging { cursor: grabbing; }
+body[data-page="source"] .card-actions button { cursor: pointer; }
+body[data-page="source"] #src-status {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 3;
+  margin: 0; padding: 4px 12px; border-radius: 999px; background: rgba(28,35,51,.9);
+  color: #fff; font-size: 11px; box-shadow: 0 2px 8px rgba(0,0,0,.16); white-space: nowrap;
+}
+body[data-theme="dark"][data-page="source"] #src-status { background: rgba(230,235,247,.92); color: #0e111a; }
 </style>
 </head>
 <body>
@@ -114,6 +163,7 @@ body[data-theme="dark"] .src-toggle { background: rgba(255,255,255,.04); border-
     <button class="icon-btn" id="refresh-all" title="刷新全部 / Refresh all">↻</button>
     <button class="icon-btn" id="settings-btn" title="设置 / Settings">⚙</button>
   </div>
+  <div class="status" id="refresh-status" hidden></div>
   <div class="tabs" id="tabs"></div>
   <div class="searchbar">
     <input id="filter" type="search" placeholder="筛选数据源 / Filter sources" />
@@ -124,11 +174,7 @@ body[data-theme="dark"] .src-toggle { background: rgba(255,255,255,.04); border-
 </div>
 
 <div id="page-source" hidden>
-  <div class="top">
-    <span class="brand" id="source-title">NewsNow</span>
-    <button class="icon-btn" id="src-refresh" title="刷新 / Refresh">↻</button>
-    <button class="icon-btn star" id="src-star" title="关注 / Favorite">☆</button>
-  </div>
+  <div class="status" id="src-status" hidden></div>
   <div class="card" id="source-card"></div>
 </div>
 
@@ -148,6 +194,7 @@ let booted = false
 let seq = 1
 const pending = new Map()
 let sources = []
+let sourceErrors = {}
 let columns = {}
 let focus = []
 let currentColumn = 'all'
@@ -159,6 +206,17 @@ let settingSources = []
 let settingEnabled = {}
 let settingSrcFilter = ''
 let settingsNotice = ''
+let topmost = false
+let fitTimer = 0
+let sizeNormalized = false
+// 固定窗口尺寸：宿主会把窗口几何持久化到 config.json，按内容自适应（w=innerWidth,
+// h=card.scrollHeight）会把窗口压到最小宽 260 / 最大高 1200 并写回配置，之后所有弹窗都异常。
+const SOURCE_WIN_W = 520
+const SOURCE_WIN_H = 640
+// 弹窗窗口 key 的 kind：v1.0.19 起改用 news2，旧的 kind=news 实例（带宿主标题栏或旧页面）
+// 永远不会再被列表页复用，而是由旧窗口自愈关闭后按新 key 重建 chrome=false 实例。
+const SOURCE_KIND = 'news2'
+let currentTitle = ''
 
 const m = (zh, en) => (LANG === 'en' ? en : zh)
 const $ = (id) => document.getElementById(id)
@@ -180,14 +238,89 @@ function invoke(name, args) {
 
 function toast(text) { post({ type: 'toast', text }) }
 function appendChat(text) { post({ type: 'chat.append', text }) }
-function setTitle(text) { if (route.page === 'source') post({ type: 'title', text }) }
+function setTitle(text) { if (route.page === 'source') { currentTitle = text; post({ type: 'title', text }) } }
+let shapeRetryTimer = 0
+// 让 sidecar 用 Win32 SetWindowRgn 把窗口轮廓裁成与卡片一致的圆角，窗口四角不再露出矩形底色
+function shapeSourceWindow(retry) {
+  if (route.page !== 'source') return
+  // 半径按 CSS 像素下发，辅助进程按窗口 DPI 换算成物理像素（150% 缩放即 24px）
+  const radius = 16
+  invoke('nn_ui_shape_window', { title: currentTitle, radius }).then((r) => {
+    if ((!r || !r.ok) && retry !== false) {
+      clearTimeout(shapeRetryTimer)
+      shapeRetryTimer = setTimeout(() => shapeSourceWindow(false), 450)
+    }
+  }).catch(() => {
+    if (retry !== false) {
+      clearTimeout(shapeRetryTimer)
+      shapeRetryTimer = setTimeout(() => shapeSourceWindow(false), 450)
+    }
+  })
+}
+
+let statusTimer = 0
+function showStatus(id, text, holdMs = 0) {
+  const el = $(id)
+  if (!el) return
+  clearTimeout(statusTimer)
+  el.textContent = text
+  el.hidden = false
+  if (holdMs) statusTimer = setTimeout(() => { el.hidden = true }, holdMs)
+}
+function hideStatus(id) { const el = $(id); if (el) el.hidden = true }
+// 把宿主子窗口尺寸纠正回固定设计尺寸（也顺带修复 config.json 中被写坏的异常几何）：
+// 只发一次，不按内容高度循环调整；超出的条目在 #page-source 内滚动显示。
+function fitSourceWindow() {
+  if (route.page !== 'source') return
+  clearTimeout(fitTimer)
+  fitTimer = setTimeout(() => {
+    if (sizeNormalized) return
+    sizeNormalized = true
+    post({ type: 'size', width: SOURCE_WIN_W, height: SOURCE_WIN_H })
+  }, 20)
+}
+// 宿主按 key 复用旧弹窗时 URL 不会带上 chrome=0，标题栏与 10px inset 会一直残留：
+// 带标题栏时窗口被纠正为 520x640 后 iframe 视口只有 500x571（深色 500x591）；无标题栏为 520x640。
+// 尺寸纠正/恢复可能异步生效，所以多轮采样：命中带标题栏特征就请 sidecar 按新 key 重建并关闭旧实例。
+function maybeRebuildLegacyWindow() {
+  if (route.page !== 'source') return
+  let marked = false
+  try { marked = window.name === 'nn-chrome-check' } catch { marked = false }
+  if (marked) return
+  let tries = 0
+  const probe = () => {
+    tries++
+    const w = window.innerWidth
+    const h = window.innerHeight
+    // 无标题栏标准视口：520x640（容差 ±2）→ 新实例，无需处理
+    if (Math.abs(w - SOURCE_WIN_W) <= 2 && Math.abs(h - SOURCE_WIN_H) <= 2) return
+    // 带标题栏特征：左右各 10px inset（→500 宽）加标题栏（→571/591 高）
+    if (w >= 494 && w <= 508 && h >= 540 && h <= 620) {
+      try { window.name = 'nn-chrome-check' } catch {}
+      invoke('nn_ui_rebuild_source', { sourceId: route.id })
+        .then((r) => { if (r && r.ok === true) post({ type: 'close' }) })
+        .catch(() => {})
+      return
+    }
+    // 其它尺寸（宿主恢复中的旧几何 / size 尚未生效）：继续等待采样，最多约 3 秒
+    if (tries < 12) setTimeout(probe, 250)
+  }
+  setTimeout(probe, 560)
+}
+
+function briefError(err) {
+  const s = String(err || '')
+  if (/No apiBaseUrl/i.test(s)) return m('未配置 API 兜底地址', 'No API fallback URL')
+  if (/超时|timeout/i.test(s)) return m('抓取超时', 'Fetch timed out')
+  if (/未启用|disabled/i.test(s)) return m('数据源已停用', 'Source disabled')
+  if (/未知数据源|Unknown source/i.test(s)) return m('未知数据源', 'Unknown source')
+  return s.replace(/^无法获取[^：:]+[：:]\s*/, '').slice(0, 46) || m('加载失败', 'Load failed')
+}
 
 function applyStatic() {
   $('refresh-all').title = m('刷新全部', 'Refresh all')
   $('settings-btn').title = m('设置', 'Settings')
   $('set-back').title = m('返回', 'Back')
-  $('src-refresh').title = m('刷新', 'Refresh')
-  $('src-star').title = m('关注', 'Favorite')
   $('filter').placeholder = m('筛选数据源', 'Filter sources')
   $('search-btn').textContent = m('搜索', 'Search')
   document.querySelector('[data-i18n="brand"]').textContent = m('NewsNow 热榜', 'NewsNow Trends')
@@ -219,27 +352,37 @@ function itemRows(items, withLink) {
   if (!items || !items.length) return `<div class="empty">${m('暂无条目', 'No items')}</div>`
   return items.map((it, i) => {
     const info = it.extra && it.extra.info ? `<span class="row-info">${esc(it.extra.info)}</span>` : ''
-    const link = withLink && safeUrl(it.url)
-      ? `<button class="row-link" data-link="${esc(it.url)}" data-title="${esc(it.title)}">${m('原文', 'Open')}</button>`
+    const body = `${esc(it.title)}${badgeHtml(it.extra)}${info}`
+    const url = safeUrl(it.url)
+    const title = url
+      ? `<button type="button" class="row-title" data-link="${esc(url)}" data-title="${esc(it.title)}" title="${esc(m('在默认浏览器打开', 'Open in default browser'))}">${body}</button>`
+      : `<span class="row-title">${body}</span>`
+    const link = withLink && url
+      ? `<button type="button" class="row-link" data-link="${esc(url)}" data-title="${esc(it.title)}">${m('原文', 'Open')}</button>`
       : ''
-    return `<div class="row"><span class="rk">${i + 1}</span><span class="row-title">${esc(it.title)}${badgeHtml(it.extra)}${info}</span>${link}</div>`
+    return `<div class="row"><span class="rk">${i + 1}</span>${title}${link}</div>`
   }).join('')
 }
+
+const PIN_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 3 3v1H7v-1l3-3z"/><path d="M12 14v7"/></svg>'
 
 function cardHeadHtml(s, opts) {
   const starred = focus.includes(s.id)
   const tagText = srcTitle(s) || (s.type === 'hottest' ? m('最热', 'Hottest') : m('实时', 'Realtime'))
-  return `<div class="card-head">
+  const actions = opts.sourceView
+    ? `<button class="icon-btn" data-act="refresh" data-id="${esc(s.id)}" title="${m('刷新此源', 'Refresh source')}">↻</button>
+       <button class="icon-btn topmost ${topmost ? 'on' : ''}" data-act="topmost" title="${topmost ? m('取消置顶', 'Unpin') : m('置顶窗口', 'Keep on top')}">${PIN_SVG}</button>
+       <button class="icon-btn" data-act="close" title="${m('关闭窗口', 'Close window')}">✕</button>`
+    : `<button class="icon-btn" data-act="refresh" data-id="${esc(s.id)}" title="${m('刷新此源', 'Refresh source')}">↻</button>
+       <button class="icon-btn star ${starred ? 'on' : ''}" data-act="star" data-id="${esc(s.id)}" title="${m('关注', 'Favorite')}">${starred ? '★' : '☆'}</button>
+       ${opts.open ? `<button data-act="open" data-id="${esc(s.id)}">${m('查看', 'Open')}</button>` : ''}`
+  return `<div class="card-head"${opts.sourceView ? ` title="${m('拖动此处移动窗口', 'Drag here to move window')}"` : ''}>
     <div class="avatar">${esc(s.icon || srcName(s).slice(0, 1))}</div>
     <div class="card-title">
       <div class="card-name">${esc(srcName(s))}<span class="tag">${esc(tagText)}</span></div>
       <div class="card-meta">${esc(relTime(s.updated))}${s.localFetcher === false && !s.customUrl ? ' · API' : ''}</div>
     </div>
-    <div class="card-actions">
-      <button class="icon-btn" data-act="refresh" data-id="${esc(s.id)}" title="${m('刷新此源', 'Refresh source')}">↻</button>
-      <button class="icon-btn star ${starred ? 'on' : ''}" data-act="star" data-id="${esc(s.id)}" title="${m('关注', 'Favorite')}">${starred ? '★' : '☆'}</button>
-      ${opts.open ? `<button data-act="open" data-id="${esc(s.id)}">${m('查看', 'Open')}</button>` : ''}
-    </div>
+    <div class="card-actions">${actions}</div>
   </div>`
 }
 
@@ -267,8 +410,10 @@ function renderCards() {
       ${cardHeadHtml(s, { open: false })}
       <div class="inner">${itemRows(items, false)}</div>
       <div class="card-foot">
-        <span>${s.count ? m(`共 ${s.count} 条`, `${s.count} items`) : m('点击「查看全部」加载', 'Click View all to load')}</span>
-        <button data-act="open" data-id="${esc(s.id)}">${m('查看全部', 'View all')}</button>
+        <span>${s.count ? m(`共 ${s.count} 条`, `${s.count} items`)
+          : (sourceErrors[s.id] ? `${esc(briefError(sourceErrors[s.id]))} · ${m('点 ↻ 重试', 'Click ↻ to retry')}`
+          : (!s.updated && !(s.items || []).length ? m('点 ↻ 加载此源', 'Click ↻ to load') : m('点击「弹出显示」打开独立窗口', 'Click Pop out to open window')))}</span>
+        <button data-act="open" data-id="${esc(s.id)}">${m('弹出显示', 'Pop out')}</button>
       </div>
     </div>`
   }).join('')
@@ -291,50 +436,89 @@ function renderSource(data) {
   const s = data.source
   if (!s) {
     $('source-card').innerHTML = `<div class="empty">${m('数据源不存在', 'Source not found')}</div>`
+    fitSourceWindow()
     return
   }
   const nav = sources.find((x) => x.id === s.id)
   const merged = Object.assign({}, s, nav || {})
   const name = srcHead(merged)
-  $('source-title').textContent = name
+  // 弹窗只保留宿主窗口标题，内容与数据源列表中的卡片完全同构
   setTitle(name)
-  $('src-star').textContent = focus.includes(s.id) ? '★' : '☆'
-  $('src-star').classList.toggle('on', focus.includes(s.id))
+  shapeSourceWindow()
   $('source-card').className = `card tone-${toneOf(merged)}`
-  $('source-card').innerHTML = `${cardHeadHtml(merged, { open: false })}
+  $('source-card').innerHTML = `${cardHeadHtml(merged, { open: false, sourceView: true })}
     <div class="inner">${itemRows(data.items || [], true)}</div>
+    ${data.message ? `<div class="empty" style="padding:6px 0;flex:none">${esc(data.message)}</div>` : ''}
     <div class="card-foot">
-      <span>${esc(relTime(data.updated))} · ${(data.items || []).length} ${m('条', 'items')}</span>
+      <span>${m(`共 ${(data.items || []).length} 条`, `${(data.items || []).length} items`)} · ${esc(relTime(data.updated))}</span>
       <span>${data.status === 'cache' ? m('缓存内容', 'Cached') : m('实时内容', 'Fresh')}</span>
-    </div>
-    ${data.message ? `<div class="empty" style="padding:6px 0">${esc(data.message)}</div>` : ''}`
+    </div>`
+  fitSourceWindow()
 }
 
 async function loadList(force) {
+  const col = currentColumn
+  const btn = $('refresh-all')
+  if (force) {
+    showStatus('refresh-status', m('正在刷新…', 'Refreshing...'))
+    btn.classList.add('busy')
+  }
   try {
-    const r = await invoke('nn_ui_news', { column: currentColumn, force: Boolean(force) })
-    const meta = await invoke('nn_ui_sources', {})
+    const [r, meta] = await Promise.all([
+      invoke('nn_ui_news', { column: col, force: Boolean(force) }),
+      invoke('nn_ui_sources', {}),
+    ])
+    // 点击栏目后若已有更新的请求，丢弃过期响应，避免把选中栏目冲回旧值
+    if (currentColumn !== col) return
+    sourceErrors = Object.assign({}, r.errors || {})
+    for (const c of (r.cards || [])) if (c.error) sourceErrors[c.source.id] = c.error
     sources = (meta.sources || []).map((s) => {
       const card = (r.cards || []).find((c) => c.source && c.source.id === s.id)
       return Object.assign({}, s, { items: card ? card.items : [], updated: card ? card.updated : s.updated })
     })
     columns = meta.columns || columns
     focus = meta.focus || focus
-    currentColumn = meta.column || currentColumn
     renderTabs()
     if (view === 'cards') renderCards()
+    if (force) {
+      const ok = (r.cards || []).filter((c) => c.items && c.items.length).length
+      const fail = Object.keys(sourceErrors).length
+      const msg = m(`已刷新 ${ok} 个源${fail ? `，${fail} 个失败` : ''}`, `Refreshed ${ok} sources${fail ? `, ${fail} failed` : ''}`)
+      showStatus('refresh-status', msg, 4000)
+      toast(msg)
+    }
   } catch (e) {
+    if (currentColumn !== col) return
     $('cards').innerHTML = `<div class="empty">${esc(e.message)}</div>`
+    if (force) showStatus('refresh-status', briefError(e.message), 4000)
+  } finally {
+    if (force) btn.classList.remove('busy')
   }
 }
 
 async function loadSource(id, force) {
+  const btn = document.querySelector('#source-card [data-act="refresh"]')
+  if (force) {
+    showStatus('src-status', m('正在刷新…', 'Refreshing...'))
+    if (btn) btn.classList.add('busy')
+  }
   try {
     const r = await invoke('nn_ui_source_items', { sourceId: id, force: Boolean(force) })
-    if (!r.ok && r.message) toast(r.message)
+    if (r.ok) {
+      const msg = m(`已刷新 · ${(r.items || []).length} 条`, `Refreshed · ${(r.items || []).length} items`)
+      if (force) { showStatus('src-status', msg, 4000); toast(msg) }
+    } else {
+      const msg = m(`刷新失败：${briefError(r.message)}`, `Refresh failed: ${briefError(r.message)}`)
+      if (force) { showStatus('src-status', msg, 4000); toast(msg) }
+      else if (r.message) toast(r.message)
+    }
     renderSource(r)
   } catch (e) {
     $('source-card').innerHTML = `<div class="empty">${esc(e.message)}</div>`
+    fitSourceWindow()
+    if (force) showStatus('src-status', briefError(e.message), 4000)
+  } finally {
+    if (force) btn.classList.remove('busy')
   }
 }
 
@@ -342,28 +526,74 @@ async function toggleFocus(id) {
   const next = focus.includes(id) ? focus.filter((x) => x !== id) : focus.concat([id])
   focus = next
   try { await invoke('nn_ui_prefs', { focus: next }) } catch (e) { toast(e.message) }
-  if (route.page === 'source') $('src-star').textContent = focus.includes(id) ? '★' : '☆'
-  else renderCards()
+  if (route.page === 'source') {
+    const star = document.querySelector('#source-card [data-act="star"]')
+    if (star) {
+      star.textContent = focus.includes(id) ? '★' : '☆'
+      star.classList.toggle('on', focus.includes(id))
+    }
+  } else renderCards()
 }
 
-async function refreshOne(id) {
-  toast(m('正在刷新…', 'Refreshing...'))
+function toggleTopmost() {
+  topmost = !topmost
+  // 宿主面板桥 topmost 控制子窗口置顶（与 notes/reminders/screen 一致）
+  post({ type: 'topmost', on: topmost })
+  const btn = document.querySelector('#source-card [data-act="topmost"]')
+  if (btn) {
+    btn.classList.toggle('on', topmost)
+    btn.title = topmost ? m('取消置顶', 'Unpin') : m('置顶窗口', 'Keep on top')
+  }
+  toast(topmost ? m('已置顶窗口', 'Window pinned on top') : m('已取消置顶', 'Window unpinned'))
+}
+
+async function refreshOne(id, btn) {
+  const statusId = route.page === 'source' ? 'src-status' : 'refresh-status'
+  if (btn) btn.classList.add('busy')
+  showStatus(statusId, m('正在刷新此源…', 'Refreshing source...'))
   try {
     const r = await invoke('nn_ui_refresh', { sourceId: id })
     if (r.ok) {
+      delete sourceErrors[id]
       const idx = sources.findIndex((s) => s.id === id)
       if (idx >= 0) sources[idx] = Object.assign({}, sources[idx], { items: r.items, updated: r.updated, count: r.items.length })
-      if (route.page === 'source') renderSource(Object.assign({}, r.source, { items: r.items, updated: r.updated, status: r.status }))
+      const msg = m(`已刷新「${srcName(r.source || sources[idx] || { id })}」· ${(r.items || []).length} 条`,
+        `Refreshed ${srcName(r.source || sources[idx] || { id })} · ${(r.items || []).length} items`)
+      showStatus(statusId, msg, 4000)
+      toast(msg)
+      if (route.page === 'source') renderSource({ source: r.source || sources[idx] || { id }, items: r.items, updated: r.updated, status: r.status })
       else renderCards()
-    } else toast(r.message || m('刷新失败', 'Refresh failed'))
-  } catch (e) { toast(e.message) }
+    } else {
+      const msg = m(`刷新失败：${briefError(r.message)}`, `Refresh failed: ${briefError(r.message)}`)
+      showStatus(statusId, msg, 4000)
+      toast(msg)
+    }
+  } catch (e) {
+    const msg = briefError(e.message)
+    showStatus(statusId, msg, 4000)
+    toast(msg)
+  } finally {
+    if (btn) btn.classList.remove('busy')
+  }
 }
 
-async function openSource(id) {
-  try {
-    const r = await invoke('nn_ui_open_source', { sourceId: id })
-    if (!r.ok) toast(r.message || m('打开失败', 'Open failed'))
-  } catch (e) { toast(e.message) }
+function sourceTitleLocal(id) {
+  const s = (sources || []).find((x) => x.id === id)
+  if (!s) return id
+  const name = LANG === 'en' ? (s.nameEn || s.name) : s.name
+  const sub = LANG === 'en' ? (s.titleEn || s.title) : (s.title || '')
+  return sub ? `${name} · ${sub}` : name
+}
+
+function openSource(id) {
+  const title = sourceTitleLocal(id)
+  // chrome:false 隐藏宿主标题栏与拖角，窗口内容即数据源卡片本身
+  const o = { page: 'source', kind: SOURCE_KIND, id, title, width: 520, height: 640, chrome: false }
+  // 与宿主内置 notes/reminders/todos 一致：点击即经面板桥发 type:'open'，不等待任何 sidecar 回包
+  post(Object.assign({ type: 'open' }, o))
+  toast(m(`已弹出「${title}」`, `Popped out ${title}`))
+  // 双保险：sidecar 侧同 key 再请求一次；宿主按 pluginID|page|kind|id 复用同一窗口，不会重复弹出
+  invoke('nn_ui_open_source', { sourceId: id }).catch(() => {})
 }
 
 const SETTINGS_DEFAULTS = {
@@ -379,7 +609,7 @@ function settingFields() {
     { key: 'maxItemsPerSource', label: m('单源条目上限', 'Max items per source'), type: 'number', min: 1, max: 30, hint: m('每个源最多保留条数，1–30', 'Items kept per source, 1–30') },
     { key: 'autoSpeak', label: m('自动朗读命令结果', 'Speak command results'), type: 'bool', hint: m('斜杠命令摘要是否触发 TTS', 'Whether slash command summaries trigger TTS') },
     { key: 'apiBaseUrl', label: m('NewsNow API 兜底地址', 'NewsNow API fallback URL'), type: 'text', placeholder: 'https://newsnow.busiyi.world', hint: m('本地无抓取器或抓取失败时兜底', 'Fallback when no local fetcher or fetch fails') },
-    { key: 'proxyUrl', label: m('HTTP 代理地址', 'HTTP proxy URL'), type: 'text', placeholder: 'http://127.0.0.1:7890', hint: m('留空则使用系统代理环境变量', 'Empty uses system proxy env vars') },
+    { key: 'proxyUrl', label: m('HTTP 代理地址', 'HTTP proxy URL'), type: 'text', placeholder: 'http://127.0.0.1:7890', hint: m('留空则直连，不自动读取系统代理环境变量', 'Empty means direct connection; system proxy env vars are ignored') },
     { key: 'enabledSources', label: m('启用的数据源 ID 白名单', 'Enabled source ID whitelist'), type: 'text', placeholder: 'zhihu,weibo,ithome', hint: m('逗号分隔，留空表示不限制；设置后仅白名单内源生效', 'Comma-separated; empty means no whitelist') },
     { key: 'customRss', label: m('自定义 RSS 数据源', 'Custom RSS sources'), type: 'textarea', placeholder: '显示名|https://example.com/rss;名称2|https://example.com/rss2', hint: m('格式：显示名|RSS地址，多项用分号分隔', 'Format: Name|RSS URL, separated by semicolons') },
   ]
@@ -455,6 +685,8 @@ function showPage() {
   $('page-list').hidden = route.page !== 'list'
   $('page-source').hidden = route.page !== 'source'
   $('page-settings').hidden = route.page !== 'settings'
+  document.body.dataset.page = route.page
+  fitSourceWindow()
 }
 
 async function openSettings() {
@@ -511,17 +743,34 @@ async function boot(d) {
   if (d.language) LANG = d.language === 'en' ? 'en' : 'zh'
   applyStatic()
   showPage()
-  if (!booted) booted = true
+  // 宿主在 iframe load 与 ready 时各回送一次 init，只处理首次，避免重复取数与响应竞争
+  if (booted) return
+  booted = true
   if (route.page === 'source') {
+    // 旧实例（带宿主标题栏或窗口几何被写坏）自动重建为 chrome=false 的固定尺寸窗口
+    maybeRebuildLegacyWindow()
     const meta = await invoke('nn_ui_sources', {}).catch(() => ({ sources: [], focus: [] }))
     sources = meta.sources || []
     focus = meta.focus || focus
+    const nav = sources.find((x) => x.id === route.id)
+    if (nav) {
+      // 宿主 init() 会把子窗口标题重设为插件面板标题，立即 + 延时下发源名称确保标题接管
+      const t = srcHead(nav)
+      setTitle(t)
+      shapeSourceWindow()
+      setTimeout(() => { setTitle(t); shapeSourceWindow(false) }, 400)
+      // 宿主落位/纠正尺寸可能略晚于首帧，补一次圆角轮廓裁剪，避免沿用旧的错误窗口区域
+      setTimeout(() => { shapeSourceWindow(false) }, 1200)
+    }
     await loadSource(route.id, false)
     if (srcTimer) clearInterval(srcTimer)
     srcTimer = setInterval(() => { void loadSource(route.id, false) }, 120000)
   } else if (route.page === 'settings') {
     await openSettings()
   } else {
+    // 重开面板时恢复上次选中的栏目（sidecar 持久化在 prefs.json）
+    const st = await invoke('nn_ui_state', {}).catch(() => ({}))
+    if (['all','focus','hottest','realtime','china','world','tech','finance','sports'].includes(st.column)) currentColumn = st.column
     await loadList(false)
   }
 }
@@ -564,7 +813,6 @@ document.addEventListener('click', (e) => {
   if (btn.id === 'refresh-all') { view = 'cards'; $('search-results').hidden = true; $('cards').hidden = false; return void loadList(true) }
   if (btn.id === 'settings-btn') return void openSettings()
   if (btn.id === 'set-back') { route.page = 'list'; showPage(); return void loadList(false) }
-  if (btn.id === 'src-refresh') return void loadSource(route.id, true)
   const setAct = btn.dataset.setAct
   if (setAct === 'save') return void saveSettings()
   if (setAct === 'reset') {
@@ -574,7 +822,6 @@ document.addEventListener('click', (e) => {
   }
   if (setAct === 'enable-all') return void bulkSources(true)
   if (setAct === 'disable-all') return void bulkSources(false)
-  if (btn.id === 'src-star') return void toggleFocus(route.id)
   if (btn.id === 'search-btn') {
     const kw = $('filter').value.trim()
     if (!kw) { view = 'cards'; $('search-results').hidden = true; $('cards').hidden = false; return renderCards() }
@@ -588,17 +835,26 @@ document.addEventListener('click', (e) => {
     $('search-results').hidden = true
     $('cards').hidden = false
     renderTabs()
-    return invoke('nn_ui_prefs', { column: col }).catch(() => {})
+    renderCards() // 立即切换卡片集合，不等网络抓取
+    invoke('nn_ui_prefs', { column: col }).catch(() => {})
+    return void loadList(false)
   }
   const act = btn.dataset.act
   const id = btn.dataset.id
   if (act === 'open') return void openSource(id)
-  if (act === 'refresh') return void refreshOne(id)
+  if (act === 'refresh') return void refreshOne(id, btn)
   if (act === 'star') return void toggleFocus(id)
+  if (act === 'topmost') return void toggleTopmost()
+  if (act === 'close') return post({ type: 'close' })
   const link = btn.dataset.link
   if (link) {
     return invoke('nn_ui_open_link', { url: link, title: btn.dataset.title || '' })
-      .then((r) => { if (r.ok) toast(m('已将原文链接写入对话', 'Article URL sent to chat')) })
+      .then((r) => {
+        if (!r.ok) return toast(r.message || m('打开失败', 'Open failed'))
+        toast(r.opened === false
+          ? m('默认浏览器打开失败，已将链接写入对话', 'Browser launch failed; URL sent to chat')
+          : m('已在默认浏览器打开', 'Opened in default browser'))
+      })
       .catch((err) => toast(err.message))
   }
 })
@@ -635,6 +891,44 @@ $('settings-body').addEventListener('change', (e) => {
     void invoke('nn_ui_prefs', { enabled: { [sid]: el.checked } }).catch((err) => toast(err.message))
   }
 })
+
+// 无标题栏弹窗：拖动卡片头移动窗口（按钮区域不触发拖动）
+let draggingWindow = false
+let dragLastMove = 0
+function endWindowDrag() {
+  if (!draggingWindow) return
+  draggingWindow = false
+  document.querySelectorAll('#source-card .card-head.dragging').forEach((el) => el.classList.remove('dragging'))
+  invoke('nn_ui_drag_end', {}).catch(() => {})
+}
+document.addEventListener('pointerdown', (e) => {
+  if (route.page !== 'source' || e.button !== 0) return
+  const head = e.target.closest && e.target.closest('#source-card .card-head')
+  if (!head || (e.target.closest && e.target.closest('button'))) return
+  draggingWindow = true
+  dragLastMove = 0
+  head.classList.add('dragging')
+  invoke('nn_ui_drag_begin', { title: currentTitle }).catch(() => {})
+  e.preventDefault()
+})
+window.addEventListener('pointermove', () => {
+  if (!draggingWindow) return
+  const now = Date.now()
+  if (now - dragLastMove < 16) return
+  dragLastMove = now
+  invoke('nn_ui_drag_move', {}).catch(() => {})
+})
+window.addEventListener('pointerup', endWindowDrag)
+window.addEventListener('pointercancel', endWindowDrag)
+window.addEventListener('resize', () => {
+  if (route.page !== 'source') return
+  clearTimeout(shapeRetryTimer)
+  shapeRetryTimer = setTimeout(() => shapeSourceWindow(false), 150)
+})
+window.addEventListener('blur', endWindowDrag)
+// 窗口尺寸/DPI 变化后（宿主纠正尺寸、跨屏移动、最大化/还原）重新按当前尺寸裁剪圆角
+window.addEventListener('focus', () => { if (route.page === 'source') shapeSourceWindow(false) })
+document.addEventListener('visibilitychange', () => { if (!document.hidden && route.page === 'source') shapeSourceWindow(false) })
 
 post({ type: 'ready' })
 </script>

@@ -9,7 +9,8 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 let proxyUrl = ''
 
 function setProxy(url) {
-  proxyUrl = (url || process.env.HTTPS_PROXY || process.env.https_proxy || process.env.HTTP_PROXY || process.env.http_proxy || '').trim()
+  // 仅使用用户在设置页显式配置的代理，避免系统环境变量代理干扰直连抓取
+  proxyUrl = String(url || '').trim()
 }
 
 function decodeEntities(s) {

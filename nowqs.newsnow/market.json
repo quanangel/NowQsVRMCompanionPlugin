@@ -1,8 +1,16 @@
 {
-  "tags": ["news", "hot", "trending", "rss", "新闻", "热榜", "资讯"],
+  "tags": [
+    "news",
+    "hot",
+    "trending",
+    "rss",
+    "新闻",
+    "热榜",
+    "资讯"
+  ],
   "changelog": {
-    "zh": "修复宿主面板桥协议不兼容导致的面板空白问题（hidden 命令结果统一封装为 result.text，UI 按规范解析）；补充面板设置页与 MIT 归属声明。",
-    "en": "Fixed blank panel caused by host UI bridge protocol mismatch (hidden command results now wrapped in result.text and parsed per spec); includes in-panel settings and MIT attribution."
+    "zh": "圆角裁剪区域改为自适应窗口尺寸（所有数据源弹窗共用）：辅助进程记住每个已裁剪的弹窗，约每 100ms 复查窗口物理尺寸与 DPI，一旦宿主纠正尺寸、拖角缩放、跨屏移动到不同缩放比例的显示器或还原窗口，就立即按新的整窗尺寸重新 SetWindowRgn，不再出现只裁一半、右侧/底部被裁掉或圆角错位；圆角半径统一按 CSS 16px 下发、辅助进程按窗口 DPI 换算物理像素（150% 即 24px）。弹窗获得焦点或页面重新可见时也补一次裁剪，所有源（微博/知乎/…）弹窗与旧实例重建流程一致生效。保留高 DPI 感知（per-monitor-v2）、常驻预热拖动、卡片铺满窗口、列表自适应滚动与固定头/底栏、固定 520x640、刷新/置顶/关闭与 ShellExecute 打开原文。",
+    "en": "The rounded clipping region now adapts to window size for every source pop-out: the helper remembers each shaped pop-out and re-checks its physical size and DPI about every 100 ms, so whenever the host corrects the size, the user resizes, the window moves to a monitor with a different scale, or it is restored, SetWindowRgn is immediately re-applied to the full new window rect — no more half-clipped windows, cut-off right/bottom edges, or misaligned corners. Corner radius is sent as CSS 16px and converted to physical pixels by the helper using the window DPI (24px at 150%). Shape is also re-applied when a pop-out gains focus or becomes visible again, and applies uniformly to all sources (Weibo/Zhihu/...) and the legacy-instance rebuild flow. Keeps per-monitor-v2 DPI awareness, persistent prewarmed dragging, the full-window card, self-scrolling list with fixed header/footer, fixed 520x640 size, Refresh / Keep on top / Close, and ShellExecute article links."
   },
   "minAppVersion": "0.107.0"
 }
