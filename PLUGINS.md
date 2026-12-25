@@ -357,9 +357,10 @@ parent.postMessage({ vrc: true, type: 'invoke', id: 1, name: 'weather', args: 'S
 parent.postMessage({ vrc: true, type: 'chat.append', text: 'Message appended to chat' }, '*')
 parent.postMessage({ vrc: true, type: 'toast', text: 'Toast text' }, '*')
 parent.postMessage({ vrc: true, type: 'close' }, '*')
+parent.postMessage({ vrc: true, type: 'drag' }, '*') // Start a native window drag (Linux/macOS; ignored on Windows)
 ```
 
-`ready` causes the host to send one `init`; `invoke` can only call commands declared in this plugin's manifest.
+`ready` causes the host to send one `init`; `invoke` can only call commands declared in this plugin's manifest. `drag` lets a frameless sub-page (`chrome:false`) move its window on Linux GTK (`gtk_window_begin_move_drag`) and macOS (`performWindowDragWithEvent`) by calling the Wails runtime `wails:drag`; send it synchronously from `pointerdown` so the host still has the native press event. The host ignores it on Windows, where frameless plugins keep using their own Win32 drag helper.
 
 **Host → Plugin**
 ```json

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-25T14:58:19.582Z",
+  "updatedAt": "2026-12-25T15:54:04.769Z",
   "plugins": [
     {
       "id": "demo.echo",
@@ -113,7 +113,7 @@
         "zh": "NewsNow 热榜",
         "en": "NewsNow Trends"
       },
-      "version": "1.0.27",
+      "version": "1.0.29",
       "apiVersion": "1",
       "description": {
         "zh": "实时热榜聚合阅读：面板内以卡片列出新闻数据源，每个源可单独弹窗查看完整榜单，支持栏目筛选、搜索、刷新与关注；基于 newsnow 源定义，52 个数据源全部内置直连抓取器，并保留 apiBaseUrl 兜底",
@@ -135,8 +135,8 @@
       "subdir": "nowqs.newsnow",
       "download": "https://github.com/quanangel/NowQsVRMCompanionPlugin/archive/main.zip",
       "changelog": {
-        "zh": "弹窗自动刷新改为跟随各数据源自身节奏：「数据源」弹窗轮询取数不再只等 cacheMinutes 缓存过期才真正抓取——缓存超过该源的抓取间隔（intervalFor，仍受最小抓取间隔约束）即视为过期并联网更新，因此 autoRefreshMinutes=0（默认）时弹窗也会按各源 2/5/10/30/60 分钟的节奏自动刷新，最长等待由 30 分钟降到各源自己的间隔；autoRefreshMinutes>0 的「每 N 分钟强制刷新」继续绕过缓存与最小间隔，面板与命令行的 cacheMinutes 缓存有效期语义不变。同时修复静默轮询把列表弹回顶部：数据未变化时不再重建卡片 DOM，只更新「x 分钟前更新」文案；数据变化需要重建时保留原滚动位置，列表滚动到中部时轮询不再被拽回顶部。",
-        "en": "The source pop-out now auto-refreshes on each source's own cadence: pop-out polling no longer waits for the cacheMinutes TTL before fetching, so cached data older than that source's fetch interval (intervalFor, still floored by the minimum fetch interval) is treated as stale and fetched from the network — with autoRefreshMinutes=0 (default) an open pop-out now updates every 2/5/10/30/60 minutes per source instead of waiting up to 30 minutes; autoRefreshMinutes>0 still force-fetches every N minutes while bypassing the cache and the minimum interval, and the cacheMinutes TTL semantics of the panel and the CLI stay unchanged. Also fixed the silent poll yanking the list back to the top: unchanged data no longer rebuilds the card DOM (only the \"x minutes ago\" label is refreshed), and rebuilds keep the previous scroll position."
+        "zh": "修复 Linux/macOS 上数据源弹窗的圆角显示与拖动：弹窗页底色改为透明，仅由 16px 圆角的数据源卡片绘制窗口内容，窗口四角不再出现方形不透明底（与 Windows 的 SetWindowRgn 圆角裁剪视觉一致）；卡片头按下时立即经面板桥向宿主发送 drag 消息，由宿主调用 Wails 原生窗口拖动（Linux GTK gtk_window_begin_move_drag，macOS performWindowDragWithEvent），不再依赖仅 Windows 可用的 Win32 辅助进程；Windows 仍沿用原有拖动/圆角裁剪路径，非 Windows 下不再弹出「仅 Windows 支持无边框拖动」提示。",
+        "en": "Fixed rounded corners and dragging of source pop-outs on Linux/macOS: the pop-out page background is now transparent and only the 16px-rounded source card paints the window content, so the window corners no longer show a square opaque backdrop (matching the Windows SetWindowRgn rounded clipping); pressing the card header immediately sends a drag message over the panel bridge, and the host starts a native window drag (Linux GTK gtk_window_begin_move_drag, macOS performWindowDragWithEvent) instead of relying on the Windows-only Win32 helper; Windows keeps the existing drag/rounded-clipping path, and the \"Frameless drag is Windows only\" toast no longer appears on other platforms."
       },
       "minAppVersion": "0.107.0",
       "commands": [

@@ -114,18 +114,16 @@ body[data-theme="dark"] .field label, body[data-theme="dark"] .check-row { color
 body[data-theme="dark"] .field .hint, body[data-theme="dark"] .st-tag { color: #93a0bd; }
 body[data-theme="dark"] .field textarea, body[data-theme="dark"] select { color: #e6ebf7; background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.13); }
 body[data-theme="dark"] .src-toggle { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.08); }
-/* 单源弹窗：以内容为窗口（无宿主标题栏），卡片铺满窗口并由系统按圆角裁剪窗口外轮廓
-   （见 nn_ui_shape_window），不出现窗口四角的彩色边框；内容在卡片内滚动。
-   窗口页底色跟卡片同色（含数据源色调），系统裁剪圆角与 CSS 圆角之间若差 1px 也不会露出白角 */
-body[data-page="source"] { padding: 0; gap: 0; overflow: hidden; height: 100vh; background: #fafbff; }
-body[data-theme="dark"][data-page="source"] { background: #0e111a; }
+/* 单源弹窗：以内容为窗口（无宿主标题栏），卡片铺满窗口；窗口本体透明，仅 #source-card 按 16px
+   圆角绘制，四角透出桌面（Linux GTK / macOS 不再出现方形不透明角；Windows 另有 SetWindowRgn
+   裁剪窗口外轮廓，两条路径视觉一致）。内容在卡片内滚动。 */
+body[data-page="source"] { padding: 0; gap: 0; overflow: hidden; height: 100vh; background: transparent; }
+body[data-theme="dark"][data-page="source"] { background: transparent; }
 body[data-page="source"] #page-source {
   position: fixed; inset: 0; height: auto; min-height: 0; overflow: hidden;
-  background: linear-gradient(var(--tone-bg, transparent), var(--tone-bg, transparent)), #fafbff;
+  background: transparent;
 }
-body[data-theme="dark"][data-page="source"] #page-source {
-  background: linear-gradient(var(--tone-bg, transparent), var(--tone-bg, transparent)), #141927;
-}
+body[data-theme="dark"][data-page="source"] #page-source { background: transparent; }
 body[data-page="source"] #source-card {
   height: 100%; width: 100%; overflow: hidden;
   display: flex; flex-direction: column;
@@ -136,7 +134,7 @@ body[data-page="source"] #source-card {
 }
 body[data-theme="dark"][data-page="source"] #source-card {
   background: linear-gradient(var(--tone-bg), var(--tone-bg)), #141927;
-  box-shadow: 0 6px 18px rgba(0,0,0,.4), 0 1px 2px rgba(0,0,0,.3);
+  box-shadow: none;
 }
 body[data-page="source"] .card-head {
   flex: none; cursor: grab; user-select: none; position: relative; z-index: 2;
@@ -962,14 +960,19 @@ document.addEventListener('pointerdown', (e) => {
   draggingWindow = true
   dragLastMove = 0
   head.classList.add('dragging')
-  // 拖动由 sidecar 的 Win32 辅助进程完成；失败时提示原因，不再静默（否则表现为“拖不动”）
+  // 立即通知宿主开始原生窗口拖动（Linux GTK / macOS）；不能等 sidecar 回包，否则可能错过
+  // 原生按下事件。Windows 下宿主忽略该消息，仍由 sidecar 的 Win32 辅助进程拖动。
+  post({ type: 'drag' })
+  // Windows 由 sidecar 的 Win32 辅助进程完成；失败时提示原因，不再静默（否则表现为“拖不动”）
   invoke('nn_ui_drag_begin', { title: currentTitle }).then((r) => {
     if (r && r.ok === false && r.message) toast(r.message)
   }).catch(() => {})
   e.preventDefault()
 })
-window.addEventListener('pointermove', () => {
+window.addEventListener('pointermove', (e) => {
   if (!draggingWindow) return
+  // 原生拖动/松手后可能收不到 pointerup：左键已抬起时收尾，避免后续悬停继续发拖动 RPC
+  if (e.pointerType === 'mouse' && (e.buttons & 1) === 0) return endWindowDrag()
   const now = Date.now()
   if (now - dragLastMove < 16) return
   dragLastMove = now

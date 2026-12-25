@@ -544,8 +544,9 @@ function formatItems(items, sourceName, limit) {
   }).join('\n')
 }
 
-// 无标题栏（chrome:false）子窗口拖动：宿主未提供拖动桥消息，Windows 下由 sidecar 维持一个
-// 常驻隐藏的 PowerShell/user32 辅助进程（弹窗打开时预热，Add-Type 只编译一次）；
+// 无标题栏（chrome:false）子窗口拖动：非 Windows 由 UI 发宿主桥消息 {type:'drag'}，宿主调用
+// Wails 原生拖动（Linux GTK / macOS）；Windows 下由 sidecar 维持一个常驻隐藏的
+// PowerShell/user32 辅助进程（弹窗打开时预热，Add-Type 只编译一次）；
 // 拖动时只写命令文件，避免每次按下都重新启动 PowerShell 编译导致 1s+ 延迟、松手还没开始动。
 const DRAG_PS = `$stateFile = '__STATE__'
 $cmdFile = '__CMD__'
@@ -878,7 +879,9 @@ function readState(file) {
 }
 
 async function dragBegin(a) {
-  if (process.platform !== 'win32') return { ok: false, message: m('仅 Windows 支持无边框拖动', 'Frameless drag is Windows only') }
+  // 非 Windows：UI 在 pointerdown 时已发桥消息 {type:'drag'}，由宿主调用 Wails 原生拖动
+  // （Linux GTK gtk_window_begin_move_drag / macOS performWindowDragWithEvent），sidecar 无需参与。
+  if (process.platform !== 'win32') return { ok: true, host: true }
   const files = dragPaths()
   const warm = await ensureDragHelper()
   if (!warm) return { ok: false, message: m('拖动辅助进程启动失败', 'Drag helper failed to start') }

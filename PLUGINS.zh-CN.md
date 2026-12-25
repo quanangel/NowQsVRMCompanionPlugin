@@ -357,9 +357,10 @@ parent.postMessage({ vrc: true, type: 'invoke', id: 1, name: 'weather', args: '�
 parent.postMessage({ vrc: true, type: 'chat.append', text: '写入对话的消息' }, '*')
 parent.postMessage({ vrc: true, type: 'toast', text: '提示文字' }, '*')
 parent.postMessage({ vrc: true, type: 'close' }, '*')
+parent.postMessage({ vrc: true, type: 'drag' }, '*') // 开始原生窗口拖动（Linux/macOS；Windows 忽略）
 ```
 
-`ready` 会触发宿主回送一次 `init`；`invoke` 只能调用本插件 manifest 已声明的命令。
+`ready` 会触发宿主回送一次 `init`；`invoke` 只能调用本插件 manifest 已声明的命令。`drag` 供无标题栏子页（`chrome:false`）在 Linux GTK（`gtk_window_begin_move_drag`）与 macOS（`performWindowDragWithEvent`）上调用 Wails runtime 的 `wails:drag` 移动窗口；须在 `pointerdown` 中同步发送，确保宿主仍持有原生按下事件。Windows 下宿主忽略该消息，无边框插件继续使用各自的 Win32 拖动辅助进程。
 
 **宿主 → 插件**
 ```json
