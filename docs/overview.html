@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VRMCompanionPlugin · 项目导览</title>
+<style>
+  :root {
+    --bg: #070a12;
+    --ink: #e6ecf8;
+    --muted: #8f9bb5;
+    --line: rgba(255, 255, 255, .09);
+    --card: rgba(255, 255, 255, .035);
+    --card-hi: rgba(255, 255, 255, .06);
+    --acc: #7cc7ff;
+    --acc2: #a78bfa;
+    --acc3: #57e6b5;
+    --mono: ui-monospace, "SFMono-Regular", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --sans: "Segoe UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  .aurora {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(760px 520px at 8% -8%, rgba(124, 199, 255, .18), transparent 62%),
+      radial-gradient(680px 480px at 92% 4%, rgba(167, 139, 250, .16), transparent 60%),
+      radial-gradient(900px 620px at 50% 106%, rgba(87, 230, 181, .10), transparent 62%);
+  }
+  .grid-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: linear-gradient(rgba(255,255,255,.028) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(255,255,255,.028) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 90% 60% at 50% 0%, #000 30%, transparent 78%);
+  }
+
+  /* ---------- nav ---------- */
+  nav {
+    position: sticky; top: 0; z-index: 20;
+    backdrop-filter: blur(18px) saturate(1.3);
+    background: rgba(7, 10, 18, .72);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-in {
+    max-width: 1120px; margin: 0 auto; padding: 12px 28px;
+    display: flex; align-items: center; gap: 22px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .2px; }
+  .dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--acc), var(--acc2));
+    box-shadow: 0 0 14px rgba(124, 199, 255, .9);
+  }
+  .brand span { font-family: var(--mono); font-size: 13.5px; color: #b9c6de; }
+  .nav-links { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap; }
+  .nav-links a {
+    color: var(--muted); text-decoration: none; font-size: 13px;
+    padding: 6px 11px; border-radius: 8px; transition: .18s;
+  }
+  .nav-links a:hover { color: var(--ink); background: var(--card-hi); }
+
+  /* ---------- layout ---------- */
+  main { max-width: 1120px; margin: 0 auto; padding: 0 28px 96px; }
+  section { padding-top: 76px; }
+  .eyebrow {
+    font-family: var(--mono); font-size: 12px; letter-spacing: .22em;
+    text-transform: uppercase; color: var(--acc); margin-bottom: 10px;
+  }
+  h2 {
+    font-size: clamp(22px, 3vw, 30px); margin: 0 0 10px; letter-spacing: -.4px;
+    line-height: 1.3;
+  }
+  .lead { color: var(--muted); margin: 0 0 30px; max-width: 760px; font-size: 15px; }
+  .accent {
+    background: linear-gradient(100deg, var(--acc), var(--acc2) 55%, var(--acc3));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+
+  /* ---------- hero ---------- */
+  header.hero { padding: 84px 0 20px; }
+  .tagline {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: var(--mono); font-size: 12px; color: #a7b6d0;
+    border: 1px solid var(--line); background: var(--card);
+    padding: 6px 12px; border-radius: 999px; margin-bottom: 22px;
+  }
+  .tagline b { color: var(--acc3); font-weight: 600; }
+  h1 {
+    font-size: clamp(38px, 7vw, 66px); line-height: 1.08; margin: 0 0 18px;
+    letter-spacing: -2px; font-weight: 800;
+  }
+  h1 .thin { font-weight: 300; color: #9aa7c0; }
+  .hero p.sub { font-size: clamp(15px, 2vw, 18px); color: #aab7ce; max-width: 720px; margin: 0 0 34px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 12px; }
+  .stat {
+    flex: 1 1 150px; min-width: 140px;
+    border: 1px solid var(--line); border-radius: 14px; background: var(--card);
+    padding: 14px 16px;
+  }
+  .stat b { display: block; font-family: var(--mono); font-size: 21px; color: #fff; letter-spacing: -.5px; }
+  .stat small { color: var(--muted); font-size: 12px; }
+
+  /* ---------- generic card ---------- */
+  .card {
+    border: 1px solid var(--line); border-radius: 18px; background: var(--card);
+    padding: 22px 24px;
+  }
+  .card h3 { margin: 0 0 8px; font-size: 16.5px; letter-spacing: -.2px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  .cols-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .cols-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+
+  .pill {
+    display: inline-block; font-family: var(--mono); font-size: 11px;
+    padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line);
+    color: #b6c3da; background: rgba(255,255,255,.04);
+  }
+  .pill.on { color: var(--acc3); border-color: rgba(87,230,181,.35); background: rgba(87,230,181,.09); }
+
+  /* ---------- tree ---------- */
+  .tree-wrap {
+    border: 1px solid var(--line); border-radius: 18px; overflow: hidden;
+    background: linear-gradient(180deg, rgba(12,17,28,.92), rgba(8,11,19,.92));
+  }
+  .tree-head {
+    display: flex; align-items: center; gap: 8px; padding: 11px 16px;
+    border-bottom: 1px solid var(--line); background: rgba(255,255,255,.025);
+    font-family: var(--mono); font-size: 12px; color: var(--muted);
+  }
+  .tree-head i { width: 9px; height: 9px; border-radius: 50%; background: #2c3548; display: inline-block; }
+  .tree-head i:nth-child(1) { background: #ff6058; }
+  .tree-head i:nth-child(2) { background: #ffbd2e; }
+  .tree-head i:nth-child(3) { background: #28c840; }
+  pre {
+    margin: 0; padding: 20px 22px; overflow-x: auto;
+    font-family: var(--mono); font-size: 13px; line-height: 1.85;
+    color: #c3cee3; tab-size: 2;
+  }
+  pre .c { color: #5f6d88; }
+  pre .d { color: var(--acc); }
+  pre .k { color: var(--acc2); }
+  pre .g { color: var(--acc3); }
+  pre .y { color: #ffd479; }
+
+  /* ---------- flow ---------- */
+  .flow { display: flex; flex-direction: column; gap: 0; }
+  .step {
+    display: grid; grid-template-columns: 44px 1fr; gap: 16px; align-items: start;
+    position: relative; padding-bottom: 26px;
+  }
+  .step:last-child { padding-bottom: 0; }
+  .step::before {
+    content: ""; position: absolute; left: 21px; top: 44px; bottom: 0;
+    width: 1px; background: linear-gradient(180deg, var(--line), transparent);
+  }
+  .step:last-child::before { display: none; }
+  .step .num {
+    width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+    font-family: var(--mono); font-size: 13px; color: var(--acc);
+    border: 1px solid var(--line); background: rgba(124,199,255,.07);
+  }
+  .step h4 { margin: 6px 0 4px; font-size: 15.5px; }
+  .step p { margin: 0; color: var(--muted); font-size: 13.8px; }
+  .step code, .inline-code {
+    font-family: var(--mono); font-size: 12.5px; color: #cfe0ff;
+    background: rgba(124,199,255,.09); border: 1px solid rgba(124,199,255,.18);
+    padding: 1px 6px; border-radius: 5px; white-space: nowrap;
+  }
+
+  /* ---------- plugin cards ---------- */
+  .plugins { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+  .p-card {
+    border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px;
+    background: var(--card); transition: .2s; position: relative; overflow: hidden;
+  }
+  .p-card::after {
+    content: ""; position: absolute; inset: 0 0 auto 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(124,199,255,.55), transparent);
+    opacity: 0; transition: .25s;
+  }
+  .p-card:hover { background: var(--card-hi); border-color: rgba(124,199,255,.3); transform: translateY(-2px); }
+  .p-card:hover::after { opacity: 1; }
+  .p-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .p-id { font-family: var(--mono); font-size: 14px; color: #fff; font-weight: 600; }
+  .p-ver { font-family: var(--mono); font-size: 11.5px; color: var(--acc); }
+  .p-card p { margin: 0 0 12px; color: var(--muted); font-size: 13.4px; line-height: 1.65; }
+  .p-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  /* ---------- code block ---------- */
+  .code {
+    position: relative; border: 1px solid var(--line); border-radius: 14px;
+    background: linear-gradient(180deg, rgba(12,17,28,.95), rgba(8,11,19,.95));
+    overflow: hidden; margin: 0 0 14px;
+  }
+  .code-bar {
+    display: flex; align-items: center; gap: 8px; padding: 9px 14px;
+    border-bottom: 1px solid var(--line); background: rgba(255,255,255,.025);
+    font-family: var(--mono); font-size: 11.5px; color: var(--muted);
+  }
+  .code-bar .copy {
+    margin-left: auto; cursor: pointer; border: 1px solid var(--line);
+    background: rgba(255,255,255,.05); color: #b9c6de; font-family: var(--mono);
+    font-size: 11px; padding: 3px 9px; border-radius: 6px; transition: .16s;
+  }
+  .code-bar .copy:hover { color: #fff; border-color: rgba(124,199,255,.45); }
+  .code-bar .copy.done { color: var(--acc3); border-color: rgba(87,230,181,.45); }
+  .code pre { padding: 16px 18px; font-size: 12.6px; line-height: 1.8; }
+  .code pre .p { color: #5f6d88; }
+
+  /* ---------- table ---------- */
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .table-wrap { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  th, td { text-align: left; padding: 11px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: rgba(255,255,255,.03); color: #aebbd4; font-weight: 600; font-size: 12.5px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: 0; }
+  td code { font-family: var(--mono); font-size: 12px; color: #cfe0ff; }
+
+  /* ---------- callout ---------- */
+  .note {
+    border-left: 2px solid var(--acc); border-radius: 0 12px 12px 0;
+    background: linear-gradient(90deg, rgba(124,199,255,.10), transparent);
+    padding: 14px 18px; color: #b3c1d9; font-size: 13.6px;
+  }
+  .note b { color: #e8f1ff; }
+  .note.warn { border-left-color: #ffd479; background: linear-gradient(90deg, rgba(255,212,121,.10), transparent); }
+
+  footer {
+    border-top: 1px solid var(--line); margin-top: 90px; padding: 26px 0 40px;
+    color: #6f7d96; font-size: 12.5px; font-family: var(--mono);
+    display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: space-between;
+  }
+  footer a { color: #93a3c0; text-decoration: none; border-bottom: 1px dashed rgba(147,163,192,.4); }
+  footer a:hover { color: #fff; }
+
+  @media (max-width: 720px) {
+    .nav-links { display: none; }
+    main { padding: 0 18px 70px; }
+    section { padding-top: 56px; }
+    header.hero { padding-top: 52px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .p-card { transition: none; } }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<nav>
+  <div class="nav-in">
+    <div class="brand"><span class="dot"></span><span>VRMCompanionPlugin</span></div>
+    <div class="nav-links">
+      <a href="#what">它是什么</a>
+      <a href="#tree">目录结构</a>
+      <a href="#modules">主要模块</a>
+      <a href="#flow">运行链路</a>
+      <a href="#run">怎么跑起来</a>
+      <a href="#faq">易踩的坑</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+
+  <header class="hero">
+    <div class="tagline">NowQsVRMCompanion <b>官方插件仓库</b> · 独立于主程序维护</div>
+    <h1>VRMCompanionPlugin<br><span class="thin">一页看懂这个仓库</span></h1>
+    <p class="sub">
+      这里没有「一个应用」，只有 8 个可直接安装的插件、1 个开发脚手架、1 份插件开发指南，
+      以及生成插件市场索引的脚本。所有插件都是 <b>Node.js sidecar</b>：由宿主拉起进程，
+      用逐行 JSON 与宿主对话。
+    </p>
+    <div class="stats">
+      <div class="stat"><b>8</b><small>官方插件（含脚手架）</small></div>
+      <div class="stat"><b>1</b><small>apiVersion 固定 "1"</small></div>
+      <div class="stat"><b>Node ≥ 18</b><small>唯一的运行时依赖</small></div>
+      <div class="stat"><b>v0.109</b><small>配套宿主版本线</small></div>
+    </div>
+  </header>
+
+  <!-- 01 -->
+  <section id="what">
+    <div class="eyebrow">01 — 心智模型</div>
+    <h2>先记住三句话</h2>
+    <p class="lead">插件不是被宿主链接进去的代码，而是一个个独立进程。宿主把它当成「会说 JSON 的小程序」来调度，因此插件崩溃不会拖垮宿主，用 Go / Python / Rust 写插件也一样成立。</p>
+
+    <div class="cols-3">
+      <div class="card">
+        <h3>① 每个顶层目录 = 一个插件包</h3>
+        <p>目录名就是插件 ID（如 <span class="inline-code">nowqs.screen</span>），可整体复制进宿主插件目录直接生效。</p>
+      </div>
+      <div class="card">
+        <h3>② 插件三件套</h3>
+        <p><span class="inline-code">manifest.json</span> 声明元数据与能力，<span class="inline-code">plugin.js</span> 是 sidecar 逻辑，<span class="inline-code">ui/index.html</span> 是可选的面板页面（单文件、沙箱 iframe）。</p>
+      </div>
+      <div class="card">
+        <h3>③ 通信是 NDJSON</h3>
+        <p>stdin / stdout 一行一个 JSON：<span class="inline-code">initialize</span>、<span class="inline-code">command.invoke</span>、<span class="inline-code">event</span>，以及插件主动发起的 <span class="inline-code">notify</span> / <span class="inline-code">open</span> / <span class="inline-code">translate</span>。</p>
+      </div>
+    </div>
+
+    <div class="note" style="margin-top:16px">
+      <b>分工：</b>宿主程序与插件宿主实现（<code>internal/plugin</code>、<code>internal/window</code>）在
+      <b>NowQsVRMCompanion</b> 主程序仓库；本仓库只负责插件源码、开发指南与市场索引。
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section id="tree">
+    <div class="eyebrow">02 — 目录结构</div>
+    <h2>仓库长这样</h2>
+    <p class="lead">扁平的一层插件目录 + 三个公共位置（市场索引、生成脚本、文档）。凡是包含 <span class="inline-code">manifest.json</span> 的顶层目录，都会被索引脚本识别为插件。</p>
+
+    <div class="tree-wrap">
+      <div class="tree-head"><i></i><i></i><i></i>&nbsp;VRMCompanionPlugin/</div>
+      <pre><span class="d">VRMCompanionPlugin/</span>
+├── <span class="d">nowqs.screen/</span>          <span class="c"># 截屏 / 贴图 / OCR / 翻译 / 录屏 / 以图搜图</span>
+│   ├── manifest.json      <span class="c"># 清单：命令、权限、快捷键、面板、平台声明</span>
+│   ├── plugin.js          <span class="c"># sidecar 主逻辑（约 124KB，仓库最大）</span>
+│   ├── market.json        <span class="c"># 仅市场用：tags / icon / changelog / minAppVersion</span>
+│   ├── cs/ScreenCap.cs    <span class="c"># Windows 原生组件，首次使用时由 csc 编译</span>
+│   └── ui/index.html      <span class="c"># 面板 + 标注编辑器 + 子页面（单文件）</span>
+├── <span class="d">nowqs.audiostation/</span>    <span class="c"># 群晖 Audio Station + 本机音乐播放</span>
+│   ├── plugin.js  local.js  manifest.json  market.json  ui/index.html
+├── <span class="d">nowqs.newsnow/</span>         <span class="c"># 热榜聚合（内置抓取器）</span>
+│   ├── plugin.js  manifest.json  market.json  ui/index.html
+│   ├── sources/            <span class="c"># catalog.json 源清单 · fetchers.js 抓取 · http.js 请求</span>
+│   └── LICENSE-NEWSNOW    <span class="c"># 移植代码保留的 MIT 归属</span>
+├── <span class="d">nowqs.notes/</span>            <span class="c"># Markdown 便签</span>
+├── <span class="d">nowqs.todos/</span>            <span class="c"># 待办清单</span>
+├── <span class="d">nowqs.reminders/</span>        <span class="c"># 定时提醒（气泡 / 朗读）</span>
+├── <span class="d">demo.echo/</span>              <span class="c"># 最小完整示例：命令+工具栏+配置+事件+面板</span>
+├── <span class="d">plugin-template/</span>        <span class="c"># 新插件脚手架（com.example.template）</span>
+├── <span class="d">market/</span>
+│   └── index.json         <span class="c"># 官方市场索引（脚本生成，勿手改）</span>
+├── <span class="d">scripts/</span>
+│   └── build-market-index.js  <span class="c"># 扫描顶层插件目录 → 重写 market/index.json</span>
+├── <span class="k">PLUGINS.zh-CN.md</span>        <span class="c"># 插件开发指南（清单 schema / RPC / 生命周期）</span>
+├── <span class="k">PLUGINS.md</span>              <span class="c"># 同上的英文版</span>
+├── <span class="k">README.zh-CN.md</span> / <span class="k">README.md</span>  <span class="c"># 插件列表、安装方式、主题与多语言规范</span>
+├── <span class="k">docs/overview.html</span>      <span class="c"># 就是你正在看的这一页（不参与插件索引）</span>
+└── LICENSE                <span class="c"># Apache-2.0</span></pre>
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section id="modules">
+    <div class="eyebrow">03 — 主要模块</div>
+    <h2>三层结构 + 八个插件</h2>
+    <p class="lead">一个插件的内部永远只有三层：清单（声明）、sidecar（逻辑）、UI（面板）。真正不同的是每个 sidecar 里调用了什么系统能力。</p>
+
+    <div class="cols-3" style="margin-bottom:26px">
+      <div class="card">
+        <h3>清单层 · manifest.json</h3>
+        <p>schemaVersion / id / version / apiVersion 为必需；<span class="inline-code">contributes</span> 声明命令、事件、工具栏、面板；<span class="inline-code">config</span> 定义设置项（secret 加密存储）；文案字段支持 <span class="inline-code">{"zh","en"}</span> 双语并活刷新。</p>
+      </div>
+      <div class="card">
+        <h3>逻辑层 · plugin.js</h3>
+        <p>读 stdin 逐行 JSON，分发 initialize / command.invoke / event；结果写 stdout 的 <span class="inline-code">{id, result}</span>。日志必须走 stderr，否则会污染协议流。</p>
+      </div>
+      <div class="card">
+        <h3>界面层 · ui/index.html</h3>
+        <p>沙箱 iframe，通过 <span class="inline-code">postMessage</span> 与宿主通信（ready / invoke / toast / close）；必须是单文件内联，且要按 <span class="inline-code">theme</span>、<span class="inline-code">language</span> 消息活刷新。</p>
+      </div>
+    </div>
+
+    <div class="plugins">
+      <div class="p-card">
+        <div class="p-top"><span class="p-id">nowqs.screen</span><span class="p-ver">1.24.1</span></div>
+        <p>截屏（确认后自动复制）、贴图、离线 OCR、屏幕翻译、录屏 + 标注编辑器、以图搜图。Windows 全功能，Linux / macOS 已移植截屏核心链。</p>
+        <div class="p-meta"><span class="pill">Windows</span><span class="pill">Linux</span><span class="pill">macOS</span><span class="pill on">原生组件 ScreenCap.cs</span></div>
+      </div>
+      <div class="p-card">
+        <div class="p-top"><span class="p-id">nowqs.audiostation</span><span class="p-ver">1.2.4</span></div>
+        <p>面板内播放群晖 NAS Audio Station 与本机音乐：共享 / 个人 / 本地曲库、自建歌单、搜索与专辑。<span class="inline-code">local.js</span> 负责本地曲库索引与流式输出。</p>
+        <div class="p-meta"><span class="pill">全平台</span><span class="pill">network</span><span class="pill">notify</span><span class="pill on">keepAlive</span></div>
+      </div>
+      <div class="p-card">
+        <div class="p-top"><span class="p-id">nowqs.newsnow</span><span class="p-ver">1.0.25</span></div>
+        <p>实时热榜聚合：单源独立弹窗、栏目筛选、搜索刷新、关注。52 个数据源全部内置直连抓取器，可用 <span class="inline-code">apiBaseUrl</span> 兜底或自定义 RSS。</p>
+        <div class="p-meta"><span class="pill">全平台</span><span class="pill">network</span><span class="pill">notify</span><span class="pill on">keepAlive</span></div>
+      </div>
+      <div class="p-card">
+        <div class="p-top"><span class="p-id">nowqs.notes</span><span class="p-ver">2.0.0</span></div>
+        <p>Markdown 便签 + 面板 UI：独立显示窗口与独立编辑窗。数据落在 <span class="inline-code">plugin-data/nowqs.notes/notes.json</span>。</p>
+        <div class="p-meta"><span class="pill">全平台</span><span class="pill">ui.panel</span><span class="pill">数据持久化</span></div>
+      </div>
+      <div class="p-card">
+        <div class="p-top"><span class="p-id">nowqs.todos</span><span class="p-ver">1.0.0</span></div>
+        <p>待办清单：截止日期、优先级、完成状态 + 面板 UI。由原合并插件 <span class="inline-code">nowqs.notes</span> 1.x 拆分而来。</p>
+        <div class="p-meta"><span class="pill">全平台</span><span class="pill">ui.panel</span><span class="pill">拆分迁移</span></div>
+      </div>
+      <div class="p-card">
+        <div class="p-top"><span class="p-id">nowqs.reminders</span><span class="p-ver">1.0.0</span></div>
+        <p>定时提醒：到点气泡 + 对话通知，可选朗读。同样由 1.x 合并插件拆分，首次启动自动迁移旧数据。</p>
+        <div class="p-meta"><span class="pill">全平台</span><span class="pill">notify</span><span class="pill on">TTS 朗读</span></div>
+      </div>
+      <div class="p-card">
+        <div class="p-top"><span class="p-id">demo.echo</span><span class="p-ver">0.5.1</span></div>
+        <p>最小回声演示，但功能齐全：两条命令、工具栏按钮、配置项、四种事件、LLM 工具与 UI 面板。读代码从这里开始。</p>
+        <div class="p-meta"><span class="pill">全平台</span><span class="pill">最佳入门</span></div>
+      </div>
+      <div class="p-card">
+        <div class="p-top"><span class="p-id">plugin-template</span><span class="p-ver">1.0.1</span></div>
+        <p>新插件脚手架（ID 为 <span class="inline-code">com.example.template</span>）：双语清单、RPC 示例、浅深主题与中英双语的 UI 范式，直接复制改名即可开工。</p>
+        <div class="p-meta"><span class="pill">全平台</span><span class="pill on">从这里开始</span></div>
+      </div>
+    </div>
+
+    <div class="note warn" style="margin-top:20px">
+      <b>非插件的三个公共件：</b><code>market/index.json</code> 是市场索引（由 <code>scripts/build-market-index.js</code> 生成，不要手改）；
+      <code>PLUGINS*.md</code> 是开发指南；<code>docs/overview.html</code> 是本页。索引脚本只扫含 <code>manifest.json</code> 的目录，因此 <code>docs/</code> 不会污染索引。
+    </div>
+  </section>
+
+  <!-- 04 -->
+  <section id="flow">
+    <div class="eyebrow">04 — 运行链路</div>
+    <h2>输入一条 <span style="font-family:var(--mono);font-size:.85em">/echo 你好</span> 之后发生了什么</h2>
+    <p class="lead">宿主按需拉起进程（不是开机全启），空闲 5 分钟后回收；<span class="inline-code">keepAlive: true</span> 的插件常驻。命令调用 30 秒超时，握手 5 秒超时。</p>
+
+    <div class="flow">
+      <div class="step">
+        <div class="num">01</div>
+        <div><h4>对话路由到插件</h4><p>宿主解析 <code>/echo 你好</code>，或用户在命令面板搜索后执行。插件未启动则先拉起 <code>node plugin.js</code>。</p></div>
+      </div>
+      <div class="step">
+        <div class="num">02</div>
+        <div><h4>initialize 握手（5s）</h4><p>宿主下发 <code>apiVersion / pluginId / dir / config / language</code>；插件回 <code>{ok:true}</code>。配置已在宿主侧解密，语言决定插件内文案。</p></div>
+      </div>
+      <div class="step">
+        <div class="num">03</div>
+        <div><h4>command.invoke（30s）</h4><p><code>{id, method:'command.invoke', params:{name:'echo', args:{text:'你好'}}}</code> —— 插件在这里干正事。</p></div>
+      </div>
+      <div class="step">
+        <div class="num">04</div>
+        <div><h4>回包写 stdout</h4><p>插件输出 <code>{id, result:{text:'回声，你好', speak:false}}</code>；<code>speak:true</code> 触发 TTS 朗读。</p></div>
+      </div>
+      <div class="step">
+        <div class="num">05</div>
+        <div><h4>可选：插件反向请求</h4><p>插件可主动发 <code>notify</code>（气泡，需 <code>permissions</code> 声明）、<code>open</code>（打开自己的子页面，如贴图窗）、<code>translate</code>（送文本进宿主翻译窗口）。</p></div>
+      </div>
+      <div class="step">
+        <div class="num">06</div>
+        <div><h4>面板走另一条桥</h4><p><code>ui/index.html</code> 在沙箱 iframe 里 <code>postMessage({vrc:true,type:'invoke',...})</code>，只能调用本插件清单里声明过的命令。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 -->
+  <section id="run">
+    <div class="eyebrow">05 — 怎么跑起来</div>
+    <h2>四步跑通</h2>
+    <p class="lead">仓库里没有 <span class="inline-code">package.json</span>、没有构建步骤、没有 npm install —— 因为每个插件就是「一个 JS 文件 + 一个清单」，由宿主直接执行。</p>
+
+    <div class="cols-2" style="margin-bottom:18px">
+      <div class="card">
+        <h3>前置条件</h3>
+        <p style="margin-bottom:10px">
+          <span class="pill on">Node.js ≥ 18</span> 在 PATH 中（本机实测 v26.15.1）<br>
+          <span class="pill">宿主 NowQsVRMCompanion v0.109+</span> 才能真正安装界面与面板<br>
+          <span class="pill">nowqs.screen</span> 另需 ffmpeg / tesseract-ocr / xclip 等系统工具
+        </p>
+      </div>
+      <div class="card">
+        <h3>先只验证 sidecar（不需要宿主）</h3>
+        <p>手工喂一行 initialize，看它是否回一行 JSON。这一步过了，宿主一定能握手成功。</p>
+      </div>
+    </div>
+
+    <div class="code">
+      <div class="code-bar"><span>1 · 验证 sidecar 能否握手</span><button class="copy">复制</button></div>
+      <pre><span class="p"># PowerShell / bash 均可：喂一行 JSON，期望输出 {"id":1,"result":{"ok":true}}</span>
+'{"id":1,"method":"initialize","params":{}}' | node plugin-template/plugin.js
+
+<span class="p"># 顺手做个语法检查</span>
+node --check demo.echo/plugin.js</pre>
+    </div>
+
+    <div class="code">
+      <div class="code-bar"><span>2 · 把插件放进宿主插件目录</span><button class="copy">复制</button></div>
+      <pre><span class="p"># Windows</span>
+%APPDATA%\NowQsVRMCompanion\plugins\nowqs.notes\
+<span class="p"># Linux（遵循 XDG_CONFIG_HOME）</span>
+~/.config/NowQsVRMCompanion/plugins/nowqs.notes/
+<span class="p"># macOS</span>
+~/Library/Application Support/NowQsVRMCompanion/plugins/nowqs.notes/</pre>
+    </div>
+
+    <div class="code">
+      <div class="code-bar"><span>3 · 在宿主里启用并调试</span><button class="copy">复制</button></div>
+      <pre><span class="p"># 打开主程序 → 插件管理 → 已安装 → 刷新 → 勾选启用</span>
+<span class="p"># 对话里直接调用：</span>
+/echo 你好
+<span class="p"># 或按 Ctrl+Shift+Space 打开命令面板搜索插件命令</span>
+<span class="p"># 要看到插件 stderr 日志：在主程序仓库以 debug 模式构建运行</span>
+go build -o bin\debug.exe . ; bin\debug.exe</pre>
+    </div>
+
+    <div class="code">
+      <div class="code-bar"><span>4 · 改了插件之后：重新生成市场索引</span><button class="copy">复制</button></div>
+      <pre><span class="p"># 先改 manifest.json 的 version，再补 market.json 的 tags/changelog</span>
+node scripts/build-market-index.js
+<span class="p"># 输出：wrote market/index.json with N plugins</span></pre>
+    </div>
+
+    <h3 style="margin:32px 0 12px;font-size:17px">四种安装方式，按场景选</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th style="width:120px">方式</th><th>做法</th><th style="width:180px">适合</th></tr></thead>
+        <tbody>
+          <tr><td>插件市场</td><td>插件管理 → 插件市场 → 一键安装 / 更新（从 <code>market/index.json</code> 拉取）</td><td>普通用户</td></tr>
+          <tr><td>复制目录</td><td>把插件目录整体拷进 <code>plugins\</code>，重启或点刷新</td><td>本地试用</td></tr>
+          <tr><td>zip 安装</td><td>压缩插件目录（<code>manifest.json</code> 在根或单层子目录），已安装页「安装 zip」</td><td>分发 / 离线</td></tr>
+          <tr><td>开发调试</td><td>直接改仓库文件，复制或链接到插件目录；以 <code>plugin-template</code> 为起点</td><td>写插件的人</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note" style="margin-top:18px">
+      <b>数据与升级互不干扰：</b>用户数据在宿主配置目录下的 <code>plugin-data/&lt;插件 ID&gt;/</code>，升级只替换
+      <code>manifest.json</code> / <code>plugin.js</code> / <code>ui/</code> 等程序文件；卸载默认保留配置与该数据目录。
+    </div>
+  </section>
+
+  <!-- 06 -->
+  <section id="faq">
+    <div class="eyebrow">06 — 易踩的坑</div>
+    <h2>写插件前先看这几条</h2>
+    <p class="lead">多数「插件不显示 / 面板空白 / 命令没响应」都能在这张表里找到答案。</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th style="width:220px">现象</th><th>原因与解法</th></tr></thead>
+        <tbody>
+          <tr><td>插件列表里没有</td><td>目录层级不对、<code>manifest.json</code> 解析失败，或 <code>id</code> 含非法字符（只允许 <code>[A-Za-z0-9._-]</code>）</td></tr>
+          <tr><td>能看到但启用不了</td><td><code>apiVersion</code> 不是 <code>"1"</code>，或 <code>entry.command</code> 缺失、Node 不在 PATH 中</td></tr>
+          <tr><td><code>/cmd</code> 毫无响应</td><td>没在 5 秒内回 <code>initialize</code>，或 <b>日志写进了 stdout</b> 破坏 JSON 流（日志一律走 stderr）</td></tr>
+          <tr><td>面板一片空白</td><td>HTML 引用了相对资源（必须单文件内联），或没发 <code>postMessage({vrc:true,type:'ready'})</code></td></tr>
+          <tr><td>快捷键不生效</td><td>被别的程序占用、插件被禁用，或设置页保存后冲突未被确认</td></tr>
+          <tr><td>Windows 专属功能在 Mac 上点了没反应</td><td><code>platforms</code> 声明的平台才会启动进程；跨平台插件须对未移植能力返回可读提示而不是静默失败</td></tr>
+          <tr><td>切语言后界面残留旧文案</td><td>静态文案随 <code>init</code> 刷新，动态渲染还要监听 <code>language</code> 消息按当前语言重渲染</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="cols-3" style="margin-top:20px">
+      <div class="card">
+        <h3>超时三档</h3>
+        <p>握手 5s · 命令 30s · <code>chat.before_send</code> 300ms/插件。空闲 5 分钟回收进程，<code>keepAlive</code> 则常驻。</p>
+      </div>
+      <div class="card">
+        <h3>权限四项</h3>
+        <p><code>notify</code>（气泡）· <code>translate</code>（送翻译窗）· <code>ui.panel</code>（面板/子页）· <code>network</code>（仅声明+审计）。</p>
+      </div>
+      <div class="card">
+        <h3>安全边界</h3>
+        <p>面板在 <code>sandbox="allow-scripts allow-forms"</code> 的 iframe 中，无 same-origin；<code>invoke</code> 只能调清单里声明过的命令；secret 配置加密落盘。</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>来源：README.zh-CN.md · PLUGINS.zh-CN.md · 各插件 manifest</span>
+    <span>
+      <a href="../README.zh-CN.md">README</a> ·
+      <a href="../PLUGINS.zh-CN.md">开发指南</a> ·
+      <a href="../market/index.json">市场索引</a>
+    </span>
+  </footer>
+</main>
+
+<script>
+  // 代码复制
+  document.querySelectorAll('.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var block = btn.closest('.code')
+      var text = block ? block.querySelector('pre').innerText : ''
+      var done = function () {
+        btn.textContent = '已复制'
+        btn.classList.add('done')
+        setTimeout(function () { btn.textContent = '复制'; btn.classList.remove('done') }, 1500)
+      }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done, function () {})
+      } else {
+        var ta = document.createElement('textarea')
+        ta.value = text
+        document.body.appendChild(ta)
+        ta.select()
+        try { document.execCommand('copy'); done() } catch (e) {}
+        document.body.removeChild(ta)
+      }
+    })
+  })
+
+  // 滚动进入淡入
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) {
+          en.target.style.opacity = 1
+          en.target.style.transform = 'none'
+          io.unobserve(en.target)
+        }
+      })
+    }, { threshold: 0.08 })
+    document.querySelectorAll('section, .stat, .p-card').forEach(function (el) {
+      el.style.opacity = 0
+      el.style.transform = 'translateY(14px)'
+      el.style.transition = 'opacity .55s ease, transform .55s ease'
+      io.observe(el)
+    })
+  }
+</script>
+</body>
+</html>

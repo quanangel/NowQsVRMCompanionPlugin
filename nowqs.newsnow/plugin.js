@@ -25,6 +25,7 @@ const DEFAULTS = {
   enabledSources: '',
   cacheMinutes: '30',
   minIntervalMinutes: '2',
+  autoRefreshMinutes: '0',
   maxItemsPerSource: '20',
   autoSpeak: false,
   apiBaseUrl: '',
@@ -112,6 +113,8 @@ function normalizeSettings(patch) {
       out[k] = String(numVal(v, 30, 1, 1440))
     } else if (k === 'minIntervalMinutes') {
       out[k] = String(numVal(v, 2, 1, 240))
+    } else if (k === 'autoRefreshMinutes') {
+      out[k] = String(numVal(v, 0, 0, 1440))
     } else if (k === 'maxItemsPerSource') {
       out[k] = String(numVal(v, 20, 1, 30))
     } else if (k === 'autoSpeak') {
@@ -307,6 +310,9 @@ async function doFetchOne(id) {
 
   if (s.customUrl) return cleanItems(H.parseRSS(await H.fetchText(s.customUrl, {}, 9000)))
   if (hasFetcher(id)) return cleanItems(await FETCHERS[id]())
+  if (!apiBase()) {
+    throw new Error(m('该数据源没有直连抓取，请在设置中填写「NewsNow API 兜底地址」', 'No direct fetcher for this source; set a NewsNow API fallback URL in Settings'))
+  }
   return (await fetchViaApi(id)).items
 }
 
@@ -410,10 +416,10 @@ async function mapLimit(ids, limit, fn) {
 async function getColumn(column, force = false, maxSources = 18) {
   const col = column || config.defaultColumn || 'all'
   const ids = idsForColumn(col).slice(0, maxSources)
-  // 总预算 12s，确保 8 并发多批抓取仍在宿主 command.invoke 30s 超时内返回
-  const deadline = Date.now() + 12000
+  // 总预算 15s，确保 8 并发多批抓取仍在宿主 command.invoke 30s 超时内返回
+  const deadline = Date.now() + 15000
   const results = await mapLimit(ids, 8, async (id) => {
-    const budget = Math.max(1500, Math.min(12000, deadline - Date.now()))
+    const budget = Math.max(1500, Math.min(15000, deadline - Date.now()))
     const r = await fetchOne(id, force, budget)
     return { id, status: r.status, updated: r.updated, items: r.items, error: '' }
   })
@@ -880,7 +886,7 @@ async function handleCommand(name, args) {
   const text = String(a.text || '').trim()
 
   if (name === 'nn_ui_state') {
-    return { ok: true, language: LANG, column: PREFS.column || config.defaultColumn || 'all', cacheMinutes: numConfig('cacheMinutes', 30, 1, 1440), minIntervalMinutes: numConfig('minIntervalMinutes', 2, 1, 240), apiFallback: Boolean(apiBase()), localFetchers: Object.keys(FETCHERS).filter((k) => !catalog.sources[k] || !catalog.sources[k].redirect).length, focus: PREFS.focus }
+    return { ok: true, language: LANG, column: PREFS.column || config.defaultColumn || 'all', cacheMinutes: numConfig('cacheMinutes', 30, 1, 1440), minIntervalMinutes: numConfig('minIntervalMinutes', 2, 1, 240), autoRefreshMinutes: numConfig('autoRefreshMinutes', 0, 0, 1440), apiFallback: Boolean(apiBase()), localFetchers: Object.keys(FETCHERS).filter((k) => !catalog.sources[k] || !catalog.sources[k].redirect).length, focus: PREFS.focus }
   }
 
   if (name === 'nn_ui_sources') {
@@ -951,10 +957,10 @@ async function handleCommand(name, args) {
     warmDragHelper()
     try {
       const r = await fetchOne(sid, Boolean(a.force))
-      return { ok: true, source: sourceInfo(sid), status: r.status, updated: r.updated, items: r.items, message: '' }
+      return { ok: true, source: sourceInfo(sid), status: r.status, updated: r.updated, items: r.items, message: '', autoRefreshMinutes: numConfig('autoRefreshMinutes', 0, 0, 1440) }
     } catch (e) {
       const cached = CACHE[sid]
-      return { ok: false, source: sourceInfo(sid), status: 'cache', updated: cached ? cached.updated : 0, items: cached && cached.items ? cached.items : [], message: e.message }
+      return { ok: false, source: sourceInfo(sid), status: 'cache', updated: cached ? cached.updated : 0, items: cached && cached.items ? cached.items : [], message: e.message, autoRefreshMinutes: numConfig('autoRefreshMinutes', 0, 0, 1440) }
     }
   }
 

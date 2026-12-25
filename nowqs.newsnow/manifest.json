@@ -5,11 +5,11 @@
     "zh": "NewsNow 热榜",
     "en": "NewsNow Trends"
   },
-  "version": "1.0.23",
+  "version": "1.0.25",
   "apiVersion": "1",
   "description": {
-    "zh": "实时热榜聚合阅读：面板内以卡片列出新闻数据源，每个源可单独弹窗查看完整榜单，支持栏目筛选、搜索、刷新与关注；基于 newsnow 源定义与抓取器，并支持 apiBaseUrl 兜底",
-    "en": "Real-time trending news reader: source cards in a panel, each source opens in its own window with the full ranked list, plus column filters, search, refresh and favorites; powered by newsnow source definitions and fetchers with apiBaseUrl fallback"
+    "zh": "实时热榜聚合阅读：面板内以卡片列出新闻数据源，每个源可单独弹窗查看完整榜单，支持栏目筛选、搜索、刷新与关注；基于 newsnow 源定义，52 个数据源全部内置直连抓取器，并保留 apiBaseUrl 兜底",
+    "en": "Real-time trending news reader: source cards in a panel, each source opens in its own window with the full ranked list, plus column filters, search, refresh and favorites; powered by newsnow source definitions with built-in direct fetchers for all 52 sources and an apiBaseUrl fallback"
   },
   "author": "NowQs",
   "entry": {
@@ -80,6 +80,18 @@
       "description": {
         "zh": "自适应抓取的下限，避免频繁请求触发源站限流",
         "en": "Lower bound of adaptive fetch interval to avoid rate limiting"
+      }
+    },
+    "autoRefreshMinutes": {
+      "type": "string",
+      "label": {
+        "zh": "弹窗强制刷新间隔（分钟）",
+        "en": "Pop-out force-refresh interval (minutes)"
+      },
+      "default": "0",
+      "description": {
+        "zh": "0 表示关闭；大于 0 时，数据源弹窗每 N 分钟强制联网抓取一次，忽略缓存与最小间隔",
+        "en": "0 disables it; when greater than 0, a source pop-out force-fetches every N minutes, ignoring cache and min interval"
       }
     },
     "maxItemsPerSource": {

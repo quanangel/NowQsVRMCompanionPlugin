@@ -151,7 +151,7 @@ async function fetchRaw(url, opts = {}, timeoutMs = 10000) {
   const timer = setTimeout(() => ac.abort(), timeoutMs)
   try {
     const res = await fetch(url, { method: opts.method || 'GET', headers, body: opts.body, signal: ac.signal, redirect: 'follow' })
-    if (!res.ok) throw new Error(`HTTP ${res.status} for ${new URL(url).hostname}`)
+    if (!res.ok && !opts.allowError) throw new Error(`HTTP ${res.status} for ${new URL(url).hostname}`)
     const buffer = Buffer.from(await res.arrayBuffer())
     return { ok: true, status: res.status, headers: res.headers, buffer, text: () => buffer.toString('utf8') }
   } finally {
@@ -224,6 +224,7 @@ module.exports = {
   stripTags,
   decodeGBK,
   parseRelativeDate,
+  fetchRaw,
   fetchText,
   fetchJson,
   fetchBuffer,

@@ -201,6 +201,7 @@ let currentColumn = 'all'
 let filterText = ''
 let view = 'cards'
 let srcTimer = null
+let sourceAutoMinutes = 0
 let settings = null
 let settingSources = []
 let settingEnabled = {}
@@ -496,29 +497,47 @@ async function loadList(force) {
   }
 }
 
-async function loadSource(id, force) {
+// 弹窗自动更新调度：设置「弹窗强制刷新间隔」（autoRefreshMinutes）> 0 时，每 N 分钟强制联网抓取；
+// 否则沿用默认逻辑：每 2 分钟检查一次，缓存超过有效期（cacheMinutes）才会真正重新抓取。
+function scheduleSourceRefresh() {
+  if (srcTimer) clearTimeout(srcTimer)
+  srcTimer = null
+  if (route.page !== 'source' || !booted) return
+  const force = sourceAutoMinutes > 0
+  const delay = (force ? sourceAutoMinutes : 2) * 60000
+  srcTimer = setTimeout(() => {
+    srcTimer = null
+    if (route.page !== 'source' || !booted) return
+    void loadSource(route.id, force, true).finally(scheduleSourceRefresh)
+  }, delay)
+}
+
+async function loadSource(id, force, silent) {
+  const quiet = Boolean(silent)
+  const loud = force && !quiet
   const btn = document.querySelector('#source-card [data-act="refresh"]')
-  if (force) {
+  if (loud) {
     showStatus('src-status', m('正在刷新…', 'Refreshing...'))
     if (btn) btn.classList.add('busy')
   }
   try {
     const r = await invoke('nn_ui_source_items', { sourceId: id, force: Boolean(force) })
+    if (r && typeof r.autoRefreshMinutes === 'number') sourceAutoMinutes = r.autoRefreshMinutes
     if (r.ok) {
       const msg = m(`已刷新 · ${(r.items || []).length} 条`, `Refreshed · ${(r.items || []).length} items`)
-      if (force) { showStatus('src-status', msg, 4000); toast(msg) }
+      if (loud) { showStatus('src-status', msg, 4000); toast(msg) }
     } else {
       const msg = m(`刷新失败：${briefError(r.message)}`, `Refresh failed: ${briefError(r.message)}`)
-      if (force) { showStatus('src-status', msg, 4000); toast(msg) }
-      else if (r.message) toast(r.message)
+      if (loud) { showStatus('src-status', msg, 4000); toast(msg) }
+      else if (r.message && !quiet) toast(r.message)
     }
     renderSource(r)
   } catch (e) {
     $('source-card').innerHTML = `<div class="empty">${esc(e.message)}</div>`
     fitSourceWindow()
-    if (force) showStatus('src-status', briefError(e.message), 4000)
+    if (loud) showStatus('src-status', briefError(e.message), 4000)
   } finally {
-    if (force) btn.classList.remove('busy')
+    if (loud) btn.classList.remove('busy')
   }
 }
 
@@ -597,7 +616,7 @@ function openSource(id) {
 }
 
 const SETTINGS_DEFAULTS = {
-  defaultColumn: 'all', enabledSources: '', cacheMinutes: '30', minIntervalMinutes: '2',
+  defaultColumn: 'all', enabledSources: '', cacheMinutes: '30', minIntervalMinutes: '2', autoRefreshMinutes: '0',
   maxItemsPerSource: '20', autoSpeak: false, apiBaseUrl: '', proxyUrl: '', customRss: '',
 }
 
@@ -606,6 +625,7 @@ function settingFields() {
     { key: 'defaultColumn', label: m('默认栏目', 'Default column'), type: 'select', options: Object.keys(columns), optLabel: colName, hint: m('面板启动时展示的栏目', 'Column shown when the panel opens') },
     { key: 'cacheMinutes', label: m('缓存有效期（分钟）', 'Cache TTL (minutes)'), type: 'number', min: 1, max: 1440, hint: m('有效期内复用缓存，1–1440', 'Reuse cache within this window, 1–1440') },
     { key: 'minIntervalMinutes', label: m('最小抓取间隔（分钟）', 'Min fetch interval (minutes)'), type: 'number', min: 1, max: 240, hint: m('自适应抓取下限，1–240', 'Lower bound of adaptive fetch interval, 1–240') },
+    { key: 'autoRefreshMinutes', label: m('弹窗强制刷新间隔（分钟）', 'Pop-out force-refresh interval (minutes)'), type: 'number', min: 0, max: 1440, hint: m('0=关闭；大于 0 时弹窗每 N 分钟强制联网刷新一次（忽略缓存），1–1440', '0 = off; N > 0 force-fetches the pop-out every N minutes, ignoring cache, 1–1440') },
     { key: 'maxItemsPerSource', label: m('单源条目上限', 'Max items per source'), type: 'number', min: 1, max: 30, hint: m('每个源最多保留条数，1–30', 'Items kept per source, 1–30') },
     { key: 'autoSpeak', label: m('自动朗读命令结果', 'Speak command results'), type: 'bool', hint: m('斜杠命令摘要是否触发 TTS', 'Whether slash command summaries trigger TTS') },
     { key: 'apiBaseUrl', label: m('NewsNow API 兜底地址', 'NewsNow API fallback URL'), type: 'text', placeholder: 'https://newsnow.busiyi.world', hint: m('本地无抓取器或抓取失败时兜底', 'Fallback when no local fetcher or fetch fails') },
@@ -763,8 +783,7 @@ async function boot(d) {
       setTimeout(() => { shapeSourceWindow(false) }, 1200)
     }
     await loadSource(route.id, false)
-    if (srcTimer) clearInterval(srcTimer)
-    srcTimer = setInterval(() => { void loadSource(route.id, false) }, 120000)
+    scheduleSourceRefresh()
   } else if (route.page === 'settings') {
     await openSettings()
   } else {
