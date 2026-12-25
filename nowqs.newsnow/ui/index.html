@@ -115,10 +115,17 @@ body[data-theme="dark"] .field .hint, body[data-theme="dark"] .st-tag { color: #
 body[data-theme="dark"] .field textarea, body[data-theme="dark"] select { color: #e6ebf7; background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.13); }
 body[data-theme="dark"] .src-toggle { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.08); }
 /* 单源弹窗：以内容为窗口（无宿主标题栏），卡片铺满窗口并由系统按圆角裁剪窗口外轮廓
-   （见 nn_ui_shape_window），不出现窗口四角的彩色边框；内容在卡片内滚动 */
+   （见 nn_ui_shape_window），不出现窗口四角的彩色边框；内容在卡片内滚动。
+   窗口页底色跟卡片同色（含数据源色调），系统裁剪圆角与 CSS 圆角之间若差 1px 也不会露出白角 */
 body[data-page="source"] { padding: 0; gap: 0; overflow: hidden; height: 100vh; background: #fafbff; }
 body[data-theme="dark"][data-page="source"] { background: #0e111a; }
-body[data-page="source"] #page-source { height: 100%; min-height: 0; overflow: hidden; }
+body[data-page="source"] #page-source {
+  position: fixed; inset: 0; height: auto; min-height: 0; overflow: hidden;
+  background: linear-gradient(var(--tone-bg, transparent), var(--tone-bg, transparent)), #fafbff;
+}
+body[data-theme="dark"][data-page="source"] #page-source {
+  background: linear-gradient(var(--tone-bg, transparent), var(--tone-bg, transparent)), #141927;
+}
 body[data-page="source"] #source-card {
   height: 100%; width: 100%; overflow: hidden;
   display: flex; flex-direction: column;
@@ -446,7 +453,10 @@ function renderSource(data) {
   // 弹窗只保留宿主窗口标题，内容与数据源列表中的卡片完全同构
   setTitle(name)
   shapeSourceWindow()
-  $('source-card').className = `card tone-${toneOf(merged)}`
+  const tone = toneOf(merged)
+  // 弹窗页底色跟随数据源色调（与卡片、卡片头同一底色），圆角外侧不再露出白底
+  $('page-source').className = `tone-${tone}`
+  $('source-card').className = `card tone-${tone}`
   $('source-card').innerHTML = `${cardHeadHtml(merged, { open: false, sourceView: true })}
     <div class="inner">${itemRows(data.items || [], true)}</div>
     ${data.message ? `<div class="empty" style="padding:6px 0;flex:none">${esc(data.message)}</div>` : ''}
@@ -927,7 +937,10 @@ document.addEventListener('pointerdown', (e) => {
   draggingWindow = true
   dragLastMove = 0
   head.classList.add('dragging')
-  invoke('nn_ui_drag_begin', { title: currentTitle }).catch(() => {})
+  // 拖动由 sidecar 的 Win32 辅助进程完成；失败时提示原因，不再静默（否则表现为“拖不动”）
+  invoke('nn_ui_drag_begin', { title: currentTitle }).then((r) => {
+    if (r && r.ok === false && r.message) toast(r.message)
+  }).catch(() => {})
   e.preventDefault()
 })
 window.addEventListener('pointermove', () => {

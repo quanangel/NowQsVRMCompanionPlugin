@@ -12,7 +12,7 @@
 |------|---------|------|------|------|
 | [`nowqs.screen`](nowqs.screen/) | `nowqs.screen` | 1.24.1 | Windows / Linux / macOS | 截屏（确认后自动复制到剪贴板）、贴图、离线 OCR、屏幕翻译、录屏 + 编辑器（Linux 已移植核心链路；macOS 已移植截屏/标注/贴图/OCR/翻译/搜图核心链，首次需屏幕录制授权；摄像头/光标击键提示/滚动截屏待移植） |
 | [`nowqs.audiostation`](nowqs.audiostation/) | `nowqs.audiostation` | 1.2.4 | 全平台 | Audio Station 播放器：在面板内播放群晖 NAS Audio Station 与本机音乐，支持面板内设置 NAS、共享/个人/本地曲库、自建歌单、搜索与专辑 |
-| [`nowqs.newsnow`](nowqs.newsnow/) | `nowqs.newsnow` | 1.0.25 | 全平台 | NewsNow 热榜：面板内实时热榜聚合阅读，单源独立弹窗，支持栏目筛选、搜索、刷新与关注；52 个数据源全部内置直连抓取器，并保留 `apiBaseUrl` 兜底与自定义 RSS |
+| [`nowqs.newsnow`](nowqs.newsnow/) | `nowqs.newsnow` | 1.0.26 | 全平台 | NewsNow 热榜：面板内实时热榜聚合阅读，单源独立弹窗，支持栏目筛选、搜索、刷新与关注；52 个数据源全部内置直连抓取器，并保留 `apiBaseUrl` 兜底与自定义 RSS |
 | [`nowqs.notes`](nowqs.notes/) | `nowqs.notes` | 2.0.0 | 全平台 | Markdown 便签 + 面板 UI（「窗口」独立显示 / 独立编辑窗；记录 189 拆分自原便签待办提醒） |
 | [`nowqs.todos`](nowqs.todos/) | `nowqs.todos` | 1.0.0 | 全平台 | 待办清单：截止日期、优先级、完成状态 + 面板 UI |
 | [`nowqs.reminders`](nowqs.reminders/) | `nowqs.reminders` | 1.0.0 | 全平台 | 定时提醒：到点气泡与对话通知、可选朗读 + 面板 UI |
@@ -43,6 +43,7 @@
 - 记录 218 增补（`nowqs.screen` 1.24.1）：macOS 面板经 JXA `bindFunction` 调用 `CGPreflightScreenCaptureAccess` 预检屏幕录制授权（不弹窗、不修改系统设置），已授权时自动隐藏授权提示与「打开系统设置」按钮（未授权或探测失败时仍显示）；`screen_board` 新增 `screenPerm` 字段，预检结果缓存 5s 避免面板轮询频繁拉起 `osascript`，授权状态变化写入 `capture-debug.log`；截屏失败时清除缓存强制重新预检；同步 `manifest.json` / `market.json` 并重新生成市场索引。
 - 记录 218 增补（`nowqs.newsnow` 1.0.24）：为原先仅依赖 `apiBaseUrl` 兜底的 36 个数据源补齐内置直连抓取器（酷安、MKTNews、36氪人气榜、抖音、虎扑、懂球帝、AIHOT、贴吧、今日头条、卫星通讯社、参考消息、远景论坛、财联社深度/热门、雪球、格隆汇、法布财经、Solidot、Product Hunt、快手、靠谱新闻、金十数据、百度热搜、牛客、少数派、稀土掘金、凤凰网、虫部落、豆瓣电影、Steam、腾讯新闻、Freebuf、腾讯视频、爱奇艺），联合早报改用官网实时版块，52 个非跳转数据源现已全部具备本地抓取器；面板栏抓取总预算由 12s 提到 15s；无抓取器且未配置兜底的源改为返回明确错误而非空结果，`http.fetchRaw` 支持 `allowError` 并对外导出；同步 `manifest.json` / `market.json` 并重新生成市场索引。
 - 记录 218 增补（`nowqs.newsnow` 1.0.25）：新增「弹窗强制刷新间隔（分钟）」设置项（`autoRefreshMinutes`，默认 `0` 表示关闭，可填 0–1440）：大于 0 时，数据源弹窗每 N 分钟强制联网抓取一次并更新列表，绕过缓存有效期与最小抓取间隔，过程静默（不弹「正在刷新」提示与 toast、不打断滚动），弹窗保持打开时于下次取数自动生效；`0` 保持原有行为（每 2 分钟检查一次，缓存过期才真正抓取）；`nn_ui_source_items` / `nn_ui_state` 会返回当前生效的 `autoRefreshMinutes`；同步 `manifest.json` / `market.json` 并重新生成市场索引。
+- 记录 218 增补（`nowqs.newsnow` 1.0.26）：修复数据源弹窗两个 UI 缺陷。① 拖动失效——无边框弹窗的圆角裁剪与拖动共用一个命令/状态文件（sidecar RPC 并发），按下未聚焦弹窗时「聚焦→裁剪」与「pointerdown→拖动」互相覆盖，拖动指令丢失、2.5s 超时后还会 `stopDragHelper()` 杀掉常驻辅助进程（下次拖动要重新 `Add-Type` 编译约 1s，手已松开），表现为窗口拖不动；现改为裁剪与拖动各自独立的命令/状态文件，拖动超时不再结束辅助进程，`Find-Target` 在标题匹配失败时依次回落到「前台 520×640 弹窗」（`IsPopupSized`，按窗口 DPI 换算）与「最近裁剪过的弹窗」，宿主 `init` 改写子窗标题时也能拖；拖动失败经 toast 提示原因，不再静默。② 圆角白角——`CreateRoundRectRgn` 的 w/h 是圆角椭圆直径，原先直接传 CSS 半径 16，窗口实际只裁成 8px 圆角，卡片 16px 圆角外侧露出 `body` 底色（浅色 `#fafbff`、深色 `#0e111a`）；现按 `radius × 2` 裁剪，并把弹窗页底色（`#page-source` 固定铺满窗口）改为与卡片、卡片头同一套「数据源色调 + 底色」渐变，深色主题复用 `body[data-theme="dark"] .tone-*` 变量，圆角处不再有白边；同步 `manifest.json` / `market.json` 并重新生成市场索引。
 
 ## 环境要求
 

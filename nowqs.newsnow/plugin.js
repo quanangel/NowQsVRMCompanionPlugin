@@ -545,6 +545,8 @@ function formatItems(items, sourceName, limit) {
 // 拖动时只写命令文件，避免每次按下都重新启动 PowerShell 编译导致 1s+ 延迟、松手还没开始动。
 const DRAG_PS = `$stateFile = '__STATE__'
 $cmdFile = '__CMD__'
+$shapeState = '__SHAPE_STATE__'
+$shapeCmd = '__SHAPE_CMD__'
 $parentPid = __PID__
 $tick = 0
 Add-Type -TypeDefinition @'
@@ -596,10 +598,21 @@ public static class NNRawDrag {
     return partial;
   }
   public static bool LeftButtonDown() { return (GetAsyncKeyState(0x01) & 0x8000) != 0; }
+  // CreateRoundRectRgn 的 w/h 是圆角椭圆的直径，而 CSS border-radius 是半径：
+  // 直接传半径会把窗口裁得比卡片圆角更“方”，卡片圆角外侧就露出一圈页面底色（浅色主题下是白角）
   public static bool RoundWindow(IntPtr h, int w, int height, int radius) {
-    IntPtr rgn = CreateRoundRectRgn(0, 0, w + 1, height + 1, radius, radius);
+    int d = Math.Max(2, radius * 2);
+    IntPtr rgn = CreateRoundRectRgn(0, 0, w + 1, height + 1, d, d);
     if (rgn == IntPtr.Zero) return false;
     return SetWindowRgn(h, rgn, true) != 0;
+  }
+  // 弹窗固定 520x640（CSS 像素），按窗口 DPI 换算后判断“前台窗口是不是我们的弹窗”
+  public static bool IsPopupSized(IntPtr h) {
+    RECT r;
+    if (!GetWindowRect(h, out r)) return false;
+    double s = DpiOf(h) / 96.0;
+    int ew = (int)Math.Round(520 * s), eh = (int)Math.Round(640 * s);
+    return Math.Abs((r.Right - r.Left) - ew) <= 4 && Math.Abs((r.Bottom - r.Top) - eh) <= 4;
   }
   [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X; public int Y; }
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
@@ -607,6 +620,14 @@ public static class NNRawDrag {
 '@
 [void][NNRawDrag]::EnablePerMonitorDpi()
 $shapeWatch = New-Object System.Collections.ArrayList
+# 最近一次被裁剪圆角的弹窗窗口：标题被宿主改写时用它兜底定位
+$lastShaped = [IntPtr]::Zero
+function Test-ShapedWnd($h) {
+  if ($h -eq [IntPtr]::Zero) { return $false }
+  if (-not [NNRawDrag]::IsWindow($h)) { return $false }
+  if (-not [NNRawDrag]::IsWindowVisible($h)) { return $false }
+  return -not [NNRawDrag]::IsIconic($h)
+}
 function Find-Target([string]$expect) {
   $h = [NNRawDrag]::GetForegroundWindow()
   $r = New-Object NNRawDrag+RECT
@@ -618,73 +639,91 @@ function Find-Target([string]$expect) {
     $short = $expect.Split([char]0x00B7)[0].Trim()
     if ($t -ne $expect -and -not $t.Contains($short)) {
       $found = [NNRawDrag]::FindByTitle($expect, $short)
-      if ($found -eq [IntPtr]::Zero) { return $null }
-      $h = $found
-      [void][NNRawDrag]::GetWindowRect($h, [ref]$r)
+      if ($found -ne [IntPtr]::Zero) {
+        $h = $found
+        [void][NNRawDrag]::GetWindowRect($h, [ref]$r)
+      } elseif ([NNRawDrag]::IsPopupSized($h)) {
+        # 前台窗口就是本次按下所在的弹窗（宿主 init 会把子窗口标题重设为插件面板标题，
+        # 标题对不上时按 520x640 的弹窗尺寸认定，避免“未找到对应弹窗”把拖动挡掉）
+      } elseif (Test-ShapedWnd $script:lastShaped) {
+        # 再回落到最近一次裁剪过圆角的弹窗
+        $h = $script:lastShaped
+        [void][NNRawDrag]::GetWindowRect($h, [ref]$r)
+      } else {
+        return $null
+      }
     }
   }
   return @{ h = $h; r = $r }
 }
-[System.IO.File]::WriteAllText($stateFile, 'READY', [System.Text.Encoding]::ASCII)
+function Write-State([string]$file, [string]$text) {
+  try { [System.IO.File]::WriteAllText($file, $text, [System.Text.Encoding]::ASCII) } catch {}
+}
+# 取走一条命令（读到即删除）；空串表示当前没有新命令
+function Take-Cmd([string]$file) {
+  if (-not (Test-Path -LiteralPath $file)) { return '' }
+  $raw = ''
+  try { $raw = [System.IO.File]::ReadAllText($file, [System.Text.Encoding]::UTF8) } catch { return '' }
+  try { Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue } catch {}
+  return $raw
+}
+Write-State $stateFile 'READY'
 while ($true) {
-  if (Test-Path -LiteralPath $cmdFile) {
-    $raw = ''
-    $readOk = $true
-    try {
-      $raw = [System.IO.File]::ReadAllText($cmdFile, [System.Text.Encoding]::UTF8)
-      Remove-Item -LiteralPath $cmdFile -Force -ErrorAction SilentlyContinue
-    } catch { $readOk = $false }
-    if ($readOk) {
-      $nl = $raw.IndexOf([char]10)
-      $op = if ($nl -ge 0) { $raw.Substring(0, $nl).Trim() } else { $raw.Trim() }
-      $parts = $raw.Split([char]10)
-      $expect = if ($parts.Length -gt 1) { $parts[1].Trim() } else { '' }
-      if ($op -eq 'SHAPE') {
-        # 半径按 CSS 像素传入，物理像素 = 圆角 * 窗口 DPI / 96（150% 缩放下为 1.5 倍）
-        $radius = 16
-        if ($parts.Length -gt 2) { try { $radius = [int]$parts[2].Trim() } catch {} }
-        $tgt = Find-Target $expect
-        if ($null -eq $tgt) {
-          [System.IO.File]::WriteAllText($stateFile, 'MISMATCH', [System.Text.Encoding]::ASCII)
-          continue
-        }
-        $w = [int]($tgt.r.Right - $tgt.r.Left)
-        $hh = [int]($tgt.r.Bottom - $tgt.r.Top)
-        $dpi = [NNRawDrag]::DpiOf($tgt.h)
-        $rpx = [int][Math]::Round($radius * $dpi / 96.0)
-        if ($w -gt 0 -and $hh -gt 0 -and [NNRawDrag]::RoundWindow($tgt.h, $w, $hh, $rpx)) {
-          # 记住该窗口，之后尺寸/DPI 变化时自动按新尺寸重新裁剪（圆角区域自适应窗口）
-          $found = $false
-          for ($i = 0; $i -lt $shapeWatch.Count; $i++) {
-            if ($shapeWatch[$i].h -eq $tgt.h) {
-              $shapeWatch[$i].radius = $radius
-              $shapeWatch[$i].w = $w
-              $shapeWatch[$i].hgt = $hh
-              $shapeWatch[$i].dpi = $dpi
-              $found = $true
-              break
-            }
+  # 圆角裁剪与拖动分别使用独立的命令/状态文件：按下未聚焦弹窗时聚焦会同时触发裁剪、
+  # 拖动指令紧随其后，共用单个文件会互相覆盖，拖动指令丢失就表现为“拖不动窗口”。
+  $raw = Take-Cmd $shapeCmd
+  if ($raw) {
+    $parts = $raw.Split([char]10)
+    $expect = if ($parts.Length -gt 1) { $parts[1].Trim() } else { '' }
+    # 半径按 CSS 像素传入，物理像素 = 圆角 * 窗口 DPI / 96（150% 缩放下为 1.5 倍）
+    $radius = 16
+    if ($parts.Length -gt 2) { try { $radius = [int]$parts[2].Trim() } catch {} }
+    $tgt = Find-Target $expect
+    if ($null -eq $tgt) {
+      Write-State $shapeState 'MISMATCH'
+    } else {
+      $w = [int]($tgt.r.Right - $tgt.r.Left)
+      $hh = [int]($tgt.r.Bottom - $tgt.r.Top)
+      $dpi = [NNRawDrag]::DpiOf($tgt.h)
+      $rpx = [int][Math]::Round($radius * $dpi / 96.0)
+      if ($w -gt 0 -and $hh -gt 0 -and [NNRawDrag]::RoundWindow($tgt.h, $w, $hh, $rpx)) {
+        $lastShaped = $tgt.h
+        # 记住该窗口，之后尺寸/DPI 变化时自动按新尺寸重新裁剪（圆角区域自适应窗口）
+        $found = $false
+        for ($i = 0; $i -lt $shapeWatch.Count; $i++) {
+          if ($shapeWatch[$i].h -eq $tgt.h) {
+            $shapeWatch[$i].radius = $radius
+            $shapeWatch[$i].w = $w
+            $shapeWatch[$i].hgt = $hh
+            $shapeWatch[$i].dpi = $dpi
+            $found = $true
+            break
           }
-          if (-not $found) {
-            [void]$shapeWatch.Add(@{ h = $tgt.h; radius = $radius; w = $w; hgt = $hh; dpi = $dpi })
-          }
-          [System.IO.File]::WriteAllText($stateFile, 'SHAPED', [System.Text.Encoding]::ASCII)
-        } else {
-          [System.IO.File]::WriteAllText($stateFile, 'SHAPEFAIL', [System.Text.Encoding]::ASCII)
         }
-        continue
+        if (-not $found) {
+          [void]$shapeWatch.Add(@{ h = $tgt.h; radius = $radius; w = $w; hgt = $hh; dpi = $dpi })
+        }
+        Write-State $shapeState 'SHAPED'
+      } else {
+        Write-State $shapeState 'SHAPEFAIL'
       }
-      if ($op -eq 'START') {
-        $tgt = Find-Target $expect
-        if ($null -eq $tgt) {
-          [System.IO.File]::WriteAllText($stateFile, 'MISMATCH', [System.Text.Encoding]::ASCII)
-          continue
-        }
+    }
+  }
+  $raw = Take-Cmd $cmdFile
+  if ($raw) {
+    $parts = $raw.Split([char]10)
+    $op = $parts[0].Trim()
+    $expect = if ($parts.Length -gt 1) { $parts[1].Trim() } else { '' }
+    if ($op -eq 'START') {
+      $tgt = Find-Target $expect
+      if ($null -eq $tgt) {
+        Write-State $stateFile 'MISMATCH'
+      } else {
         $h = $tgt.h
         $r0 = $tgt.r
         $p0 = New-Object NNRawDrag+POINT
         [void][NNRawDrag]::GetCursorPos([ref]$p0)
-        [System.IO.File]::WriteAllText($stateFile, 'OK', [System.Text.Encoding]::ASCII)
+        Write-State $stateFile 'OK'
         $lastX = $p0.X; $lastY = $p0.Y
         $upTicks = 0
         while ($true) {
@@ -692,9 +731,9 @@ while ($true) {
           if (Test-Path -LiteralPath $cmdFile) {
             $c = ''
             try { $c = [System.IO.File]::ReadAllText($cmdFile, [System.Text.Encoding]::UTF8).Trim() } catch {}
-            if ($c -eq 'STOP') {
+            if ($c -ne '') {
               try { Remove-Item -LiteralPath $cmdFile -Force -ErrorAction SilentlyContinue } catch {}
-              break
+              if ($c -eq 'STOP') { break }
             }
           }
           if ([NNRawDrag]::LeftButtonDown()) { $upTicks = 0 } else { $upTicks++ }
@@ -708,7 +747,7 @@ while ($true) {
             $lastX = $p.X; $lastY = $p.Y
           }
         }
-        [System.IO.File]::WriteAllText($stateFile, 'IDLE', [System.Text.Encoding]::ASCII)
+        Write-State $stateFile 'IDLE'
       }
     }
   }
@@ -752,6 +791,9 @@ function dragPaths() {
     state: path.join(dir, 'drag-helper.state'),
     cmd: path.join(dir, 'drag-helper.cmd'),
     tmp: path.join(dir, 'drag-helper.cmd.tmp'),
+    shapeState: path.join(dir, 'drag-helper.shape.state'),
+    shapeCmd: path.join(dir, 'drag-helper.shape.cmd'),
+    shapeTmp: path.join(dir, 'drag-helper.shape.cmd.tmp'),
   }
 }
 
@@ -770,10 +812,12 @@ function ensureDragHelper() {
   }
   const files = dragPaths()
   try {
-    fs.rmSync(files.state, { force: true })
-    fs.rmSync(files.cmd, { force: true })
+    for (const f of [files.state, files.cmd, files.shapeState, files.shapeCmd]) fs.rmSync(f, { force: true })
     const q = (s) => s.replace(/'/g, "''")
-    const script = DRAG_PS.replace('__STATE__', q(files.state)).replace('__CMD__', q(files.cmd)).replace('__PID__', String(process.pid))
+    const script = DRAG_PS
+      .replace('__STATE__', q(files.state)).replace('__CMD__', q(files.cmd))
+      .replace('__SHAPE_STATE__', q(files.shapeState)).replace('__SHAPE_CMD__', q(files.shapeCmd))
+      .replace('__PID__', String(process.pid))
     // UTF-8 BOM 保证 Windows PowerShell 5.1 正确解析脚本
     fs.writeFileSync(files.script, '\ufeff' + script, 'utf8')
   } catch (e) {
@@ -809,20 +853,24 @@ function warmDragHelper() {
   ensureDragHelper().catch(() => {})
 }
 
-function writeDragCmd(text) {
-  const files = dragPaths()
+// 原子写命令文件（先写 tmp 再 rename），避免辅助进程读到半截内容
+function writeCmdFile(file, tmp, text) {
   try {
-    fs.writeFileSync(files.tmp, text, 'utf8')
+    fs.writeFileSync(tmp, text, 'utf8')
     let ok = false
     for (let i = 0; i < 6; i++) {
-      try { fs.renameSync(files.tmp, files.cmd); ok = true; break }
-      catch { try { fs.rmSync(files.cmd, { force: true }) } catch {} }
+      try { fs.renameSync(tmp, file); ok = true; break }
+      catch { try { fs.rmSync(file, { force: true }) } catch {} }
     }
     return ok
   } catch (e) {
     log(`drag cmd write failed: ${e.message}`)
     return false
   }
+}
+
+function readState(file) {
+  try { return fs.readFileSync(file, 'utf8').trim() } catch { return '' }
 }
 
 async function dragBegin(a) {
@@ -832,20 +880,19 @@ async function dragBegin(a) {
   if (!warm) return { ok: false, message: m('拖动辅助进程启动失败', 'Drag helper failed to start') }
   const title = String((a && a.title) || '')
   try { fs.writeFileSync(files.state, 'PENDING', 'ascii') } catch {}
-  if (!writeDragCmd('START\n' + title)) return { ok: false, message: m('拖动指令写入失败', 'Drag command write failed') }
+  if (!writeCmdFile(files.cmd, files.tmp, 'START\n' + title)) return { ok: false, message: m('拖动指令写入失败', 'Drag command write failed') }
   const deadline = Date.now() + 2500
   while (Date.now() < deadline) {
-    let st = ''
-    try { st = fs.readFileSync(files.state, 'utf8').trim() } catch {}
+    const st = readState(files.state)
     if (st === 'OK') return { ok: true }
     if (st === 'MISMATCH') {
-      log('drag helper refused: title mismatch')
+      log('drag helper refused: pop-out window not found')
       return { ok: false, message: m('未找到对应弹窗，无法拖动', 'Pop-out window not found for drag') }
     }
     await new Promise((r) => setTimeout(r, 12))
   }
+  // 超时不再杀掉常驻辅助进程：重编译约 1s，会让下一次拖动继续失败（用户感知为“完全拖不动”）
   log('drag begin timeout')
-  stopDragHelper()
   return { ok: false, message: m('拖动启动超时，请重试', 'Drag start timed out') }
 }
 
@@ -854,12 +901,12 @@ function dragMove() {
 }
 
 function dragEnd() {
-  if (process.platform === 'win32' && dragProc) writeDragCmd('STOP\n')
+  if (process.platform === 'win32' && dragProc) writeCmdFile(dragPaths().cmd, dragPaths().tmp, 'STOP\n')
   return { ok: true }
 }
 
-// 把弹窗窗口外轮廓裁成圆角矩形（Win32 SetWindowRgn），让卡片外不再露出彩色矩形窗框；
-// 仅在 Windows 生效，其它平台由 CSS 圆角兜底。
+// 把弹窗窗口外轮廓裁成圆角矩形（Win32 SetWindowRgn），让卡片外不再露出矩形窗框；
+// 仅在 Windows 生效，其它平台由 CSS 圆角兜底。与拖动分开用独立命令/状态文件，互不覆盖。
 async function shapeWindow(a) {
   if (process.platform !== 'win32') return { ok: false }
   const files = dragPaths()
@@ -867,12 +914,11 @@ async function shapeWindow(a) {
   if (!warm) return { ok: false }
   const title = String((a && a.title) || '')
   const radius = Math.max(0, Math.min(96, Math.round(Number(a && a.radius) || 16)))
-  try { fs.writeFileSync(files.state, 'PENDING', 'ascii') } catch {}
-  if (!writeDragCmd(`SHAPE\n${title}\n${radius}`)) return { ok: false }
+  try { fs.writeFileSync(files.shapeState, 'PENDING', 'ascii') } catch {}
+  if (!writeCmdFile(files.shapeCmd, files.shapeTmp, `SHAPE\n${title}\n${radius}`)) return { ok: false }
   const deadline = Date.now() + 1500
   while (Date.now() < deadline) {
-    let st = ''
-    try { st = fs.readFileSync(files.state, 'utf8').trim() } catch {}
+    const st = readState(files.shapeState)
     if (st === 'SHAPED') return { ok: true }
     if (st === 'MISMATCH' || st === 'SHAPEFAIL') return { ok: false }
     await new Promise((r) => setTimeout(r, 12))
