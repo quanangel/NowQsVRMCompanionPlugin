@@ -316,20 +316,24 @@ async function doFetchOne(id) {
   return (await fetchViaApi(id)).items
 }
 
-async function fetchOne(id, force = false, timeoutMs = 14000) {
+// opts.refreshStale：弹窗轮询专用。缓存超过该源自适应间隔（intervalFor）就视为过期并真正抓取，
+// 让 autoRefreshMinutes=0 时弹窗也能按各源 2/5/10/30/60 分钟的节奏刷新；
+// 面板/命令行不带该参数，仍只按 cacheMinutes TTL 判断。
+async function fetchOne(id, force = false, timeoutMs = 14000, opts = null) {
   const realId = resolveId(id)
   if (!realId) throw new Error(m(`未知数据源：${id}`, `Unknown source: ${id}`))
   const info = sourceInfo(realId)
   if (!info || !info.enabled) throw new Error(m(`数据源未启用：${realId}`, `Source disabled: ${realId}`))
   const now = Date.now()
   const cached = CACHE[realId]
+  const stale = Boolean(opts && opts.refreshStale)
 
   if (!force && cached && Array.isArray(cached.items) && cached.items.length) {
     const age = now - (cached.updated || 0)
     if (age >= 0 && age < intervalFor(realId)) {
       return { id: realId, status: 'success', updated: cached.updated, updatedTime: now, items: cached.items }
     }
-    if (age >= 0 && age < ttlMs()) {
+    if (!stale && age >= 0 && age < ttlMs()) {
       return { id: realId, status: 'cache', updated: cached.updated, updatedTime: cached.updated, items: cached.items }
     }
   }
@@ -1002,7 +1006,7 @@ async function handleCommand(name, args) {
     if (!sid) return { ok: false, message: m('缺少数据源 ID', 'Missing sourceId') }
     warmDragHelper()
     try {
-      const r = await fetchOne(sid, Boolean(a.force))
+      const r = await fetchOne(sid, Boolean(a.force), 14000, { refreshStale: true })
       return { ok: true, source: sourceInfo(sid), status: r.status, updated: r.updated, items: r.items, message: '', autoRefreshMinutes: numConfig('autoRefreshMinutes', 0, 0, 1440) }
     } catch (e) {
       const cached = CACHE[sid]

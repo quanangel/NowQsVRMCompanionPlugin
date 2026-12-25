@@ -374,6 +374,9 @@ function itemRows(items, withLink) {
 
 const PIN_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 3 3v1H7v-1l3-3z"/><path d="M12 14v7"/></svg>'
 
+// 卡片头/弹窗底部共用的更新时间文案（静默轮询数据未变化时只改这段文本，不重建列表）
+function metaText(s) { return `${relTime(s.updated)}${s.localFetcher === false && !s.customUrl ? ' · API' : ''}` }
+
 function cardHeadHtml(s, opts) {
   const starred = focus.includes(s.id)
   const tagText = srcTitle(s) || (s.type === 'hottest' ? m('最热', 'Hottest') : m('实时', 'Realtime'))
@@ -388,7 +391,7 @@ function cardHeadHtml(s, opts) {
     <div class="avatar">${esc(s.icon || srcName(s).slice(0, 1))}</div>
     <div class="card-title">
       <div class="card-name">${esc(srcName(s))}<span class="tag">${esc(tagText)}</span></div>
-      <div class="card-meta">${esc(relTime(s.updated))}${s.localFetcher === false && !s.customUrl ? ' · API' : ''}</div>
+      <div class="card-meta">${esc(metaText(s))}</div>
     </div>
     <div class="card-actions">${actions}</div>
   </div>`
@@ -440,9 +443,12 @@ function renderSearchResults(keyword, results) {
     results.map((r) => `<div class="card tone-${toneOf(r)}"><div class="card-name" style="margin-bottom:4px">${esc(LANG === 'en' ? (r.sourceNameEn || r.sourceName) : r.sourceName)}</div><div class="inner">${itemRows([r.item], true)}</div></div>`).join('')
 }
 
+function footText(count, updated) { return `${m(`共 ${count} 条`, `${count} items`)} · ${relTime(updated)}` }
+let sourceSig = ''
 function renderSource(data) {
   const s = data.source
   if (!s) {
+    sourceSig = ''
     $('source-card').innerHTML = `<div class="empty">${m('数据源不存在', 'Source not found')}</div>`
     fitSourceWindow()
     return
@@ -457,13 +463,30 @@ function renderSource(data) {
   // 弹窗页底色跟随数据源色调（与卡片、卡片头同一底色），圆角外侧不再露出白底
   $('page-source').className = `tone-${tone}`
   $('source-card').className = `card tone-${tone}`
+  const items = data.items || []
+  // 数据签名不变（静默轮询拿到同一份缓存）时只更新时间文案、不重建 DOM：
+  // .inner 是滚动容器，整个重建会让列表每 2 分钟回弹到顶部。
+  const sig = [merged.id, name, tone, data.status, data.updated, data.message || '', items.map((it) => it.id).join('|')].join('\u0001')
+  if (sig === sourceSig) {
+    const meta = document.querySelector('#source-card .card-meta')
+    if (meta) meta.textContent = metaText(merged)
+    const foot = $('src-time')
+    if (foot) foot.textContent = footText(items.length, data.updated)
+    fitSourceWindow()
+    return
+  }
+  sourceSig = sig
+  const prevInner = document.querySelector('#source-card .inner')
+  const keepTop = prevInner ? prevInner.scrollTop : 0
   $('source-card').innerHTML = `${cardHeadHtml(merged, { open: false, sourceView: true })}
-    <div class="inner">${itemRows(data.items || [], true)}</div>
+    <div class="inner">${itemRows(items, true)}</div>
     ${data.message ? `<div class="empty" style="padding:6px 0;flex:none">${esc(data.message)}</div>` : ''}
     <div class="card-foot">
-      <span>${m(`共 ${(data.items || []).length} 条`, `${(data.items || []).length} items`)} · ${esc(relTime(data.updated))}</span>
+      <span id="src-time">${esc(footText(items.length, data.updated))}</span>
       <span>${data.status === 'cache' ? m('缓存内容', 'Cached') : m('实时内容', 'Fresh')}</span>
     </div>`
+  const nextInner = document.querySelector('#source-card .inner')
+  if (nextInner && keepTop > 0) nextInner.scrollTop = keepTop
   fitSourceWindow()
 }
 
@@ -543,6 +566,8 @@ async function loadSource(id, force, silent) {
     }
     renderSource(r)
   } catch (e) {
+    // 错误页替换掉了卡片内容，清空数据签名，避免下一次拿到相同缓存时因签名一致而不重建
+    sourceSig = ''
     $('source-card').innerHTML = `<div class="empty">${esc(e.message)}</div>`
     fitSourceWindow()
     if (loud) showStatus('src-status', briefError(e.message), 4000)
