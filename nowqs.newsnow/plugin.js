@@ -939,7 +939,7 @@ async function handleCommand(name, args) {
   const text = String(a.text || '').trim()
 
   if (name === 'nn_ui_state') {
-    return { ok: true, language: LANG, column: PREFS.column || config.defaultColumn || 'all', cacheMinutes: numConfig('cacheMinutes', 30, 1, 1440), minIntervalMinutes: numConfig('minIntervalMinutes', 2, 1, 240), autoRefreshMinutes: numConfig('autoRefreshMinutes', 0, 0, 1440), apiFallback: Boolean(apiBase()), localFetchers: Object.keys(FETCHERS).filter((k) => !catalog.sources[k] || !catalog.sources[k].redirect).length, focus: PREFS.focus }
+    return { ok: true, language: LANG, platform: process.platform, column: PREFS.column || config.defaultColumn || 'all', cacheMinutes: numConfig('cacheMinutes', 30, 1, 1440), minIntervalMinutes: numConfig('minIntervalMinutes', 2, 1, 240), autoRefreshMinutes: numConfig('autoRefreshMinutes', 0, 0, 1440), apiFallback: Boolean(apiBase()), localFetchers: Object.keys(FETCHERS).filter((k) => !catalog.sources[k] || !catalog.sources[k].redirect).length, focus: PREFS.focus }
   }
 
   if (name === 'nn_ui_sources') {

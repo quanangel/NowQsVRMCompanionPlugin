@@ -2,9 +2,15 @@
 
 const http = require('node:http')
 const https = require('node:https')
+const net = require('node:net')
 const tls = require('node:tls')
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'
+
+// 与 fetch 的 20 跳上限保持一致
+const MAX_REDIRECTS = 20
+// 只有「连不上代理本身」的错误码才归为代理不可用；其余（代理已转发后的目标/链路错误）保持原样
+const PROXY_UNREACHABLE_CODES = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH'])
 
 let proxyUrl = ''
 
@@ -66,6 +72,44 @@ function parseRelativeDate(text, now = Date.now()) {
   return Number.isFinite(ts) ? ts : now
 }
 
+function safeDecode(s) {
+  try { return decodeURIComponent(s) } catch { return s }
+}
+
+// 代理分支拿到的是 Node 原生 headers（值为字符串或数组），直连分支是 WHATWG Headers；
+// 统一转成 Headers，保证 fetchers 里的 getSetCookie()/get() 在代理下也能取到 Set-Cookie。
+function toHeaders(raw) {
+  const headers = new Headers()
+  for (const [key, value] of Object.entries(raw || {})) {
+    if (value == null) continue
+    for (const one of Array.isArray(value) ? value : [value]) {
+      try { headers.append(key, String(one)) } catch {}
+    }
+  }
+  return headers
+}
+
+// 与 fetch 的 redirect: 'follow' 对齐：301/302 的 POST 与 303 的非 GET/HEAD 降级为 GET 并丢弃请求体
+// （连同由请求体派生的头），307/308 保持原方法与原请求体。
+function redirectOptions(status, opts) {
+  const next = Object.assign({}, opts, { redirects: (opts.redirects || 0) + 1 })
+  const method = String(opts.method || 'GET').toUpperCase()
+  const toGet = (status === 303 && method !== 'GET' && method !== 'HEAD') ||
+    ((status === 301 || status === 302) && method === 'POST')
+  if (toGet) {
+    next.method = 'GET'
+    next.body = undefined
+    if (next.headers) {
+      const kept = Object.assign({}, next.headers)
+      for (const key of Object.keys(kept)) {
+        if (/^content-(length|type|encoding|language|location)$/i.test(key)) delete kept[key]
+      }
+      next.headers = kept
+    }
+  }
+  return next
+}
+
 function viaProxy(url, opts, timeoutMs) {
   let pu
   try {
@@ -79,9 +123,15 @@ function viaProxy(url, opts, timeoutMs) {
   const proxyName = `${pu.protocol}//${pu.host}`
   const proxyPort = pu.port || (isHttpsProxy ? 443 : 80)
   const startedAt = Date.now()
+  const proxyUnavailable = (detail) => new Error(`Proxy unavailable (${proxyName}): ${detail}`)
+  // 代理 URL 内嵌 user:pass 时附带 Basic 认证头（设置页不新增该项）
+  const proxyAuth = pu.username || pu.password
+    ? { 'Proxy-Authorization': 'Basic ' + Buffer.from(`${safeDecode(pu.username)}:${safeDecode(pu.password)}`).toString('base64') }
+    : null
+  // IP 字面量不能作为 SNI（RFC 6066 / Node 会直接抛错），此时只发无 SNI 的握手并用 IP 校验证书
+  const bareHost = target.hostname.replace(/^\[|\]$/g, '')
+  const isIpTarget = net.isIP(bareHost) !== 0
   return new Promise((resolve, reject) => {
-    const proxyUnavailable = (detail) => new Error(`Proxy unavailable (${proxyName}): ${detail}`)
-
     // 单一硬截止：一次尝试（CONNECT + TLS 握手 + 请求 + 响应体）共享同一份预算。
     // 不能用 socket 的「不活动计时」——TCP 重传会重置它，实测总耗时会翻倍到约 2×timeoutMs。
     let settled = false
@@ -113,24 +163,31 @@ function viaProxy(url, opts, timeoutMs) {
 
     const handleResponse = (res) => {
       res.on('error', fail)
-      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && (opts.redirects || 0) < 3) {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         res.resume()
+        if ((opts.redirects || 0) >= MAX_REDIRECTS) return fail(new Error(`Too many redirects for ${target.hostname}`))
         // 跳转沿用剩余预算（下限 500ms），避免每跳各领一份完整超时
         const left = Math.max(500, timeoutMs - (Date.now() - startedAt))
-        return done(fetchRaw(new URL(res.headers.location, target).toString(), Object.assign({}, opts, { redirects: (opts.redirects || 0) + 1 }), left))
+        return done(fetchRaw(new URL(res.headers.location, target).toString(), redirectOptions(res.statusCode, opts), left))
       }
       const chunks = []
       res.on('data', (c) => chunks.push(c))
       res.on('end', () => {
         const buf = Buffer.concat(chunks)
-        if (res.statusCode >= 400 && !opts.allowError) return fail(new Error(`HTTP ${res.statusCode} for ${target.hostname}`))
-        done({ ok: true, status: res.statusCode, headers: res.headers, buffer: buf, text: () => buf.toString('utf8') })
+        // 与 fetch 一致：非 2xx（含没有 Location 的 3xx）一律当错误，除非显式 allowError
+        if ((res.statusCode < 200 || res.statusCode >= 300) && !opts.allowError) {
+          return fail(new Error(`HTTP ${res.statusCode} for ${target.hostname}`))
+        }
+        // 直连分支返回 WHATWG Headers，代理分支统一成同一形态，fetchers 的 getSetCookie()/get() 才可用
+        done({ ok: true, status: res.statusCode, headers: toHeaders(res.headers), buffer: buf, text: () => buf.toString('utf8') })
       })
     }
 
+    const body = opts.body
+    const hasBodyLength = typeof body === 'string' || Buffer.isBuffer(body)
     const requestHeaders = Object.assign(
       { Host: target.host, 'User-Agent': UA, Accept: '*/*' },
-      opts.body != null ? { 'Content-Length': Buffer.byteLength(opts.body) } : {},
+      hasBodyLength ? { 'Content-Length': Buffer.byteLength(body) } : {},
       opts.headers || {}
     )
 
@@ -141,10 +198,10 @@ function viaProxy(url, opts, timeoutMs) {
         port: proxyPort,
         method: opts.method || 'GET',
         path: url,
-        headers: requestHeaders,
+        headers: proxyAuth ? Object.assign({}, requestHeaders, proxyAuth) : requestHeaders,
       }, handleResponse)
       activeReq = req
-      req.on('error', (e) => fail(e.viaProxyTimeout ? e : proxyUnavailable(e.message)))
+      req.on('error', (e) => fail(e.viaProxyTimeout || !PROXY_UNREACHABLE_CODES.has(e.code) ? e : proxyUnavailable(e.message)))
       req.end(opts.body || undefined)
       return
     }
@@ -155,7 +212,7 @@ function viaProxy(url, opts, timeoutMs) {
       port: proxyPort,
       method: 'CONNECT',
       path: `${target.hostname}:${target.port || 443}`,
-      headers: { Host: `${target.hostname}:${target.port || 443}` },
+      headers: Object.assign({ Host: `${target.hostname}:${target.port || 443}` }, proxyAuth || {}),
     })
     activeReq = connect
     connect.on('connect', (res, socket) => {
@@ -166,7 +223,9 @@ function viaProxy(url, opts, timeoutMs) {
       activeSocket = socket
       const secure = tls.connect({
         socket,
-        servername: target.hostname,
+        // host 既用于证书身份校验（servername 缺失时的回落项），也不会发起新连接（socket 已给出）
+        host: bareHost,
+        servername: isIpTarget ? undefined : target.hostname,
         ALPNProtocols: ['http/1.1'],
         // 与直连（fetch/undici）保持一致：校验证书链与主机名
         rejectUnauthorized: true,

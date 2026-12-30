@@ -5,7 +5,7 @@
     "zh": "视频工厂",
     "en": "Video Factory"
   },
-  "version": "1.2.3",
+  "version": "1.2.4",
   "apiVersion": "1",
   "platforms": [
     "windows",
@@ -24,8 +24,7 @@
     ]
   },
   "permissions": [
-    "network",
-    "notify"
+    "network"
   ],
   "keepAlive": true,
   "config": {
@@ -36,8 +35,8 @@
         "en": "FFmpeg path"
       },
       "description": {
-        "zh": "可选；留空时自动探测系统 PATH，找不到时首次使用按平台下载到插件数据目录",
-        "en": "Optional; blank = detect PATH first, then download a platform build into plugin data on first use"
+        "zh": "可选；留空时依次使用：插件数据目录中已下载的 FFmpeg 构建 → 系统 PATH 中的 ffmpeg；都没有时可在面板设置里点「下载引擎」按平台下载并校验",
+        "en": "Optional; when blank the plugin uses a build already downloaded into the plugin data folder, then ffmpeg from system PATH; if neither exists, click \"Download engine\" in panel settings to fetch a platform build"
       }
     },
     "outputMode": {
@@ -155,14 +154,6 @@
         }
       },
       {
-        "name": "vc_ui_probe",
-        "hidden": true,
-        "description": {
-          "zh": "评估源文件",
-          "en": "Assess source files"
-        }
-      },
-      {
         "name": "vc_ui_engine_check",
         "hidden": true,
         "description": {
@@ -272,14 +263,6 @@
         "description": {
           "zh": "确认异步任务结果",
           "en": "Acknowledge async task result"
-        }
-      },
-      {
-        "name": "vc_ui_settings_get",
-        "hidden": true,
-        "description": {
-          "zh": "读取面板设置",
-          "en": "Read panel settings"
         }
       },
       {

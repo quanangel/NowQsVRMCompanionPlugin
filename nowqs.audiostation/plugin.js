@@ -640,10 +640,6 @@ async function dispatchCommand(name, args) {
     return settingsPayload()
   }
 
-  if (name === 'as_ui_pin_get') {
-    return { on: config.panelTopmost === 'true' || config.panelTopmost === true }
-  }
-
   if (name === 'as_ui_pin_set') {
     const on = Boolean(a.on)
     config.panelTopmost = on ? 'true' : 'false'

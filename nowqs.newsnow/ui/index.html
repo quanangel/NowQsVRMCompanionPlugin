@@ -215,6 +215,7 @@ let settingsNotice = ''
 let topmost = false
 let fitTimer = 0
 let sizeNormalized = false
+let platform = ''
 // 固定窗口尺寸：宿主会把窗口几何持久化到 config.json，按内容自适应（w=innerWidth,
 // h=card.scrollHeight）会把窗口压到最小宽 260 / 最大高 1200 并写回配置，之后所有弹窗都异常。
 const SOURCE_WIN_W = 520
@@ -246,9 +247,18 @@ function toast(text) { post({ type: 'toast', text }) }
 function appendChat(text) { post({ type: 'chat.append', text }) }
 function setTitle(text) { if (route.page === 'source') { currentTitle = text; post({ type: 'title', text }) } }
 let shapeRetryTimer = 0
+// 非 Windows 上 sidecar 的 shapeWindow 必然返回 ok:false，先取平台避免每次 focus/resize 都白跑一次调用
+async function ensurePlatform() {
+  if (platform) return platform
+  const st = await invoke('nn_ui_state', {}).catch(() => ({}))
+  platform = st && st.platform ? String(st.platform) : ''
+  return platform
+}
 // 让 sidecar 用 Win32 SetWindowRgn 把窗口轮廓裁成与卡片一致的圆角，窗口四角不再露出矩形底色
-function shapeSourceWindow(retry) {
+async function shapeSourceWindow(retry) {
   if (route.page !== 'source') return
+  if (!platform) await ensurePlatform().catch(() => '')
+  if (platform && platform !== 'win32') return
   // 半径按 CSS 像素下发，辅助进程按窗口 DPI 换算成物理像素（150% 缩放即 24px）
   const radius = 16
   invoke('nn_ui_shape_window', { title: currentTitle, radius }).then((r) => {

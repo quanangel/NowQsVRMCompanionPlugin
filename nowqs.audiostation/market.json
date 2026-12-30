@@ -1,8 +1,8 @@
 {
   "tags": ["music", "audio", "synology", "nas", "local", "playlist", "音乐", "播放器", "群晖", "本地歌曲", "自建歌单"],
   "changelog": {
-    "zh": "面板右上角「设置」独立窗口可直接配置 NAS 与本地目录并测试连接、保存即时生效，密码加密落盘；接入宿主标题栏置顶按钮并持久化置顶偏好；无封面时显示默认唱片图标；音量支持拖动、滚轮调节并实时显示百分比气泡；保留本地歌曲、自建歌单与自适应播放条。",
-    "en": "In-panel Settings window for NAS/local folders with connection test and instant apply (encrypted password at rest); host titlebar pin/topmost toggle with persisted preference; default disc icon when cover is missing; volume drag/wheel control with live percentage bubble; keeps local music, custom playlists and adaptive playback bar."
+    "zh": "v1.2.5 收窄清单并如实描述本地密钥：移除从未使用的 notify 权限（插件不发送气泡通知），并删除无任何 UI 调用的 as_ui_pin_get 隐藏命令（置顶状态仍由 as_ui_pin_set 保存、由 as_ui_state / as_ui_settings_save 回传）；密码存储的说明改为如实措辞 —— 面板保存的密码以插件本地密钥 AES-256-GCM 落盘，密钥文件与密文位于同一数据目录，属于本地混淆而非宿主 DPAPI 级别的凭据保护，加密实现本身未改动。v1.2.4 面板右上角「设置」独立窗口可直接配置 NAS 与本地目录并测试连接、保存即时生效；接入宿主标题栏置顶按钮并持久化置顶偏好；无封面时显示默认唱片图标；音量支持拖动、滚轮调节并实时显示百分比气泡；保留本地歌曲、自建歌单与自适应播放条。",
+    "en": "v1.2.5 narrows the manifest and describes the local key honestly: the never-used notify permission is removed (the plugin never sends bubbles) along with the as_ui_pin_get hidden command that no UI ever called (the topmost preference is still saved by as_ui_pin_set and returned by as_ui_state / as_ui_settings_save); the password wording now says what actually happens — the panel stores the password encrypted with a plugin-local AES-256-GCM key whose key file sits next to the ciphertext in the same data folder, which is local obfuscation rather than host DPAPI-grade credential protection; the encryption implementation itself is unchanged. v1.2.4 added an in-panel Settings window for NAS/local folders with connection test and instant apply, host titlebar pin/topmost toggle with persisted preference, a default disc icon when no cover exists, volume drag/wheel control with a live percentage bubble, and kept local music, custom playlists and the adaptive playback bar."
   },
   "minAppVersion": "0.107.0"
 }

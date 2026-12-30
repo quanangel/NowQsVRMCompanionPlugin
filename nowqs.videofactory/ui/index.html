@@ -169,6 +169,7 @@
 
   <div class="footer">
     <button class="btn primary" id="btnStart" data-i18n="start">开始转换</button>
+    <button class="btn" id="btnOpenOut" data-i18n="openOut">打开目录</button>
     <span style="flex:1"></span>
     <span style="font-size:10px;color:var(--sub)" data-i18n="concurrency">并发</span>
     <select id="concSel" style="width:56px;padding:4px 3px;" title=""><option value="auto" data-i18n="autoConc">自动</option></select>
@@ -228,6 +229,7 @@ const I18N = {
     qUnfinished:'未完成', qFinished:'已完成',
     concMaxHint:'最高 {n}（本机 CPU 线程 / 内存上限）', concAutoHint:'自动并发按本机性能调度，建议 {n}',
     start:'开始转换', clearDone:'清空已完成', probeTitle:'源文件评估', settings:'设置', close:'关闭',
+    openOut:'打开目录', opened:'已打开输出目录', openFailed:'无法打开输出目录',
     pin:'置顶', unpin:'取消置顶', minimize:'最小化', pinned:'已置顶', unpinned:'已取消置顶', minFailed:'无法最小化窗口',
     outDir:'输出目录', outSource:'来源文件目录', outCustom:'指定目录', outCustomPath:'指定输出目录', browse:'浏览',
     fFfmpeg:'FFmpeg 路径（留空自动探测 / 按需下载）', checkEngine:'检测引擎', installEngine:'下载引擎',
@@ -265,6 +267,7 @@ const I18N = {
     qUnfinished:'Unfinished', qFinished:'Completed',
     concMaxHint:'Up to {n} (this device CPU / memory limit)', concAutoHint:'Auto concurrency tuned to this device; suggested {n}',
     start:'Start', clearDone:'Clear done', probeTitle:'Source assessment', settings:'Settings', close:'Close',
+    openOut:'Open folder', opened:'Output folder opened', openFailed:'Cannot open output folder',
     pin:'Keep on top', unpin:'Unpin', minimize:'Minimize', pinned:'Pinned on top', unpinned:'Unpinned', minFailed:'Cannot minimize window',
     outDir:'Output folder', outSource:'Source folder', outCustom:'Custom folder', outCustomPath:'Custom output folder', browse:'Browse',
     fFfmpeg:'FFmpeg path (blank = auto detect / download)', checkEngine:'Check engine', installEngine:'Download engine',
@@ -715,6 +718,13 @@ function bind() {
     } catch (e) { toast(e.message) }
   }
   $('btnClear').onclick = async () => { try { await invoke('vc_ui_queue_clear', {}); toast(m('cleared')); await poll() } catch (e) { toast(e.message) } }
+  $('btnOpenOut').onclick = async () => {
+    try {
+      const r = await invoke('vc_ui_open_folder', {})
+      if (!r || !r.ok) throw new Error(m('openFailed'))
+      toast(m('opened'))
+    } catch (e) { toast(e.message) }
+  }
   $('btnPin').onclick = () => { togglePin() }
   $('btnMin').onclick = async () => {
     try {

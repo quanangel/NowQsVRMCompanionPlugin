@@ -11,9 +11,9 @@
 | 目录 | 插件 ID | 版本 | 平台 | 说明 |
 |------|---------|------|------|------|
 | [`nowqs.screen`](nowqs.screen/) | `nowqs.screen` | 1.24.1 | Windows / Linux / macOS | 截屏（确认后自动复制到剪贴板）、贴图、离线 OCR、屏幕翻译、录屏 + 编辑器（Linux 已移植核心链路；macOS 已移植截屏/标注/贴图/OCR/翻译/搜图核心链，首次需屏幕录制授权；摄像头/光标击键提示/滚动截屏待移植） |
-| [`nowqs.audiostation`](nowqs.audiostation/) | `nowqs.audiostation` | 1.2.4 | 全平台 | Audio Station 播放器：在面板内播放群晖 NAS Audio Station 与本机音乐，支持面板内设置 NAS、共享/个人/本地曲库、自建歌单、搜索与专辑 |
-| [`nowqs.newsnow`](nowqs.newsnow/) | `nowqs.newsnow` | 1.0.30 | 全平台 | NewsNow 热榜：面板内实时热榜聚合阅读，单源独立弹窗，支持栏目筛选、搜索、刷新与关注；52 个数据源全部内置直连抓取器，并保留 `apiBaseUrl` 兜底与自定义 RSS |
-| [`nowqs.videofactory`](nowqs.videofactory/) | `nowqs.videofactory` | 1.2.3 | Windows / Linux / macOS | 视频工厂：跨平台批量视频转换与画质不变压缩，支持原生选择文件/文件夹、无损瘦身/无损重编码/视觉无损三档、同目录或指定目录输出、自动并发与实时进度；默认启用硬件加速（NVENC / QSV / AMF / VideoToolbox，失败自动回退软件编码），FFmpeg 按平台自动探测或下载校验 |
+| [`nowqs.audiostation`](nowqs.audiostation/) | `nowqs.audiostation` | 1.2.5 | 全平台 | Audio Station 播放器：在面板内播放群晖 NAS Audio Station 与本机音乐，支持面板内设置 NAS、共享/个人/本地曲库、自建歌单、搜索与专辑 |
+| [`nowqs.newsnow`](nowqs.newsnow/) | `nowqs.newsnow` | 1.0.31 | 全平台 | NewsNow 热榜：面板内实时热榜聚合阅读，单源独立弹窗，支持栏目筛选、搜索、刷新与关注；52 个数据源全部内置直连抓取器，并保留 `apiBaseUrl` 兜底与自定义 RSS |
+| [`nowqs.videofactory`](nowqs.videofactory/) | `nowqs.videofactory` | 1.2.4 | Windows / Linux / macOS | 视频工厂：跨平台批量视频转换与画质不变压缩，支持原生选择文件/文件夹、无损瘦身/无损重编码/视觉无损三档、同目录或指定目录输出、自动并发与实时进度；默认启用硬件加速（NVENC / QSV / AMF / VideoToolbox，失败自动回退软件编码），FFmpeg 按平台自动探测或下载校验 |
 | [`nowqs.notes`](nowqs.notes/) | `nowqs.notes` | 2.0.0 | 全平台 | Markdown 便签 + 面板 UI（「窗口」独立显示 / 独立编辑窗；记录 189 拆分自原便签待办提醒） |
 | [`nowqs.todos`](nowqs.todos/) | `nowqs.todos` | 1.0.0 | 全平台 | 待办清单：截止日期、优先级、完成状态 + 面板 UI |
 | [`nowqs.reminders`](nowqs.reminders/) | `nowqs.reminders` | 1.0.0 | 全平台 | 定时提醒：到点气泡与对话通知、可选朗读 + 面板 UI |
@@ -22,7 +22,7 @@
 
 每个顶层目录都是一个可直接安装的插件（`manifest.json` + `plugin.js` + 可选 `ui/`）。`plugin-template` 是开发起点，复制并修改后使用。完整的插件开发指南（清单 schema、RPC 协议、生命周期、权限、UI 面板桥与调试技巧）提供中文 [`PLUGINS.zh-CN.md`](PLUGINS.zh-CN.md) 与英文 [`PLUGINS.md`](PLUGINS.md) 两份。
 
-## 与主程序进度同步（截至主程序记录 232）
+## 与主程序进度同步（截至主程序记录 233）
 
 - 当前主程序版本线：v0.113；本仓库 8 个插件与 1 个脚手架（索引共 9 条）的 `apiVersion` 均为 `"1"`，官方市场索引 `market/index.json` 与各插件 `manifest.json` 的版本一致（索引版本取自 `manifest.json`；`market.json` 只承载 `tags` / `icon` / `changelog` / `minAppVersion`，没有 `version` 字段）。`nowqs.screen` 1.24.1 的 `minAppVersion` 为 `0.109.0`：macOS 选区覆盖层依赖该版本宿主的 `pluginfull_darwin.go`（光标所在显示器落位）。
 - 主程序记录 188：`nowqs.notes` / `nowqs.screen` / `demo.echo` / `plugin-template` 的 UI 完成浅/深主题与中/英双语适配，本仓库同步补充「UI 主题与多语言」规范。
@@ -53,6 +53,8 @@
 - 记录 231：主程序 v0.113.1 修复插件管理窗口滚动——仅插件列表区域内部滚动，顶部标签页、搜索/筛选/操作按钮与底部状态栏保持固定；插件无需改动。
 - 记录 232：`nowqs.videofactory` 更新至 1.2.3（视频工厂面板：v1.2.2 任务队列标题新增「未完成 N · 已完成 M」计数，输出体积变大时显示「涨 X%」；v1.2.3 添加文件/文件夹加载提示——选择器打开及分析文件、扫描文件夹期间在队列内显示旋转指示与「正在分析视频信息…」/「正在扫描文件夹并分析视频…」，同时禁用两个添加按钮，分析开始自动隐藏旧选择器提示，分析失败弹出错误）；同步 `manifest.json` / `market.json` / `ui/index.html`，重新生成市场索引，官方市场仍为 9 个插件。
 - 记录 232 增补（`nowqs.newsnow` 1.0.30）：重写设置页配置了 HTTP 代理时的抓取链路——https 目标改为在 CONNECT 隧道上完成 TLS 握手后复用该 socket（此前的 `agent: false` 写法会让 Node 忽略 `createConnection`、绕过隧道，代理下的 https 抓取全部失败），并校验证书链与主机名、指定 ALPN `http/1.1`；请求补齐 method、请求体与 `Content-Length`，支持 301/302/303 跟随（沿用剩余时间预算），明文 http 目标改用 absolute-form 转发；代理分支与直连一致地尊重 `allowError`；超时改为单一硬截止，不再使用会被 TCP 重传重置的不活动计时（此前实测耗时约为预算的 2 倍）；代理层错误统一带上代理地址（如 `CONNECT 407`），目标侧超时不再被误报为「代理不可用」；同步修正设置项描述里「可使用 HTTPS_PROXY」的不实承诺（插件只用设置页显式配置的代理，与面板提示一致）；同步 `manifest.json` / `market.json` 并重新生成市场索引。
+- 记录 233：`nowqs.newsnow` 更新至 1.0.31、`nowqs.videofactory` 更新至 1.2.4、`nowqs.audiostation` 更新至 1.2.5，按复核结论完成一轮清理（逐条细节见各插件 `market.json` 更新日志）：newsnow 修复代理链路 —— 代理分支响应头统一为 WHATWG Headers（需要 Cookie 的源如远景论坛在代理下能取到 `Set-Cookie`，不再静默退化成空结果），重定向语义对齐 fetch（301/302 的 POST 与 303 的非 GET/HEAD 转 GET 并丢弃请求体，307/308 保留方法与请求体，超过 20 跳报错，没有 Location 的 3xx 不再当成功），代理错误细分（只有连不上代理本身才提示 `Proxy unavailable`，代理已转发后的目标侧错误保持原样），并支持代理 URL 内嵌 `user:pass` 时自动发送 `Proxy-Authorization`、https 目标为 IP 字面量时省略 SNI（改用 IP 校验证书）、`Content-Length` 仅对字符串 / Buffer 请求体计算，非 Windows 平台的数据源弹窗不再每次 focus/resize 白跑一次必然失败的 Win32 圆角裁剪；videofactory 移除未使用的 `notify` 权限与两条不可达隐藏命令 `vc_ui_probe` / `vc_ui_settings_get`，面板底部新增「打开目录」按钮接上 `vc_ui_open_folder`，`ffmpegPath` 设置项描述改为与 `engine.js` 的实际解析顺序一致（数据目录已下载构建 → 系统 PATH，下载由「下载引擎」触发）；audiostation 移除未使用的 `notify` 权限与无 UI 调用的 `as_ui_pin_get`，密码存储文案改为如实说明「本地密钥 AES-256-GCM + 同目录密钥文件，属本地混淆而非宿主 DPAPI 级保护」；三个插件的 `manifest.json` / `market.json` 与面板文案同步，重新生成市场索引，`docs/overview.html` 的卡片版本与权限药丸同步。
+- 记录 233 补充（权限更正）：自本记录起 `nowqs.audiostation` 与 `nowqs.videofactory` 的 `permissions` 均收窄为仅 `network`；记录 197 / 229 中写的「`network` + `notify`」为当时清单原文，`notify` 从未被这两个插件的代码使用。
 
 ## 环境要求
 

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "nowqs.audiostation",
   "name": { "zh": "Audio Station 播放器", "en": "Audio Station Player" },
-  "version": "1.2.4",
+  "version": "1.2.5",
   "apiVersion": "1",
   "description": {
     "zh": "在面板内播放群晖 NAS Audio Station 与本机音乐，支持面板内设置 NAS、共享/个人/本地曲库、自建歌单、搜索与专辑",
@@ -10,7 +10,7 @@
   },
   "author": "NowQs",
   "entry": { "command": "node", "args": ["plugin.js"] },
-  "permissions": ["network", "notify"],
+  "permissions": ["network"],
   "keepAlive": true,
   "config": {
     "nasUrl": {
@@ -34,8 +34,8 @@
       "label": { "zh": "NAS 密码", "en": "NAS password" },
       "secret": true,
       "description": {
-        "zh": "加密存储，仅在插件进程内解密使用",
-        "en": "Encrypted at rest, decrypted only inside the plugin process"
+        "zh": "以插件本地密钥（AES-256-GCM）加密落盘，密钥文件与密文同目录，仅作本地混淆、不等同系统凭据保护；解密只在插件进程内进行",
+        "en": "Encrypted at rest with a plugin-local AES-256-GCM key stored next to the ciphertext; this is local obfuscation, not OS credential-grade protection; decrypted only inside the plugin process"
       }
     },
     "library": {
@@ -83,7 +83,6 @@
       { "name": "as_ui_settings_test", "hidden": true, "description": { "zh": "测试 NAS 连接", "en": "Test NAS connection" } },
       { "name": "as_ui_settings_save", "hidden": true, "description": { "zh": "保存并应用面板设置", "en": "Save and apply panel settings" } },
       { "name": "as_ui_settings_reset", "hidden": true, "description": { "zh": "恢复宿主默认设置", "en": "Reset to host settings" } },
-      { "name": "as_ui_pin_get", "hidden": true, "description": { "zh": "读取窗口置顶状态", "en": "Read window topmost state" } },
       { "name": "as_ui_pin_set", "hidden": true, "description": { "zh": "保存窗口置顶状态", "en": "Save window topmost state" } },
       { "name": "as_ui_songs", "hidden": true, "description": { "zh": "面板曲目列表", "en": "Panel song list" } },
       { "name": "as_ui_search", "hidden": true, "description": { "zh": "面板搜索", "en": "Panel search" } },

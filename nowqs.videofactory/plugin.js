@@ -4,7 +4,6 @@ const readline = require('readline')
 const path = require('path')
 const local = require('./local')
 const engine = require('./engine')
-const probe = require('./probe')
 const picker = require('./picker')
 const jobs = require('./jobs')
 const windowctl = require('./windowctl')
@@ -113,13 +112,6 @@ async function dispatch(name, a) {
     if (st && st.token === a.token && st.status !== 'running') clearAsync()
     return { ok: true }
   }
-  if (name === 'vc_ui_probe') {
-    const paths = toArray(a.paths || a.path || a.files)
-    const info = engine.resolveEngine(settings)
-    const out = []
-    for (const p of paths.slice(0, 100)) out.push(await probe.probeFile(p, info))
-    return { ok: true, probes: out }
-  }
   if (name === 'vc_ui_minimize') {
     const r = await windowctl.minimizePanel(['视频工厂', 'Video Factory'])
     return Object.assign({ ok: r.ok }, r)
@@ -180,7 +172,6 @@ async function dispatch(name, a) {
   }
   if (name === 'vc_ui_retry') return jobs.retry(a.id, { lowerCrf: Boolean(a.lowerCrf) })
   if (name === 'vc_ui_progress') return { ok: true, jobs: jobs.list(), summary: jobs.summary(), async: readAsync() }
-  if (name === 'vc_ui_settings_get') return { ok: true, settings }
   if (name === 'vc_ui_settings_save') return { ok: true, settings: local.saveSettings(a) }
   if (name === 'vc_ui_open_folder') {
     let dir = a.dir || (settings.outputMode === 'custom' ? settings.outputDir : '')
