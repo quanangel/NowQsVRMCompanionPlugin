@@ -281,15 +281,15 @@
     <div class="tagline">NowQsVRMCompanion <b>官方插件仓库</b> · 独立于主程序维护</div>
     <h1>VRMCompanionPlugin<br><span class="thin">一页看懂这个仓库</span></h1>
     <p class="sub">
-      这里没有「一个应用」，只有 8 个可直接安装的插件、1 个开发脚手架、1 份插件开发指南，
+      这里没有「一个应用」，只有 9 个可直接安装的插件、1 个开发脚手架、1 份插件开发指南，
       以及生成插件市场索引的脚本。所有插件都是 <b>Node.js sidecar</b>：由宿主拉起进程，
       用逐行 JSON 与宿主对话。
     </p>
     <div class="stats">
-      <div class="stat"><b>8</b><small>官方插件（含脚手架）</small></div>
+      <div class="stat"><b>9</b><small>官方插件（含脚手架）</small></div>
       <div class="stat"><b>1</b><small>apiVersion 固定 "1"</small></div>
       <div class="stat"><b>Node ≥ 18</b><small>唯一的运行时依赖</small></div>
-      <div class="stat"><b>v0.109</b><small>配套宿主版本线</small></div>
+      <div class="stat"><b>v0.112</b><small>配套宿主版本线</small></div>
     </div>
   </header>
 
@@ -341,6 +341,11 @@
 │   ├── plugin.js  manifest.json  market.json  ui/index.html
 │   ├── sources/            <span class="c"># catalog.json 源清单 · fetchers.js 抓取 · http.js 请求</span>
 │   └── LICENSE-NEWSNOW    <span class="c"># 移植代码保留的 MIT 归属</span>
+├── <span class="d">nowqs.videofactory/</span>     <span class="c"># 视频工厂：批量转换 / 画质不变压缩（FFmpeg）</span>
+│   ├── plugin.js  engine.js  jobs.js  local.js  probe.js  picker.js
+│   ├── quality.js  scanner.js  windowctl.js  manifest.json  market.json
+│   ├── bin/sources.json   <span class="c"># 各平台 FFmpeg 下载源与 SHA-256 校验</span>
+│   └── ui/index.html      <span class="c"># 面板 UI（浅/深主题 + 中/英双语）</span>
 ├── <span class="d">nowqs.notes/</span>            <span class="c"># Markdown 便签</span>
 ├── <span class="d">nowqs.todos/</span>            <span class="c"># 待办清单</span>
 ├── <span class="d">nowqs.reminders/</span>        <span class="c"># 定时提醒（气泡 / 朗读）</span>
@@ -361,7 +366,7 @@
   <!-- 03 -->
   <section id="modules">
     <div class="eyebrow">03 — 主要模块</div>
-    <h2>三层结构 + 八个插件</h2>
+    <h2>三层结构 + 九个插件</h2>
     <p class="lead">一个插件的内部永远只有三层：清单（声明）、sidecar（逻辑）、UI（面板）。真正不同的是每个 sidecar 里调用了什么系统能力。</p>
 
     <div class="cols-3" style="margin-bottom:26px">
@@ -394,6 +399,11 @@
         <div class="p-top"><span class="p-id">nowqs.newsnow</span><span class="p-ver">1.0.29</span></div>
         <p>实时热榜聚合：单源独立弹窗、栏目筛选、搜索刷新、关注。52 个数据源全部内置直连抓取器，可用 <span class="inline-code">apiBaseUrl</span> 兜底或自定义 RSS。</p>
         <div class="p-meta"><span class="pill">全平台</span><span class="pill">network</span><span class="pill">notify</span><span class="pill on">keepAlive</span></div>
+      </div>
+      <div class="p-card">
+        <div class="p-top"><span class="p-id">nowqs.videofactory</span><span class="p-ver">1.2.1</span></div>
+        <p>视频工厂：跨平台批量视频转换与画质不变压缩，原生文件/文件夹选择、无损瘦身/无损重编码/视觉无损三档、自动并发与实时进度。默认启用硬件加速并自动回退软件编码；FFmpeg 按平台探测或下载校验。</p>
+        <div class="p-meta"><span class="pill">Windows</span><span class="pill">Linux</span><span class="pill">macOS</span><span class="pill">network</span><span class="pill">notify</span><span class="pill on">keepAlive</span></div>
       </div>
       <div class="p-card">
         <div class="p-top"><span class="p-id">nowqs.notes</span><span class="p-ver">2.0.0</span></div>
