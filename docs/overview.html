@@ -281,12 +281,12 @@
     <div class="tagline">NowQsVRMCompanion <b>官方插件仓库</b> · 独立于主程序维护</div>
     <h1>VRMCompanionPlugin<br><span class="thin">一页看懂这个仓库</span></h1>
     <p class="sub">
-      这里没有「一个应用」，只有 9 个可直接安装的插件、1 个开发脚手架、1 份插件开发指南，
+      这里没有「一个应用」，只有 8 个可直接安装的插件、1 个开发脚手架、1 份插件开发指南，
       以及生成插件市场索引的脚本。所有插件都是 <b>Node.js sidecar</b>：由宿主拉起进程，
       用逐行 JSON 与宿主对话。
     </p>
     <div class="stats">
-      <div class="stat"><b>9</b><small>官方插件（含脚手架）</small></div>
+      <div class="stat"><b>9</b><small>索引条目（8 插件 + 1 脚手架）</small></div>
       <div class="stat"><b>1</b><small>apiVersion 固定 "1"</small></div>
       <div class="stat"><b>Node ≥ 18</b><small>唯一的运行时依赖</small></div>
       <div class="stat"><b>v0.113</b><small>配套宿主版本线</small></div>
@@ -366,7 +366,7 @@
   <!-- 03 -->
   <section id="modules">
     <div class="eyebrow">03 — 主要模块</div>
-    <h2>三层结构 + 九个插件</h2>
+    <h2>三层结构 + 八个插件 + 一个脚手架</h2>
     <p class="lead">一个插件的内部永远只有三层：清单（声明）、sidecar（逻辑）、UI（面板）。真正不同的是每个 sidecar 里调用了什么系统能力。</p>
 
     <div class="cols-3" style="margin-bottom:26px">
@@ -396,7 +396,7 @@
         <div class="p-meta"><span class="pill">全平台</span><span class="pill">network</span><span class="pill">notify</span><span class="pill on">keepAlive</span></div>
       </div>
       <div class="p-card">
-        <div class="p-top"><span class="p-id">nowqs.newsnow</span><span class="p-ver">1.0.29</span></div>
+        <div class="p-top"><span class="p-id">nowqs.newsnow</span><span class="p-ver">1.0.30</span></div>
         <p>实时热榜聚合：单源独立弹窗、栏目筛选、搜索刷新、关注。52 个数据源全部内置直连抓取器，可用 <span class="inline-code">apiBaseUrl</span> 兜底或自定义 RSS。</p>
         <div class="p-meta"><span class="pill">全平台</span><span class="pill">network</span><span class="pill">notify</span><span class="pill on">keepAlive</span></div>
       </div>
@@ -483,7 +483,7 @@
         <h3>前置条件</h3>
         <p style="margin-bottom:10px">
           <span class="pill on">Node.js ≥ 18</span> 在 PATH 中（本机实测 v26.15.1）<br>
-          <span class="pill">宿主 NowQsVRMCompanion v0.109+</span> 才能真正安装界面与面板<br>
+          <span class="pill">宿主 NowQsVRMCompanion v0.113+</span> 才能真正安装界面与面板<br>
           <span class="pill">nowqs.screen</span> 另需 ffmpeg / tesseract-ocr / xclip 等系统工具
         </p>
       </div>

@@ -287,9 +287,10 @@ manifest 可用 `contributes.shortcuts` 声明多个动作，各自独立绑定�
 
 **initialize（握手）**
 ```json
-{"id":1,"method":"initialize","params":{"apiVersion":"1","pluginId":"my.first","permissions":["chat.append"],"dir":"C:\\...\\plugins\\my.first","config":{"city":"北京"},"language":"zh"}}
+{"id":1,"method":"initialize","params":{"apiVersion":"1","pluginId":"my.first","permissions":[],"dir":"C:\\...\\plugins\\my.first","config":{"city":"北京"},"language":"zh"}}
 ```
 
+- `permissions` 仅回显清单声明（清单未声明时为空数组，如快速开始示例）。真正的权限只有 `notify` / `translate` / `ui.panel` / `network`（见 §8）；旧示例中出现过的 `chat.append` 从未实现为宿主权限（截至 v0.113 仍未实现），声明后没有任何效果——写入对话请用面板桥 `chat.append`（见下）或 `notify` 的 `chat:true`。
 - `language`：宿主当前生效界面语言（`zh`/`en`，v0.102 起下发），插件据此选择自身文案词典；语言切换时另经 `ui.language-changed` 事件与面板桥 `language` 消息活刷新（见 §4「多语言」）
 
 **command.invoke（执行命令）**
@@ -354,19 +355,21 @@ manifest 可用 `contributes.shortcuts` 声明多个动作，各自独立绑定�
 ```js
 parent.postMessage({ vrc: true, type: 'ready' }, '*') // 通知就绪
 parent.postMessage({ vrc: true, type: 'invoke', id: 1, name: 'weather', args: '上海' }, '*')
-parent.postMessage({ vrc: true, type: 'chat.append', text: '写入对话的消息' }, '*')
+parent.postMessage({ vrc: true, type: 'chat.append', text: '写入对话的消息' }, '*') // 面板桥，v0.113 可用
 parent.postMessage({ vrc: true, type: 'toast', text: '提示文字' }, '*')
 parent.postMessage({ vrc: true, type: 'close' }, '*')
-parent.postMessage({ vrc: true, type: 'drag' }, '*') // 开始原生窗口拖动（Linux/macOS；Windows 忽略）
+parent.postMessage({ vrc: true, type: 'drag' }, '*') // 开始原生窗口拖动（Linux/macOS；Windows 忽略；宿主 v0.112.0+）
+parent.postMessage({ vrc: true, type: 'help', visible: true, on: false }, '*') // 标题栏「?」说明按钮（宿主 v0.93+）
 ```
 
-`ready` 会触发宿主回送一次 `init`；`invoke` 只能调用本插件 manifest 已声明的命令。`drag` 供无标题栏子页（`chrome:false`）在 Linux GTK（`gtk_window_begin_move_drag`）与 macOS（`performWindowDragWithEvent`）上调用 Wails runtime 的 `wails:drag` 移动窗口；须在 `pointerdown` 中同步发送，确保宿主仍持有原生按下事件。Windows 下宿主忽略该消息，无边框插件继续使用各自的 Win32 拖动辅助进程。
+`ready` 会触发宿主回送一次 `init`；`invoke` 只能调用本插件 manifest 已声明的命令。`chat.append` 把文本追加到对话窗口，且仅是面板桥消息（v0.113 可用；宿主转发 `chat:append` / `ui:chat-reply`），与同名的未实现清单权限无关。`drag` 供无标题栏子页（`chrome:false`）在 Linux GTK（`gtk_window_begin_move_drag`）与 macOS（`performWindowDragWithEvent`）上调用 Wails runtime 的 `wails:drag` 移动窗口；须在 `pointerdown` 中同步发送，确保宿主仍持有原生按下事件。Windows 下宿主忽略该消息，无边框插件继续使用各自的 Win32 拖动辅助进程。`help` 声明标题栏「?」说明按钮：`visible:false` 隐藏按钮，`on` 设置按下状态；点击按钮时宿主向面板回发 `help-toggle`（宿主 → 插件），插件据此切换自己的说明浮层。
 
 **宿主 → 插件**
 ```json
 { "vrc": true, "type": "init", "pluginId": "my.first", "page": "", "kind": "", "id": "", "theme": "light", "language": "zh" }
 { "vrc": true, "type": "theme", "theme": "dark" }
 { "vrc": true, "type": "language", "language": "en" }
+{ "vrc": true, "type": "help-toggle" }
 { "vrc": true, "type": "result", "id": 1, "text": "上海 26℃" }
 { "vrc": true, "type": "result", "id": 1, "error": "城市不存在" }
 ```

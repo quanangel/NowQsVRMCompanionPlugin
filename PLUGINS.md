@@ -287,9 +287,10 @@ Communication uses **line-delimited JSON** (NDJSON): each message is one JSON ob
 
 **initialize (handshake)**
 ```json
-{"id":1,"method":"initialize","params":{"apiVersion":"1","pluginId":"my.first","permissions":["chat.append"],"dir":"C:\\...\\plugins\\my.first","config":{"city":"Beijing"},"language":"zh"}}
+{"id":1,"method":"initialize","params":{"apiVersion":"1","pluginId":"my.first","permissions":[],"dir":"C:\\...\\plugins\\my.first","config":{"city":"Beijing"},"language":"zh"}}
 ```
 
+- `permissions` echoes the manifest declaration (`[]` when the manifest declares none, as in the quick-start example). Only `notify` / `translate` / `ui.panel` / `network` are real permissions (§8); the legacy `chat.append` permission shown in older examples was never implemented by the host (still unimplemented as of v0.113) and has no effect — to write into chat, use the panel bridge `chat.append` (below) or `notify` with `chat:true`.
 - `language`: the host's currently effective UI language (`zh`/`en`, delivered since v0.102); plugins choose their text dictionary from it. On language change, refresh live via the `ui.language-changed` event and the panel bridge `language` message (see §4 "Localization")
 
 **command.invoke (run command)**
@@ -354,19 +355,21 @@ Panel HTML (sandboxed iframe) communicates with the host via `parent.postMessage
 ```js
 parent.postMessage({ vrc: true, type: 'ready' }, '*') // Notify ready
 parent.postMessage({ vrc: true, type: 'invoke', id: 1, name: 'weather', args: 'Shanghai' }, '*')
-parent.postMessage({ vrc: true, type: 'chat.append', text: 'Message appended to chat' }, '*')
+parent.postMessage({ vrc: true, type: 'chat.append', text: 'Message appended to chat' }, '*') // Panel bridge, available in v0.113
 parent.postMessage({ vrc: true, type: 'toast', text: 'Toast text' }, '*')
 parent.postMessage({ vrc: true, type: 'close' }, '*')
-parent.postMessage({ vrc: true, type: 'drag' }, '*') // Start a native window drag (Linux/macOS; ignored on Windows)
+parent.postMessage({ vrc: true, type: 'drag' }, '*') // Start a native window drag (Linux/macOS; ignored on Windows; host v0.112.0+)
+parent.postMessage({ vrc: true, type: 'help', visible: true, on: false }, '*') // Title-bar help (?) button (host v0.93+)
 ```
 
-`ready` causes the host to send one `init`; `invoke` can only call commands declared in this plugin's manifest. `drag` lets a frameless sub-page (`chrome:false`) move its window on Linux GTK (`gtk_window_begin_move_drag`) and macOS (`performWindowDragWithEvent`) by calling the Wails runtime `wails:drag`; send it synchronously from `pointerdown` so the host still has the native press event. The host ignores it on Windows, where frameless plugins keep using their own Win32 drag helper.
+`ready` causes the host to send one `init`; `invoke` can only call commands declared in this plugin's manifest. `chat.append` appends text to the chat window and is a panel-bridge message only (available in v0.113; it emits `chat:append` / `ui:chat-reply`), unrelated to the unimplemented manifest permission of the same name. `drag` lets a frameless sub-page (`chrome:false`) move its window on Linux GTK (`gtk_window_begin_move_drag`) and macOS (`performWindowDragWithEvent`) by calling the Wails runtime `wails:drag`; send it synchronously from `pointerdown` so the host still has the native press event. The host ignores it on Windows, where frameless plugins keep using their own Win32 drag helper. `help` declares the title-bar help (?) button: `visible:false` hides it and `on` sets its pressed state; clicking the button sends `help-toggle` back to the panel (host → plugin), so the plugin can toggle its own help overlay.
 
 **Host → Plugin**
 ```json
 { "vrc": true, "type": "init", "pluginId": "my.first", "page": "", "kind": "", "id": "", "theme": "light", "language": "zh" }
 { "vrc": true, "type": "theme", "theme": "dark" }
 { "vrc": true, "type": "language", "language": "en" }
+{ "vrc": true, "type": "help-toggle" }
 { "vrc": true, "type": "result", "id": 1, "text": "Shanghai 26°C" }
 { "vrc": true, "type": "result", "id": 1, "error": "City not found" }
 ```

@@ -7,7 +7,7 @@
   "description": { "zh": "复制此目录并修改，作为新插件的起点", "en": "Copy this directory and edit it as the starting point for a new plugin" },
   "author": "your-name",
   "entry": { "command": "node", "args": ["plugin.js"] },
-  "permissions": ["chat.append"],
+  "permissions": [],
   "contributes": {
     "commands": [
       { "name": "greet", "usage": { "zh": "/greet 名字", "en": "/greet name" }, "description": { "zh": "用配置的问候语打招呼", "en": "Greet with the configured greeting" } }

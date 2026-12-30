@@ -12,7 +12,7 @@
 |------|---------|------|------|------|
 | [`nowqs.screen`](nowqs.screen/) | `nowqs.screen` | 1.24.1 | Windows / Linux / macOS | 截屏（确认后自动复制到剪贴板）、贴图、离线 OCR、屏幕翻译、录屏 + 编辑器（Linux 已移植核心链路；macOS 已移植截屏/标注/贴图/OCR/翻译/搜图核心链，首次需屏幕录制授权；摄像头/光标击键提示/滚动截屏待移植） |
 | [`nowqs.audiostation`](nowqs.audiostation/) | `nowqs.audiostation` | 1.2.4 | 全平台 | Audio Station 播放器：在面板内播放群晖 NAS Audio Station 与本机音乐，支持面板内设置 NAS、共享/个人/本地曲库、自建歌单、搜索与专辑 |
-| [`nowqs.newsnow`](nowqs.newsnow/) | `nowqs.newsnow` | 1.0.29 | 全平台 | NewsNow 热榜：面板内实时热榜聚合阅读，单源独立弹窗，支持栏目筛选、搜索、刷新与关注；52 个数据源全部内置直连抓取器，并保留 `apiBaseUrl` 兜底与自定义 RSS |
+| [`nowqs.newsnow`](nowqs.newsnow/) | `nowqs.newsnow` | 1.0.30 | 全平台 | NewsNow 热榜：面板内实时热榜聚合阅读，单源独立弹窗，支持栏目筛选、搜索、刷新与关注；52 个数据源全部内置直连抓取器，并保留 `apiBaseUrl` 兜底与自定义 RSS |
 | [`nowqs.videofactory`](nowqs.videofactory/) | `nowqs.videofactory` | 1.2.3 | Windows / Linux / macOS | 视频工厂：跨平台批量视频转换与画质不变压缩，支持原生选择文件/文件夹、无损瘦身/无损重编码/视觉无损三档、同目录或指定目录输出、自动并发与实时进度；默认启用硬件加速（NVENC / QSV / AMF / VideoToolbox，失败自动回退软件编码），FFmpeg 按平台自动探测或下载校验 |
 | [`nowqs.notes`](nowqs.notes/) | `nowqs.notes` | 2.0.0 | 全平台 | Markdown 便签 + 面板 UI（「窗口」独立显示 / 独立编辑窗；记录 189 拆分自原便签待办提醒） |
 | [`nowqs.todos`](nowqs.todos/) | `nowqs.todos` | 1.0.0 | 全平台 | 待办清单：截止日期、优先级、完成状态 + 面板 UI |
@@ -24,7 +24,7 @@
 
 ## 与主程序进度同步（截至主程序记录 232）
 
-- 当前主程序版本线：v0.113；本仓库 9 个官方插件的 `apiVersion` 均为 `"1"`，官方市场索引 `market/index.json` 与各插件 `manifest.json` / `market.json` 版本一致。`nowqs.screen` 1.24.1 的 `minAppVersion` 为 `0.109.0`：macOS 选区覆盖层依赖该版本宿主的 `pluginfull_darwin.go`（光标所在显示器落位）。
+- 当前主程序版本线：v0.113；本仓库 8 个插件与 1 个脚手架（索引共 9 条）的 `apiVersion` 均为 `"1"`，官方市场索引 `market/index.json` 与各插件 `manifest.json` 的版本一致（索引版本取自 `manifest.json`；`market.json` 只承载 `tags` / `icon` / `changelog` / `minAppVersion`，没有 `version` 字段）。`nowqs.screen` 1.24.1 的 `minAppVersion` 为 `0.109.0`：macOS 选区覆盖层依赖该版本宿主的 `pluginfull_darwin.go`（光标所在显示器落位）。
 - 主程序记录 188：`nowqs.notes` / `nowqs.screen` / `demo.echo` / `plugin-template` 的 UI 完成浅/深主题与中/英双语适配，本仓库同步补充「UI 主题与多语言」规范。
 - 主程序记录 189：原 `nowqs.notes` 拆分为 `nowqs.notes` 2.0.0（便签）、`nowqs.todos` 1.0.0（待办）、`nowqs.reminders` 1.0.0（提醒），各自独立数据并在首次启动时从旧 `plugin-data/nowqs.notes/data.json` 过滤迁移；官方市场索引更新为 6 个插件。
 - 主程序记录 190：宿主插件管理页的「面板」「设置」按钮改为开关切换（对应窗口已打开时再次点击关闭，否则打开/聚焦）；插件清单、sidecar 协议与面板 UI 无需改动。
@@ -45,18 +45,19 @@
 - 记录 218 增补（`nowqs.newsnow` 1.0.24）：为原先仅依赖 `apiBaseUrl` 兜底的 36 个数据源补齐内置直连抓取器（酷安、MKTNews、36氪人气榜、抖音、虎扑、懂球帝、AIHOT、贴吧、今日头条、卫星通讯社、参考消息、远景论坛、财联社深度/热门、雪球、格隆汇、法布财经、Solidot、Product Hunt、快手、靠谱新闻、金十数据、百度热搜、牛客、少数派、稀土掘金、凤凰网、虫部落、豆瓣电影、Steam、腾讯新闻、Freebuf、腾讯视频、爱奇艺），联合早报改用官网实时版块，52 个非跳转数据源现已全部具备本地抓取器；面板栏抓取总预算由 12s 提到 15s；无抓取器且未配置兜底的源改为返回明确错误而非空结果，`http.fetchRaw` 支持 `allowError` 并对外导出；同步 `manifest.json` / `market.json` 并重新生成市场索引。
 - 记录 218 增补（`nowqs.newsnow` 1.0.25）：新增「弹窗强制刷新间隔（分钟）」设置项（`autoRefreshMinutes`，默认 `0` 表示关闭，可填 0–1440）：大于 0 时，数据源弹窗每 N 分钟强制联网抓取一次并更新列表，绕过缓存有效期与最小抓取间隔，过程静默（不弹「正在刷新」提示与 toast、不打断滚动），弹窗保持打开时于下次取数自动生效；`0` 保持原有行为（每 2 分钟检查一次，缓存过期才真正抓取）；`nn_ui_source_items` / `nn_ui_state` 会返回当前生效的 `autoRefreshMinutes`；同步 `manifest.json` / `market.json` 并重新生成市场索引。
 - 记录 218 增补（`nowqs.newsnow` 1.0.26）：修复数据源弹窗两个 UI 缺陷。① 拖动失效——无边框弹窗的圆角裁剪与拖动共用一个命令/状态文件（sidecar RPC 并发），按下未聚焦弹窗时「聚焦→裁剪」与「pointerdown→拖动」互相覆盖，拖动指令丢失、2.5s 超时后还会 `stopDragHelper()` 杀掉常驻辅助进程（下次拖动要重新 `Add-Type` 编译约 1s，手已松开），表现为窗口拖不动；现改为裁剪与拖动各自独立的命令/状态文件，拖动超时不再结束辅助进程，`Find-Target` 在标题匹配失败时依次回落到「前台 520×640 弹窗」（`IsPopupSized`，按窗口 DPI 换算）与「最近裁剪过的弹窗」，宿主 `init` 改写子窗标题时也能拖；拖动失败经 toast 提示原因，不再静默。② 圆角白角——`CreateRoundRectRgn` 的 w/h 是圆角椭圆直径，原先直接传 CSS 半径 16，窗口实际只裁成 8px 圆角，卡片 16px 圆角外侧露出 `body` 底色（浅色 `#fafbff`、深色 `#0e111a`）；现按 `radius × 2` 裁剪，并把弹窗页底色（`#page-source` 固定铺满窗口）改为与卡片、卡片头同一套「数据源色调 + 底色」渐变，深色主题复用 `body[data-theme="dark"] .tone-*` 变量，圆角处不再有白边；同步 `manifest.json` / `market.json` 并重新生成市场索引。
-- 记录 218 增补（`nowqs.newsnow` 1.0.29）：修复 Linux/macOS 上数据源弹窗圆角显示——弹窗页底色（`body[data-page="source"]` / `#page-source`）改为透明，仅由 16px 圆角的 `#source-card` 绘制窗口内容，窗口四角透出桌面而不再出现方形不透明底（与 Windows 的 `SetWindowRgn` 圆角裁剪视觉一致；深色主题移除阴影以免透明角出现暗晕）；同步 `manifest.json` / `market.json` 并重新生成市场索引。
-- 记录 218 增补（`nowqs.newsnow` 1.0.28）：修复 Linux/macOS 上数据源弹窗无法拖动——无标题栏弹窗（`chrome=false`）的卡片头按下时，UI 立即经面板桥向宿主发送 `drag` 消息，宿主调用 Wails 原生窗口拖动（Linux GTK `gtk_window_begin_move_drag`，macOS `performWindowDragWithEvent`），不再依赖仅 Windows 可用的 Win32 辅助进程；Windows 仍沿用原有拖动/圆角裁剪路径，非 Windows 下不再弹出「仅 Windows 支持无边框拖动」提示；同步 `manifest.json` / `market.json` 并重新生成市场索引。
 - 记录 218 增补（`nowqs.newsnow` 1.0.27）：数据源弹窗改为跟随各源自身节奏自动刷新——弹窗轮询取数（`nn_ui_source_items`）不再只等 `cacheMinutes` 缓存过期才真正抓取，缓存超过该源的抓取间隔（`intervalFor`，仍受最小抓取间隔约束）即视为过期并联网更新，因此 `autoRefreshMinutes=0`（默认）时弹窗也会按各源 2/5/10/30/60 分钟的节奏自动刷新，最长等待由 30 分钟降到各源自己的间隔；`autoRefreshMinutes>0` 的强制刷新路径与面板/命令行的 `cacheMinutes` 缓存有效期语义保持不变；同时修复每 2 分钟的静默轮询重建卡片导致列表回弹顶部的问题——数据未变化时只刷新「x 分钟前更新」文案，数据变化需要重建时保留原滚动位置；同步 `manifest.json` / `market.json` 并重新生成市场索引。
+- 记录 218 增补（`nowqs.newsnow` 1.0.28）：修复 Linux/macOS 上数据源弹窗无法拖动——无标题栏弹窗（`chrome=false`）的卡片头按下时，UI 立即经面板桥向宿主发送 `drag` 消息，宿主调用 Wails 原生窗口拖动（Linux GTK `gtk_window_begin_move_drag`，macOS `performWindowDragWithEvent`），不再依赖仅 Windows 可用的 Win32 辅助进程；Windows 仍沿用原有拖动/圆角裁剪路径，非 Windows 下不再弹出「仅 Windows 支持无边框拖动」提示；同步 `manifest.json` / `market.json` 并重新生成市场索引。
+- 记录 218 增补（`nowqs.newsnow` 1.0.29）：修复 Linux/macOS 上数据源弹窗圆角显示——弹窗页底色（`body[data-page="source"]` / `#page-source`）改为透明，仅由 16px 圆角的 `#source-card` 绘制窗口内容，窗口四角透出桌面而不再出现方形不透明底（与 Windows 的 `SetWindowRgn` 圆角裁剪视觉一致；深色主题移除阴影以免透明角出现暗晕）；同步 `manifest.json` / `market.json` 并重新生成市场索引。
 - 记录 229：新增官方插件 `nowqs.videofactory` 1.2.1（视频工厂，Node.js sidecar + 面板 UI，权限 `network` / `notify`，`keepAlive: true`，`platforms: ["windows","linux","darwin"]`，`minAppVersion: "0.107.0"`，浅/深主题与中/英双语）：跨平台批量视频转换与画质不变压缩，支持原生选择文件/文件夹、无损瘦身/无损重编码/视觉无损三档、同目录或指定目录输出、自动并发与实时进度；默认启用硬件加速（NVENC / QSV / AMF / VideoToolbox，失败自动回退软件编码）；`bin/sources.json` 记录各平台 FFmpeg 下载源与 SHA-256 校验（二进制不随插件打包，运行时下载到插件数据目录）；重新生成市场索引，官方市场现为 9 个插件。
 - 记录 230：主程序 v0.113.0 支持插件安装/更新/卸载免重启热更新——仅停止并替换目标插件运行时，其他运行中插件不中断；更新后已打开面板自动重载、设置窗保留未保存输入，卸载关闭对应窗口并保留插件配置与 `plugin-data`；插件协议与官方插件无需改动。
 - 记录 231：主程序 v0.113.1 修复插件管理窗口滚动——仅插件列表区域内部滚动，顶部标签页、搜索/筛选/操作按钮与底部状态栏保持固定；插件无需改动。
 - 记录 232：`nowqs.videofactory` 更新至 1.2.3（视频工厂面板：v1.2.2 任务队列标题新增「未完成 N · 已完成 M」计数，输出体积变大时显示「涨 X%」；v1.2.3 添加文件/文件夹加载提示——选择器打开及分析文件、扫描文件夹期间在队列内显示旋转指示与「正在分析视频信息…」/「正在扫描文件夹并分析视频…」，同时禁用两个添加按钮，分析开始自动隐藏旧选择器提示，分析失败弹出错误）；同步 `manifest.json` / `market.json` / `ui/index.html`，重新生成市场索引，官方市场仍为 9 个插件。
+- 记录 232 增补（`nowqs.newsnow` 1.0.30）：重写设置页配置了 HTTP 代理时的抓取链路——https 目标改为在 CONNECT 隧道上完成 TLS 握手后复用该 socket（此前的 `agent: false` 写法会让 Node 忽略 `createConnection`、绕过隧道，代理下的 https 抓取全部失败），并校验证书链与主机名、指定 ALPN `http/1.1`；请求补齐 method、请求体与 `Content-Length`，支持 301/302/303 跟随（沿用剩余时间预算），明文 http 目标改用 absolute-form 转发；代理分支与直连一致地尊重 `allowError`；超时改为单一硬截止，不再使用会被 TCP 重传重置的不活动计时（此前实测耗时约为预算的 2 倍）；代理层错误统一带上代理地址（如 `CONNECT 407`），目标侧超时不再被误报为「代理不可用」；同步修正设置项描述里「可使用 HTTPS_PROXY」的不实承诺（插件只用设置页显式配置的代理，与面板提示一致）；同步 `manifest.json` / `market.json` 并重新生成市场索引。
 
 ## 环境要求
 
 - [Node.js](https://nodejs.org) 18+：本仓库所有插件均为 Node.js sidecar（`entry.command = "node"`），需在 PATH 中可用。
-- `nowqs.videofactory` 额外依赖：`ffmpeg` / `ffprobe`（可选；设置留空时先探测系统 PATH，再按平台下载到插件数据目录并校验 SHA-256，Windows/macOS 支持自动下载，Linux 建议用系统包管理器安装或手动填写 `ffmpegPath`）；硬件加速按平台自动探测，无需额外依赖。
+- `nowqs.videofactory` 额外依赖：`ffmpeg` / `ffprobe`（可选；显式填写 `ffmpegPath` 优先，留空时先探测插件数据目录中已下载的构建，再探测系统 PATH 中的 `ffmpeg`；面板「下载引擎」会按平台下载构建到插件数据目录并校验 SHA-256，Windows/macOS 支持自动下载，Linux 建议用系统包管理器安装或手动填写 `ffmpegPath`）；硬件加速按平台自动探测，无需额外依赖。Linux 上面板的最小化按钮需要 `xdotool` 或 `wmctrl`，两者都没有时会提示错误而不会最小化。
 - `nowqs.screen` 额外依赖（按功能需要）：
   - Windows：系统自带 WinForms / `csc`，`ffmpeg`（录屏），Windows OCR 语言包。
   - Linux：`ffmpeg`（X11 抓屏/录屏）、`tesseract-ocr`（OCR，可加 `tesseract-ocr-chi-sim`）、`xclip` 或 `wl-clipboard`（剪贴板）、`zenity`（另存对话框）、`xrandr` / `xdotool`（显示器与光标定位）。
@@ -83,7 +84,7 @@
 
 ### 从「便签待办提醒」拆分升级（记录 189）
 
-原合并插件 `nowqs.notes`（1.x，便签/待办/提醒）已拆分为三个独立插件，均按 `git` 目录/市场 `subdir` 独立安装：
+原合并插件 `nowqs.notes`（1.x，便签/待办/提醒）已拆分为三个独立插件，均按插件目录/市场 `subdir` 独立安装：
 
 | 插件 ID | 目录 | 数据文件 | 迁移来源（旧 `nowqs.notes/data.json`） |
 |---------|------|----------|------------------------------------------|
@@ -128,7 +129,7 @@ node --check demo.echo/plugin.js
 ## 版本与兼容性
 
 - 插件 `apiVersion` 当前为 `"1"`，需与主程序支持的 API 版本一致。
-- 主程序版本线：v0.109（插件宿主实现位于主程序 `internal/plugin`）。
+- 主程序版本线：v0.113（插件宿主实现位于主程序 `internal/plugin`）。
 - 本仓库独立于主程序仓库；修改插件后请在本仓库提交，主程序构建不再嵌入这些插件。
 - 文档约定：英文文档使用 `README.md` / `PLUGINS.md`，简体中文文档使用 `README.zh-CN.md` / `PLUGINS.zh-CN.md`；修改其中一份时请同步更新另一份。
 

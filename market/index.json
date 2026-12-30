@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-30T14:01:42.744Z",
+  "updatedAt": "2026-12-30T19:47:45.636Z",
   "plugins": [
     {
       "id": "demo.echo",
@@ -29,7 +29,7 @@
         "zh": "回声演示插件：命令、工具栏、配置、事件、LLM 工具与 UI 面板示例；面板适配浅/深主题与中/英双语。",
         "en": "Echo demo plugin: commands, toolbar, config, events, LLM tools and UI panel example; panel supports light/dark themes and zh/en UI."
       },
-      "minAppVersion": "0.107.0",
+      "minAppVersion": "0.113.0",
       "commands": [
         "echo",
         "time"
@@ -113,7 +113,7 @@
         "zh": "NewsNow 热榜",
         "en": "NewsNow Trends"
       },
-      "version": "1.0.29",
+      "version": "1.0.30",
       "apiVersion": "1",
       "description": {
         "zh": "实时热榜聚合阅读：面板内以卡片列出新闻数据源，每个源可单独弹窗查看完整榜单，支持栏目筛选、搜索、刷新与关注；基于 newsnow 源定义，52 个数据源全部内置直连抓取器，并保留 apiBaseUrl 兜底",
@@ -135,10 +135,10 @@
       "subdir": "nowqs.newsnow",
       "download": "https://github.com/quanangel/NowQsVRMCompanionPlugin/archive/main.zip",
       "changelog": {
-        "zh": "修复 Linux/macOS 上数据源弹窗的圆角显示与拖动：弹窗页底色改为透明，仅由 16px 圆角的数据源卡片绘制窗口内容，窗口四角不再出现方形不透明底（与 Windows 的 SetWindowRgn 圆角裁剪视觉一致）；卡片头按下时立即经面板桥向宿主发送 drag 消息，由宿主调用 Wails 原生窗口拖动（Linux GTK gtk_window_begin_move_drag，macOS performWindowDragWithEvent），不再依赖仅 Windows 可用的 Win32 辅助进程；Windows 仍沿用原有拖动/圆角裁剪路径，非 Windows 下不再弹出「仅 Windows 支持无边框拖动」提示。",
-        "en": "Fixed rounded corners and dragging of source pop-outs on Linux/macOS: the pop-out page background is now transparent and only the 16px-rounded source card paints the window content, so the window corners no longer show a square opaque backdrop (matching the Windows SetWindowRgn rounded clipping); pressing the card header immediately sends a drag message over the panel bridge, and the host starts a native window drag (Linux GTK gtk_window_begin_move_drag, macOS performWindowDragWithEvent) instead of relying on the Windows-only Win32 helper; Windows keeps the existing drag/rounded-clipping path, and the \"Frameless drag is Windows only\" toast no longer appears on other platforms."
+        "zh": "v1.0.30 重写设置页 HTTP 代理下的抓取链路：https 目标改为在 CONNECT 隧道上完成 TLS 握手后复用该 socket（修复此前因 agent:false 绕过隧道导致的失败），并校验证书链与主机名；请求补齐 method、请求体与 Content-Length，支持 301/302 跟随（沿用剩余时间预算）与明文 http 目标的 absolute-form 转发；代理分支与直连一致地尊重 allowError（4xx/5xx 可取值而不抛错）；超时改为单一硬截止，不再因 TCP 重传把总耗时拖成预算的约 2 倍；代理层错误统一带上代理地址（如 CONNECT 407），超时不再被误报为代理不可用。v1.0.29 修复 Linux/macOS 上数据源弹窗的圆角显示与拖动：弹窗页底色改为透明，仅由 16px 圆角的数据源卡片绘制窗口内容，窗口四角不再出现方形不透明底；卡片头按下时立即经面板桥向宿主发送 drag 消息，由宿主调用 Wails 原生窗口拖动（Linux GTK gtk_window_begin_move_drag，macOS performWindowDragWithEvent），不再依赖仅 Windows 可用的 Win32 辅助进程；Windows 仍沿用原有拖动/圆角裁剪路径，非 Windows 下不再弹出「仅 Windows 支持无边框拖动」提示。",
+        "en": "v1.0.30 rewrote fetching through the settings HTTP proxy: https targets now complete the TLS handshake on the CONNECT tunnel and reuse that socket (fixing the earlier failure caused by agent:false bypassing the tunnel), with certificate-chain and hostname verification; requests now carry the method, body and Content-Length, follow 301/302 (sharing the remaining time budget) and forward plain-http targets in absolute-form; the proxy path honors allowError exactly like the direct path (4xx/5xx can be read instead of throwing); the timeout is now a single hard deadline instead of drifting to roughly 2x the budget when TCP retransmits reset an inactivity timer; proxy-layer errors consistently name the proxy (e.g. CONNECT 407) and timeouts are no longer reported as an unavailable proxy. v1.0.29 fixed rounded corners and dragging of source pop-outs on Linux/macOS: the pop-out page background is now transparent and only the 16px-rounded source card paints the window content, so the window corners no longer show a square opaque backdrop; pressing the card header immediately sends a drag message over the panel bridge, and the host starts a native window drag (Linux GTK gtk_window_begin_move_drag, macOS performWindowDragWithEvent) instead of relying on the Windows-only Win32 helper; Windows keeps the existing drag/rounded-clipping path, and the \"Frameless drag is Windows only\" toast no longer appears on other platforms."
       },
-      "minAppVersion": "0.107.0",
+      "minAppVersion": "0.112.0",
       "commands": [
         "nn_ui_state",
         "nn_ui_sources",
@@ -470,13 +470,11 @@
         "zh": "新插件脚手架：双语清单、RPC 示例与适配浅/深主题、中/英双语的 UI 面板，可复制后作为开发起点。",
         "en": "New plugin scaffold: bilingual manifest, RPC example and a UI panel with light/dark themes and zh/en i18n to copy as a starting point."
       },
-      "minAppVersion": "0.107.0",
+      "minAppVersion": "0.113.0",
       "commands": [
         "greet"
       ],
-      "permissions": [
-        "chat.append"
-      ],
+      "permissions": [],
       "hasPanel": true
     }
   ]

@@ -1,4 +1,5 @@
 node_modules/
 *.log
+.trae/
 .DS_Store
 Thumbs.db

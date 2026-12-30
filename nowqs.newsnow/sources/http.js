@@ -67,76 +67,128 @@ function parseRelativeDate(text, now = Date.now()) {
 }
 
 function viaProxy(url, opts, timeoutMs) {
-  const pu = new URL(proxyUrl)
+  let pu
+  try {
+    pu = new URL(proxyUrl)
+  } catch {
+    return Promise.reject(new Error(`Proxy unavailable: invalid proxy URL "${proxyUrl}"`))
+  }
   const target = new URL(url)
   const isHttpsProxy = pu.protocol === 'https:'
-  const agent = isHttpsProxy ? https : http
+  const transport = isHttpsProxy ? https : http
+  const proxyName = `${pu.protocol}//${pu.host}`
+  const proxyPort = pu.port || (isHttpsProxy ? 443 : 80)
+  const startedAt = Date.now()
   return new Promise((resolve, reject) => {
-    const doRequest = (socket) => {
-      const reqOpts = {
-        hostname: target.hostname,
-        port: target.port || (target.protocol === 'https:' ? 443 : 80),
-        path: target.pathname + target.search,
-        method: opts.method || 'GET',
-        headers: Object.assign({ Host: target.host, 'User-Agent': UA, Accept: '*/*' }, opts.headers || {}),
-        agent: false,
-      }
-      if (socket) reqOpts.createConnection = () => socket
-      const req = http.request(reqOpts, (res) => {
-        if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && (opts.redirects || 0) < 3) {
-          res.resume()
-          return resolve(fetchRaw(new URL(res.headers.location, target).toString(), Object.assign({}, opts, { redirects: (opts.redirects || 0) + 1 }), timeoutMs))
+    const proxyUnavailable = (detail) => new Error(`Proxy unavailable (${proxyName}): ${detail}`)
+
+    // 单一硬截止：一次尝试（CONNECT + TLS 握手 + 请求 + 响应体）共享同一份预算。
+    // 不能用 socket 的「不活动计时」——TCP 重传会重置它，实测总耗时会翻倍到约 2×timeoutMs。
+    let settled = false
+    let timer = null
+    let activeReq = null
+    let activeSocket = null
+    const finish = (fn, value) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      fn(value)
+    }
+    const fail = (err) => finish(reject, err)
+    const done = (value) => finish(resolve, value)
+    const timeoutError = () => {
+      const err = new Error(`Request timeout for ${target.hostname}`)
+      err.viaProxyTimeout = true
+      return err
+    }
+    timer = setTimeout(() => {
+      fail(timeoutError())
+      // 已结算后再断开底层连接，避免泄漏；不带 error 参数，防止产生无人监听的 error 事件
+      for (const s of [activeSocket, activeReq]) {
+        if (s && typeof s.destroy === 'function') {
+          try { s.destroy() } catch {}
         }
-        const chunks = []
-        res.on('data', (c) => chunks.push(c))
-        res.on('end', () => {
-          const buf = Buffer.concat(chunks)
-          if (res.statusCode >= 400) return reject(new Error(`HTTP ${res.statusCode} for ${target.hostname}`))
-          resolve({ ok: true, status: res.statusCode, headers: res.headers, buffer: buf, text: () => buf.toString('utf8') })
-        })
+      }
+    }, timeoutMs)
+
+    const handleResponse = (res) => {
+      res.on('error', fail)
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && (opts.redirects || 0) < 3) {
+        res.resume()
+        // 跳转沿用剩余预算（下限 500ms），避免每跳各领一份完整超时
+        const left = Math.max(500, timeoutMs - (Date.now() - startedAt))
+        return done(fetchRaw(new URL(res.headers.location, target).toString(), Object.assign({}, opts, { redirects: (opts.redirects || 0) + 1 }), left))
+      }
+      const chunks = []
+      res.on('data', (c) => chunks.push(c))
+      res.on('end', () => {
+        const buf = Buffer.concat(chunks)
+        if (res.statusCode >= 400 && !opts.allowError) return fail(new Error(`HTTP ${res.statusCode} for ${target.hostname}`))
+        done({ ok: true, status: res.statusCode, headers: res.headers, buffer: buf, text: () => buf.toString('utf8') })
       })
-      req.on('error', reject)
-      req.setTimeout(timeoutMs, () => req.destroy(new Error('Request timeout')))
-      req.end(opts.body || undefined)
     }
+
+    const requestHeaders = Object.assign(
+      { Host: target.host, 'User-Agent': UA, Accept: '*/*' },
+      opts.body != null ? { 'Content-Length': Buffer.byteLength(opts.body) } : {},
+      opts.headers || {}
+    )
+
+    // 明文 http 目标：向代理发送 absolute-form 请求（http://host/path），由代理转发
     if (target.protocol !== 'https:') {
-      const req = agent.request({
+      const req = transport.request({
         hostname: pu.hostname,
-        port: pu.port || (isHttpsProxy ? 443 : 80),
-        method: 'GET',
+        port: proxyPort,
+        method: opts.method || 'GET',
         path: url,
-        headers: Object.assign({ Host: target.host, 'User-Agent': UA }, opts.headers || {}),
-      }, (res) => {
-        const chunks = []
-        res.on('data', (c) => chunks.push(c))
-        res.on('end', () => {
-          const buf = Buffer.concat(chunks)
-          if (res.statusCode >= 400) return reject(new Error(`HTTP ${res.statusCode} for ${target.hostname}`))
-          resolve({ ok: true, status: res.statusCode, headers: res.headers, buffer: buf, text: () => buf.toString('utf8') })
-        })
-      })
-      req.on('error', reject)
-      req.setTimeout(timeoutMs, () => req.destroy(new Error('Proxy timeout')))
-      return req.end()
+        headers: requestHeaders,
+      }, handleResponse)
+      activeReq = req
+      req.on('error', (e) => fail(e.viaProxyTimeout ? e : proxyUnavailable(e.message)))
+      req.end(opts.body || undefined)
+      return
     }
-    const connect = agent.request({
+
+    // https 目标：先与代理建立 CONNECT 隧道，再在隧道上完成 TLS 握手后发送明文 HTTP
+    const connect = transport.request({
       hostname: pu.hostname,
-      port: pu.port || (isHttpsProxy ? 443 : 80),
+      port: proxyPort,
       method: 'CONNECT',
       path: `${target.hostname}:${target.port || 443}`,
       headers: { Host: `${target.hostname}:${target.port || 443}` },
     })
+    activeReq = connect
     connect.on('connect', (res, socket) => {
       if (res.statusCode !== 200) {
         socket.destroy()
-        return reject(new Error(`Proxy CONNECT ${res.statusCode}`))
+        return fail(proxyUnavailable(`CONNECT ${res.statusCode}`))
       }
-      const secure = tls.connect({ socket, servername: target.hostname })
-      secure.on('error', reject)
-      doRequest(secure)
+      activeSocket = socket
+      const secure = tls.connect({
+        socket,
+        servername: target.hostname,
+        ALPNProtocols: ['http/1.1'],
+        // 与直连（fetch/undici）保持一致：校验证书链与主机名
+        rejectUnauthorized: true,
+      })
+      activeSocket = secure
+      secure.on('error', fail)
+      const req = http.request({
+        hostname: target.hostname,
+        port: target.port || 443,
+        path: target.pathname + target.search,
+        method: opts.method || 'GET',
+        headers: requestHeaders,
+        // 关键：不能设置 agent:false——那会让 Node 新建默认 Agent 接管连接并忽略
+        // 这里的 createConnection（表现为绕过隧道、明文直连 443 而失败）。
+        // 仅在 agent 留空且提供 createConnection 时，请求才复用已建立的隧道 socket。
+        createConnection: () => secure,
+      }, handleResponse)
+      activeReq = req
+      req.on('error', fail)
+      req.end(opts.body || undefined)
     })
-    connect.on('error', reject)
-    connect.setTimeout(timeoutMs, () => connect.destroy(new Error('Proxy connect timeout')))
+    connect.on('error', (e) => fail(proxyUnavailable(e.message)))
     connect.end()
   })
 }
@@ -146,7 +198,7 @@ async function fetchRaw(url, opts = {}, timeoutMs = 10000) {
     'User-Agent': UA,
     Accept: 'text/html,application/xhtml+xml,application/json,application/xml;q=0.9,*/*;q=0.8',
   }, opts.headers || {})
-  if (proxyUrl) return viaProxy(url, { headers, method: opts.method, body: opts.body }, timeoutMs)
+  if (proxyUrl) return viaProxy(url, { headers, method: opts.method, body: opts.body, allowError: opts.allowError, redirects: opts.redirects }, timeoutMs)
   const ac = new AbortController()
   const timer = setTimeout(() => ac.abort(), timeoutMs)
   try {
