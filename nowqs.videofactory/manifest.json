@@ -1,0 +1,386 @@
+{
+  "schemaVersion": 1,
+  "id": "nowqs.videofactory",
+  "name": {
+    "zh": "视频工厂",
+    "en": "Video Factory"
+  },
+  "version": "1.2.1",
+  "apiVersion": "1",
+  "platforms": [
+    "windows",
+    "linux",
+    "darwin"
+  ],
+  "description": {
+    "zh": "跨平台批量视频转换与画质不变压缩：原生选择文件或文件夹、无损瘦身/无损重编码/视觉无损三档、同目录或指定目录输出、自动并发与实时进度",
+    "en": "Cross-platform batch video conversion and quality-safe compression: native file/folder picker, lossless remux / lossless transcode / visually lossless presets, same-folder or custom output, adaptive concurrency and live progress"
+  },
+  "author": "NowQs",
+  "entry": {
+    "command": "node",
+    "args": [
+      "plugin.js"
+    ]
+  },
+  "permissions": [
+    "network",
+    "notify"
+  ],
+  "keepAlive": true,
+  "config": {
+    "ffmpegPath": {
+      "type": "string",
+      "label": {
+        "zh": "FFmpeg 路径",
+        "en": "FFmpeg path"
+      },
+      "description": {
+        "zh": "可选；留空时自动探测系统 PATH，找不到时首次使用按平台下载到插件数据目录",
+        "en": "Optional; blank = detect PATH first, then download a platform build into plugin data on first use"
+      }
+    },
+    "outputMode": {
+      "type": "select",
+      "label": {
+        "zh": "输出目录模式",
+        "en": "Output folder mode"
+      },
+      "options": [
+        "source",
+        "custom"
+      ],
+      "default": "source",
+      "description": {
+        "zh": "source=输出到来源文件所在目录；custom=输出到指定目录；均不覆盖已有文件",
+        "en": "source=next to each source file; custom=fixed output folder; existing files are never overwritten"
+      }
+    },
+    "outputDir": {
+      "type": "string",
+      "label": {
+        "zh": "指定输出目录",
+        "en": "Custom output folder"
+      },
+      "description": {
+        "zh": "仅 outputMode=custom 时生效；面板设置中也可通过原生文件夹选择器指定",
+        "en": "Used only when outputMode=custom; can also be picked in the panel settings"
+      }
+    },
+    "concurrency": {
+      "type": "select",
+      "label": {
+        "zh": "并发数",
+        "en": "Concurrency"
+      },
+      "options": [
+        "auto",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "default": "auto",
+      "description": {
+        "zh": "auto=按 CPU/内存推荐并按任务成本加权限流；1-4=手动固定上限",
+        "en": "auto=recommend by CPU/memory with cost-weighted scheduling; 1-4=manual cap"
+      }
+    },
+    "outputSuffix": {
+      "type": "select",
+      "label": {
+        "zh": "重名后缀",
+        "en": "Name suffix"
+      },
+      "options": [
+        "_1",
+        "_compressed",
+        "_converted"
+      ],
+      "default": "_1",
+      "description": {
+        "zh": "目标路径与源文件相同或已存在时追加的后缀，仍冲突则再递增数字",
+        "en": "Appended when the target equals the source or already exists; numeric suffix increments on further collisions"
+      }
+    },
+    "verifyQuality": {
+      "type": "bool",
+      "label": {
+        "zh": "质量校验（SSIM/PSNR）",
+        "en": "Quality check (SSIM/PSNR)"
+      },
+      "default": "false",
+      "description": {
+        "zh": "默认关闭；仅视觉无损档在勾选后执行 SSIM/PSNR 校验并给出回退建议",
+        "en": "Off by default; runs SSIM/PSNR only for visually lossless jobs when explicitly enabled"
+      }
+    },
+    "hwAccel": {
+      "type": "bool",
+      "label": {
+        "zh": "硬件加速（GPU 编码）",
+        "en": "Hardware acceleration (GPU encoding)"
+      },
+      "default": "true",
+      "description": {
+        "zh": "默认开启；开启后视觉无损/常规转码优先使用 NVENC / QSV / AMF / VideoToolbox 硬件编码器，失败自动回退软件编码",
+        "en": "On by default; when enabled, visually-lossless/convert jobs prefer NVENC / QSV / AMF / VideoToolbox hardware encoders and fall back to software automatically"
+      }
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "name": "vc_ui_state",
+        "hidden": true,
+        "description": {
+          "zh": "面板初始状态",
+          "en": "Panel initial state"
+        }
+      },
+      {
+        "name": "vc_ui_pick_files",
+        "hidden": true,
+        "description": {
+          "zh": "原生选择视频文件",
+          "en": "Native video file picker"
+        }
+      },
+      {
+        "name": "vc_ui_pick_folder",
+        "hidden": true,
+        "description": {
+          "zh": "原生选择文件夹",
+          "en": "Native folder picker"
+        }
+      },
+      {
+        "name": "vc_ui_probe",
+        "hidden": true,
+        "description": {
+          "zh": "评估源文件",
+          "en": "Assess source files"
+        }
+      },
+      {
+        "name": "vc_ui_engine_check",
+        "hidden": true,
+        "description": {
+          "zh": "检测 FFmpeg 引擎",
+          "en": "Check FFmpeg engine"
+        }
+      },
+      {
+        "name": "vc_ui_minimize",
+        "hidden": true,
+        "description": {
+          "zh": "最小化面板窗口",
+          "en": "Minimize panel window"
+        }
+      },
+      {
+        "name": "vc_ui_engine_install",
+        "hidden": true,
+        "description": {
+          "zh": "下载 FFmpeg 引擎",
+          "en": "Download FFmpeg engine"
+        }
+      },
+      {
+        "name": "vc_ui_queue_add",
+        "hidden": true,
+        "description": {
+          "zh": "加入队列",
+          "en": "Add jobs to queue"
+        }
+      },
+      {
+        "name": "vc_ui_queue_remove",
+        "hidden": true,
+        "description": {
+          "zh": "移除队列任务",
+          "en": "Remove job"
+        }
+      },
+      {
+        "name": "vc_ui_queue_clear",
+        "hidden": true,
+        "description": {
+          "zh": "清空已完成",
+          "en": "Clear completed jobs"
+        }
+      },
+      {
+        "name": "vc_ui_start",
+        "hidden": true,
+        "description": {
+          "zh": "开始转换",
+          "en": "Start conversion"
+        }
+      },
+      {
+        "name": "vc_ui_cancel",
+        "hidden": true,
+        "description": {
+          "zh": "取消转换",
+          "en": "Cancel conversion"
+        }
+      },
+      {
+        "name": "vc_ui_pause",
+        "hidden": true,
+        "description": {
+          "zh": "暂停任务",
+          "en": "Pause job"
+        }
+      },
+      {
+        "name": "vc_ui_resume",
+        "hidden": true,
+        "description": {
+          "zh": "继续任务",
+          "en": "Resume job"
+        }
+      },
+      {
+        "name": "vc_ui_queue_apply",
+        "hidden": true,
+        "description": {
+          "zh": "对任务套用当前方案",
+          "en": "Apply current plan to jobs"
+        }
+      },
+      {
+        "name": "vc_ui_retry",
+        "hidden": true,
+        "description": {
+          "zh": "重试失败任务",
+          "en": "Retry failed job"
+        }
+      },
+      {
+        "name": "vc_ui_progress",
+        "hidden": true,
+        "description": {
+          "zh": "轮询任务进度",
+          "en": "Poll job progress"
+        }
+      },
+      {
+        "name": "vc_ui_async_ack",
+        "hidden": true,
+        "description": {
+          "zh": "确认异步任务结果",
+          "en": "Acknowledge async task result"
+        }
+      },
+      {
+        "name": "vc_ui_settings_get",
+        "hidden": true,
+        "description": {
+          "zh": "读取面板设置",
+          "en": "Read panel settings"
+        }
+      },
+      {
+        "name": "vc_ui_settings_save",
+        "hidden": true,
+        "description": {
+          "zh": "保存面板设置",
+          "en": "Save panel settings"
+        }
+      },
+      {
+        "name": "vc_ui_open_folder",
+        "hidden": true,
+        "description": {
+          "zh": "打开输出目录",
+          "en": "Open output folder"
+        }
+      },
+      {
+        "name": "vc_status",
+        "usage": {
+          "zh": "/vc_status",
+          "en": "/vc_status"
+        },
+        "description": {
+          "zh": "查看引擎状态与队列概况",
+          "en": "Show FFmpeg engine and queue status"
+        }
+      },
+      {
+        "name": "vc_queue",
+        "usage": {
+          "zh": "/vc_queue",
+          "en": "/vc_queue"
+        },
+        "description": {
+          "zh": "列出当前任务队列",
+          "en": "List current conversion queue"
+        }
+      },
+      {
+        "name": "vc_start",
+        "usage": {
+          "zh": "/vc_start",
+          "en": "/vc_start"
+        },
+        "description": {
+          "zh": "开始执行等待中的转换任务",
+          "en": "Start queued conversion jobs"
+        }
+      },
+      {
+        "name": "vc_cancel",
+        "usage": {
+          "zh": "/vc_cancel",
+          "en": "/vc_cancel"
+        },
+        "description": {
+          "zh": "取消正在运行的转换任务",
+          "en": "Cancel running conversion jobs"
+        }
+      },
+      {
+        "name": "vc_compress",
+        "usage": {
+          "zh": "/vc_compress <目录>",
+          "en": "/vc_compress <folder>"
+        },
+        "description": {
+          "zh": "扫描目录并按推荐档位批量加入压缩队列",
+          "en": "Scan a folder and queue files with recommended compression"
+        }
+      }
+    ],
+    "events": [
+      "app.startup",
+      "ui.language-changed"
+    ],
+    "ui": {
+      "toolbar": [
+        {
+          "label": {
+            "zh": "视",
+            "en": "Video"
+          },
+          "title": {
+            "zh": "视频工厂",
+            "en": "Video Factory"
+          },
+          "panel": true
+        }
+      ],
+      "panel": {
+        "title": {
+          "zh": "视频工厂",
+          "en": "Video Factory"
+        },
+        "entry": "ui/index.html",
+        "width": 460,
+        "height": 640
+      }
+    }
+  }
+}

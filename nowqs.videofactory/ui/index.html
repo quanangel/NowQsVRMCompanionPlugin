@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>视频工厂</title>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    --accent: #7c5cff; --accent-soft: rgba(124,92,255,.12); --accent-border: rgba(124,92,255,.35);
+    --card: rgba(255,255,255,.86); --card-strong: #fff; --surface: rgba(255,255,255,.62);
+    --border: rgba(30,40,90,.1); --text: #1c2333; --sub: #6b7388; --faint: #98a0b4;
+    --ok: #1f8a55; --ok-soft: rgba(46,160,100,.14); --warn: #a86400; --warn-soft: rgba(255,196,80,.18);
+    --err: #c23b3b; --err-soft: rgba(220,80,80,.14);
+    padding: 0 12px 12px; height: 100vh; display: flex; flex-direction: column; gap: 9px; overflow: hidden;
+    background: #fafbff; color: var(--text); color-scheme: light;
+    font: 12px/1.5 "Segoe UI", "Microsoft YaHei", "Noto Sans CJK SC", "PingFang SC", sans-serif;
+    overflow-wrap: anywhere;
+  }
+  body[data-theme="dark"] {
+    --accent: #7cc7ff; --accent-soft: rgba(124,199,255,.14); --accent-border: rgba(124,199,255,.4);
+    --card: rgba(255,255,255,.055); --card-strong: rgba(255,255,255,.09); --surface: rgba(255,255,255,.04);
+    --border: rgba(255,255,255,.1); --text: #e6ebf7; --sub: #93a0bc; --faint: #6c7a96;
+    --ok: #7cdfa8; --ok-soft: rgba(46,160,100,.16); --warn: #f0c66e; --warn-soft: rgba(255,196,80,.13);
+    --err: #ff9a9a; --err-soft: rgba(220,80,80,.16);
+    background: #0e111a; color-scheme: dark;
+  }
+  button, input, select { font: inherit; color: var(--text); }
+  button { background: transparent; border: 1px solid transparent; cursor: pointer; border-radius: 8px; }
+  button:disabled { opacity: .42; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent-border); outline-offset: 1px; }
+  select, input[type="text"] {
+    background: var(--card-strong); border: 1px solid var(--border); border-radius: 8px;
+    padding: 5px 7px; font-size: 11px; outline: none; min-width: 0; width: 100%;
+  }
+  .titlebar { flex: none; margin: 0 -12px; padding: 7px 12px 5px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; border-bottom: 1px solid var(--border); }
+  .status { font-size: 10px; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+  .status.ok { background: var(--ok-soft); color: var(--ok); }
+  .status.warn { background: var(--warn-soft); color: var(--warn); }
+  .status.err { background: var(--err-soft); color: var(--err); }
+  .icon-btn { width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--sub); }
+  .icon-btn svg { width: 15px; height: 15px; display: block; }
+  .icon-btn:hover { background: var(--accent-soft); color: var(--accent); }
+  .icon-btn.on { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-border); }
+  .seg { flex: none; display: flex; gap: 3px; padding: 3px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); }
+  .seg button { flex: 1; padding: 5px 4px; border-radius: 7px; font-size: 11px; color: var(--sub); }
+  .seg button.on { background: var(--card-strong); color: var(--accent); font-weight: 600; }
+  .scheme { flex: none; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .scheme-head { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--sub); padding: 0 2px; }
+  .scheme-head b { color: var(--text); font-weight: 600; font-size: 12px; }
+  .auto-link { font-size: 10px; color: var(--accent); padding: 2px 5px; border-radius: 6px; }
+  .auto-link.on { background: var(--accent-soft); font-weight: 600; }
+  .plans { display: flex; flex-direction: column; gap: 5px; }
+  .plan { display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 9px; border: 1px solid var(--border); background: var(--card-strong); cursor: pointer; }
+  .plan:hover { border-color: var(--accent-border); }
+  .plan.on { border-color: var(--accent); background: var(--accent-soft); }
+  .plan-ico { width: 26px; height: 26px; border-radius: 7px; flex: none; display: flex; align-items: center; justify-content: center; background: var(--surface); color: var(--accent); font-size: 11px; font-weight: 600; }
+  .plan-main { flex: 1; min-width: 0; }
+  .plan-title { font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+  .plan-desc { font-size: 10px; color: var(--sub); }
+  .tag { font-size: 9px; font-weight: 500; padding: 1px 6px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+  .tag.ok { background: var(--ok-soft); color: var(--ok); }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .tag.err { background: var(--err-soft); color: var(--err); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; }
+  .field label { display: block; font-size: 10px; color: var(--sub); margin-bottom: 3px; }
+  .hint { font-size: 10px; color: var(--faint); padding: 2px 2px 0; }
+  .queue { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+  .queue-head { flex: none; display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--sub); padding: 0 2px; }
+  .queue-head b { color: var(--text); font-weight: 600; }
+  .queue-head .grow { flex: 1; }
+  .link-btn { color: var(--accent); padding: 3px 5px; font-size: 11px; }
+  .link-btn:hover { background: var(--accent-soft); }
+  #list { flex: 1 1 auto; min-height: 0; overflow-y: auto; border-radius: 11px; background: var(--card); border: 1px solid var(--border); padding: 4px; }
+  .empty { text-align: center; color: var(--faint); font-size: 11px; padding: 26px 10px; }
+  .job { padding: 7px 8px; border-radius: 8px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+  .job:hover { background: var(--accent-soft); }
+  .job + .job { border-top: 1px solid var(--border); border-radius: 0; }
+  .job-top { display: flex; align-items: center; gap: 7px; }
+  .fico { width: 24px; height: 24px; border-radius: 6px; flex: none; background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600; }
+  .job-name { flex: 1; min-width: 0; }
+  .job-name .fn { font-size: 11px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .job-name .meta { font-size: 10px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .job-right { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
+  .job-stat { font-size: 10px; color: var(--sub); }
+  .pbar { height: 4px; border-radius: 3px; background: var(--surface); overflow: hidden; }
+  .pbar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .3s; }
+  .pbar i.done { background: var(--ok); }
+  .job-actions { display: flex; gap: 4px; justify-content: flex-end; }
+  .act-btn { font-size: 10px; padding: 1px 6px; border: 1px solid var(--border); background: var(--card-strong); color: var(--sub); border-radius: 6px; }
+  .act-btn:hover { border-color: var(--accent-border); color: var(--accent); }
+  .act-btn.danger:hover { border-color: var(--err); color: var(--err); }
+  .footer { flex: none; display: flex; gap: 6px; align-items: center; }
+  .btn { padding: 6px 10px; font-size: 11px; border: 1px solid var(--border); background: var(--card-strong); border-radius: 8px; }
+  .btn:hover { border-color: var(--accent-border); color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.primary:hover { opacity: .9; color: #fff; }
+  .mask { position: fixed; inset: 0; background: rgba(12,16,30,.42); display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 5; }
+  .modal { width: 100%; max-height: 100%; overflow-y: auto; background: var(--card-strong); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .modal-head b { font-size: 13px; }
+  .kv { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 11px; }
+  .kv span { color: var(--sub); flex: none; }
+  .kv b { text-align: right; font-weight: 600; word-break: break-all; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; font-size: 11px; }
+  .toggle-row small { display: block; color: var(--sub); font-size: 10px; }
+  .switch { position: relative; width: 32px; height: 18px; border-radius: 99px; background: var(--border); cursor: pointer; flex: none; border: none; padding: 0; }
+  .switch i { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .switch.on { background: var(--accent); }
+  .switch.on i { left: 16px; }
+  .code { font: 10px/1.5 Consolas, monospace; background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; color: var(--sub); }
+  .modal-actions { display: flex; gap: 6px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
+  .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--card-strong); border: 1px solid var(--accent-border); color: var(--text); padding: 7px 12px; border-radius: 9px; font-size: 11px; box-shadow: 0 6px 20px rgba(0,0,0,.16); z-index: 20; max-width: 92%; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-thumb { background: rgba(120,130,160,.3); border-radius: 4px; }
+</style>
+</head>
+<body>
+  <div class="titlebar">
+    <span class="status" id="engineBadge">…</span>
+    <button class="icon-btn" id="btnPin" title="置顶" aria-label="置顶"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 6 3 3v1H7v-1l3-3z"/><path d="M12 14v7"/></svg></button>
+    <button class="icon-btn" id="btnMin" title="最小化" aria-label="最小化"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+    <button class="icon-btn" id="btnSettings" title="设置" aria-label="设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+  </div>
+
+  <div class="seg" id="tabs">
+    <button class="on" data-tab="quality" data-i18n="tabQuality">画质不变压缩</button>
+    <button data-tab="convert" data-i18n="tabConvert">常规转换</button>
+  </div>
+
+  <div class="scheme">
+    <div id="qualityView">
+      <div class="scheme-head"><b data-i18n="planHead">输出方案</b><button class="auto-link on" id="btnAuto" data-i18n="autoRec">按源文件自动推荐</button></div>
+      <div class="plans" id="plans"></div>
+      <div class="hint" id="qualityHint"></div>
+    </div>
+    <div id="convertView" hidden>
+      <div class="scheme-head"><b data-i18n="planHead">输出方案</b><span id="outBadge"></span></div>
+      <div class="grid2">
+        <div class="field"><label data-i18n="fContainer">容器格式</label><select id="fContainer"><option value="mp4">MP4</option><option value="mkv">MKV</option><option value="webm">WEBM</option><option value="mov">MOV</option><option value="audio" data-i18n="audioOnly">仅提取音频</option></select></div>
+        <div class="field"><label data-i18n="fCodec">视频编码</label><select id="fCodec"><option value="libx264">H.264 (libx264)</option><option value="libx265">H.265 (libx265)</option><option value="libvpx-vp9">VP9</option></select></div>
+        <div class="field"><label data-i18n="fSize">分辨率</label><select id="fSize"><option value="">原始尺寸</option><option value="1080p">1080p</option><option value="720p">720p</option><option value="480p">480p</option></select></div>
+        <div class="field"><label data-i18n="fQuality">质量控制</label><select id="fQuality"><option value="18">高画质 CRF 18</option><option value="23">均衡 CRF 23</option><option value="28">小体积 CRF 28</option></select></div>
+        <div class="field" id="audioCodecField" hidden><label data-i18n="fAudioCodec">提取音频格式</label><select id="fAudioCodec"><option value="mp3">MP3 192k</option><option value="aac">AAC 192k</option><option value="opus">Opus 128k</option><option value="flac">FLAC 无损</option><option value="copy">原样复制</option></select></div>
+        <div class="field" id="fAudioField"><label data-i18n="fAudio">音频</label><select id="fAudio"><option value="copy">原样复制</option><option value="aac">AAC 192k</option><option value="mp3">MP3 192k</option><option value="opus">Opus 128k</option><option value="flac">FLAC 无损</option></select></div>
+        <div class="field"><label data-i18n="fSuffix">重名后缀</label><select id="fSuffix"><option value="_1">_1 递增</option><option value="_compressed">_compressed</option><option value="_converted">_converted</option></select></div>
+      </div>
+      <div class="hint" data-i18n="noOverwrite">同目录或指定目录输出，绝不覆盖已有文件</div>
+    </div>
+  </div>
+
+  <div class="queue">
+    <div class="queue-head">
+      <b data-i18n="queue">任务队列</b><span id="qCount">(0)</span>
+      <span class="grow"></span>
+      <button class="link-btn" id="btnAddFiles" data-i18n="addFiles">＋ 添加文件</button>
+      <button class="link-btn" id="btnAddFolder" data-i18n="addFolder">＋ 添加文件夹</button>
+    </div>
+    <div id="list"></div>
+  </div>
+
+  <div class="footer">
+    <button class="btn primary" id="btnStart" data-i18n="start">开始转换</button>
+    <span style="flex:1"></span>
+    <span style="font-size:10px;color:var(--sub)" data-i18n="concurrency">并发</span>
+    <select id="concSel" style="width:56px;padding:4px 3px;" title=""><option value="auto" data-i18n="autoConc">自动</option></select>
+    <button class="btn" id="btnClear" data-i18n="clearDone">清空已完成</button>
+  </div>
+
+  <div class="mask" id="detailMask" hidden>
+    <div class="modal">
+      <div class="modal-head"><b data-i18n="probeTitle">源文件评估</b><button class="icon-btn" data-close="detailMask">✕</button></div>
+      <div id="detailBody"></div>
+      <div class="modal-actions" id="detailActions" hidden>
+        <button class="btn" id="btnFallback" hidden data-i18n="fallback">高质量重跑</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="mask" id="settingsMask" hidden>
+    <div class="modal">
+      <div class="modal-head"><b data-i18n="settings">设置</b><button class="icon-btn" data-close="settingsMask">✕</button></div>
+      <div class="field" style="margin-bottom:8px"><label data-i18n="outDir">输出目录</label>
+        <select id="setOutMode"><option value="source" data-i18n="outSource">来源文件目录</option><option value="custom" data-i18n="outCustom">指定目录</option></select>
+      </div>
+      <div class="field" id="outCustomRow" style="margin-bottom:8px" hidden>
+        <label data-i18n="outCustomPath">指定输出目录</label>
+        <div style="display:flex;gap:5px;align-items:center"><input type="text" id="setOutDir" /><button class="btn" id="btnBrowseOut" data-i18n="browse">浏览</button></div>
+      </div>
+      <div class="field" style="margin-bottom:8px"><label data-i18n="fFfmpeg">FFmpeg 路径（留空自动探测 / 按需下载）</label><input type="text" id="setFfmpeg" placeholder="auto" /></div>
+      <div style="display:flex;gap:6px;margin-bottom:8px">
+        <button class="btn" id="btnProbeEngine" data-i18n="checkEngine">检测引擎</button>
+        <button class="btn" id="btnInstallEngine" data-i18n="installEngine">下载引擎</button>
+      </div>
+      <div class="toggle-row">
+        <div><span data-i18n="verify">质量校验（SSIM/PSNR）</span><small data-i18n="verifyDesc">仅视觉无损档勾选后执行，不达标提示回退</small></div>
+        <button class="switch" id="setVerify"><i></i></button>
+      </div>
+      <div class="toggle-row">
+        <div><span data-i18n="hwAccel">硬件加速（GPU 编码）</span><small id="hwHint" data-i18n="hwDesc">默认开启，优先用 GPU 硬件编码，失败自动回退软件编码</small></div>
+        <button class="switch" id="setHw"><i></i></button>
+      </div>
+      <div class="field" style="margin-bottom:8px"><label data-i18n="offline">离线安装 FFmpeg</label><div class="code" id="offlineCode"></div></div>
+      <div class="modal-actions"><button class="btn primary" id="btnSaveSettings" data-i18n="save">保存设置</button></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+
+<script>
+'use strict'
+const I18N = {
+  zh: {
+    title:'视频工厂', tabQuality:'画质不变压缩', tabConvert:'常规转换', planHead:'输出方案', autoRec:'按源文件自动推荐',
+    sameDirSource:'同目录 · 不覆盖', sameDirCustom:'指定目录 · 不覆盖', noOverwrite:'同目录或指定目录输出，绝不覆盖已有文件',
+    hintSource:'输出到来源文件同目录，自动加后缀避免覆盖；无损档自动禁用有损参数',
+    hintCustom:'输出到指定目录，自动加后缀避免覆盖；无损档自动禁用有损参数',
+    fContainer:'容器格式', fCodec:'视频编码', fSize:'分辨率', fQuality:'质量控制', fAudio:'音频', fAudioCodec:'提取音频格式',
+    fSuffix:'重名后缀', audioOnly:'仅提取音频',
+    queue:'任务队列', concurrency:'并发', autoConc:'自动', addFiles:'＋ 添加文件', addFolder:'＋ 添加文件夹',
+    concMaxHint:'最高 {n}（本机 CPU 线程 / 内存上限）', concAutoHint:'自动并发按本机性能调度，建议 {n}',
+    start:'开始转换', clearDone:'清空已完成', probeTitle:'源文件评估', settings:'设置', close:'关闭',
+    pin:'置顶', unpin:'取消置顶', minimize:'最小化', pinned:'已置顶', unpinned:'已取消置顶', minFailed:'无法最小化窗口',
+    outDir:'输出目录', outSource:'来源文件目录', outCustom:'指定目录', outCustomPath:'指定输出目录', browse:'浏览',
+    fFfmpeg:'FFmpeg 路径（留空自动探测 / 按需下载）', checkEngine:'检测引擎', installEngine:'下载引擎',
+    verify:'质量校验（SSIM/PSNR）', verifyDesc:'仅视觉无损档勾选后执行，不达标提示回退', offline:'离线安装 FFmpeg', save:'保存设置',
+    hwAccel:'硬件加速（GPU 编码）', hwDesc:'默认开启，优先用 GPU 硬件编码，速度更快；同参数画质略低于软件编码，可关闭改用软件编码，失败自动回退软件编码',
+    hwOff:'当前为软件编码（CPU），开启后优先使用 GPU 硬件编码',
+    hwDetected:'已检测到 {name}，编码失败会自动回退软件编码',
+    hwNone:'未检测到可用的硬件编码器，将自动使用软件编码',
+    hwGpu:'GPU 硬件编码', hwCpu:'软件编码（CPU）', hwFallback:'硬件编码失败，已回退软件编码', encoder:'视频编码器',
+    planLosslessName:'无损瘦身', planLosslessDesc:'-c copy 去冗余元数据与多余轨道，流逐字节不变',
+    planRawName:'无损重编码', planRawDesc:'CRF 0 逐像素一致，适合 ProRes / AVI / DV 等高码率源',
+    planVisualName:'视觉无损', planVisualDesc:'H.265 CRF 18 肉眼无差，同画质常省 25–50%',
+    rec:'推荐', avoid:'高压缩源将变大', statusWait:'等待中', statusRun:'转换中', statusDone:'已完成',
+    statusFail:'失败', statusCancel:'已取消', statusPause:'已暂停',
+    saved:'节省', ssim:'SSIM', recommend:'建议档位', est:'预计可缩减', codec:'视频编码', bitrate:'码率', meta:'元数据占比',
+    src:'源文件', target:'输出文件', duration:'时长', resolution:'分辨率', streams:'轨道数', quality:'质量校验',
+    fallback:'高质量重跑', applyPlan:'套用当前方案', retry:'重试', actPause:'暂停', actResume:'继续', actCancel:'取消', actRemove:'移除',
+    engineOk:'FFmpeg 已就绪', engineNone:'引擎未就绪', engineFetch:'正在下载引擎…',
+    empty:'还没有任务，点右上角「添加文件」或「添加文件夹」', selectFiles:'正在打开系统文件选择器…',
+    selectFolder:'正在打开系统文件夹选择器…', added:'已加入 {n} 项，跳过 {s} 项', noFiles:'未选择文件',
+    started:'已开始转换', cancelled:'已取消任务', cleared:'已清空完成项', installed:'引擎下载完成（SHA256 校验通过）',
+    engineChecked:'引擎检测完成', savedSettings:'设置已保存', pickError:'选择失败：', busy:'请稍候…', noTarget:'没有可执行的等待任务', pickTimeout:'选择超时，请重试',
+    failed:'转换失败', qualityWarn:'质量未达目标，可点「高质量重跑」', bridgeError:'与插件引擎连接异常：',
+    eta:'剩余', applied:'已将当前方案套用到 {n} 项任务', retried:'已重新排队', paused:'已暂停', resumed:'已继续', removed:'已移除任务'
+  },
+  en: {
+    title:'Video Factory', tabQuality:'Quality-safe compress', tabConvert:'Convert', planHead:'Output plan', autoRec:'Auto-pick by source',
+    sameDirSource:'Same folder · no overwrite', sameDirCustom:'Custom folder · no overwrite', noOverwrite:'Outputs next to source or to custom folder; never overwrites',
+    hintSource:'Outputs next to source with auto suffix; lossy controls disabled in lossless modes',
+    hintCustom:'Outputs to chosen folder with auto suffix; lossy controls disabled in lossless modes',
+    fContainer:'Container', fCodec:'Video codec', fSize:'Resolution', fQuality:'Quality', fAudio:'Audio', fAudioCodec:'Extract codec',
+    fSuffix:'Name suffix', audioOnly:'Audio only',
+    queue:'Queue', concurrency:'Workers', autoConc:'Auto', addFiles:'＋ Add files', addFolder:'＋ Add folder',
+    concMaxHint:'Up to {n} (this device CPU / memory limit)', concAutoHint:'Auto concurrency tuned to this device; suggested {n}',
+    start:'Start', clearDone:'Clear done', probeTitle:'Source assessment', settings:'Settings', close:'Close',
+    pin:'Keep on top', unpin:'Unpin', minimize:'Minimize', pinned:'Pinned on top', unpinned:'Unpinned', minFailed:'Cannot minimize window',
+    outDir:'Output folder', outSource:'Source folder', outCustom:'Custom folder', outCustomPath:'Custom output folder', browse:'Browse',
+    fFfmpeg:'FFmpeg path (blank = auto detect / download)', checkEngine:'Check engine', installEngine:'Download engine',
+    verify:'Quality check (SSIM/PSNR)', verifyDesc:'Only on Visual-lossless when enabled; offers fallback if below target', offline:'Install FFmpeg offline', save:'Save',
+    hwAccel:'Hardware acceleration (GPU encoding)', hwDesc:'On by default: prefers GPU hardware encoding (faster) with slightly lower quality than software at the same setting; turn off to force software, falls back to software automatically',
+    hwOff:'Currently software encoding (CPU); enable to prefer GPU hardware encoding',
+    hwDetected:'Detected {name}; falls back to software automatically on failure',
+    hwNone:'No usable hardware encoder detected; software encoding will be used',
+    hwGpu:'GPU hardware encoding', hwCpu:'Software encoding (CPU)', hwFallback:'Hardware encoding failed; fell back to software', encoder:'Video encoder',
+    planLosslessName:'Lossless remux', planLosslessDesc:'-c copy, strip metadata/extra tracks, byte-identical streams',
+    planRawName:'Lossless transcode', planRawDesc:'CRF 0, pixel-identical; for ProRes / AVI / DV high-bitrate sources',
+    planVisualName:'Visually lossless', planVisualDesc:'H.265 CRF 18, indistinguishable, typically 25–50% smaller',
+    rec:'Recommended', avoid:'Grows on compressed source', statusWait:'Queued', statusRun:'Running', statusDone:'Done',
+    statusFail:'Failed', statusCancel:'Cancelled', statusPause:'Paused',
+    saved:'saved', ssim:'SSIM', recommend:'Suggested', est:'Est. reduction', codec:'Codec', bitrate:'Bitrate', meta:'Metadata',
+    src:'Source', target:'Output', duration:'Duration', resolution:'Resolution', streams:'Streams', quality:'Quality check',
+    fallback:'Higher quality retry', applyPlan:'Apply current plan', retry:'Retry', actPause:'Pause', actResume:'Resume', actCancel:'Cancel', actRemove:'Remove',
+    engineOk:'FFmpeg ready', engineNone:'Engine not ready', engineFetch:'Downloading engine…',
+    empty:'No jobs yet; click "Add files" or "Add folder" above', selectFiles:'Opening native file picker…',
+    selectFolder:'Opening native folder picker…', added:'Added {n}, skipped {s}', noFiles:'No files selected',
+    started:'Conversion started', cancelled:'Cancelled', cleared:'Completed items cleared', installed:'Engine downloaded (SHA256 verified)',
+    engineChecked:'Engine check finished', savedSettings:'Settings saved', pickError:'Picker failed: ', busy:'Please wait…', noTarget:'No queued jobs to start', pickTimeout:'Selection timed out; please retry',
+    failed:'Failed', qualityWarn:'Below quality target; click "Higher quality retry"', bridgeError:'Plugin engine connection error: ',
+    eta:'ETA', applied:'Applied current plan to {n} job(s)', retried:'Re-queued', paused:'Paused', resumed:'Resumed', removed:'Removed'
+  }
+}
+const PLANS = [
+  { id:'remux', icon:'⇄', nameKey:'planLosslessName', descKey:'planLosslessDesc', tagKey:'rec', tag:'ok' },
+  { id:'crf0', icon:'◎', nameKey:'planRawName', descKey:'planRawDesc', tagKey:'avoid', tag:'warn' },
+  { id:'visual', icon:'◇', nameKey:'planVisualName', descKey:'planVisualDesc', tagKey:'', tag:'' }
+]
+const S = { lang:'zh', theme:'light', tab:'quality', plan:'remux', auto:true, jobs:[], settings:{}, engine:null,
+  summary:null, detailId:null, verify:false, hw:true, toastTimer:null, polling:null, busy:false, inited:false, pollErrors:0, seq:0, pending:new Map(),
+  async:null, asyncAt:0, handlingAsync:false, pinned:false, hostTitlebar:false }
+const $ = (id) => document.getElementById(id)
+const m = (k) => (I18N[S.lang] && I18N[S.lang][k]) || k
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]))
+const post = (msg) => parent.postMessage({ vrc: true, ...msg }, '*')
+
+function invoke(name, args, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const id = ++S.seq
+    const timer = setTimeout(() => { S.pending.delete(id); reject(new Error(m('busy'))) }, timeoutMs || 30000)
+    S.pending.set(id, { resolve: (v) => { clearTimeout(timer); resolve(v) }, reject: (e) => { clearTimeout(timer); reject(e) } })
+    post({ type:'invoke', id, name, args: JSON.stringify(args || {}) })
+  })
+}
+function toast(text) {
+  const el = $('toast')
+  el.textContent = text
+  el.hidden = false
+  clearTimeout(S.toastTimer)
+  S.toastTimer = setTimeout(() => { el.hidden = true }, 3200)
+}
+function applyTheme(v) { S.theme = v === 'dark' ? 'dark' : 'light'; document.body.dataset.theme = S.theme }
+function applyI18n() {
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = m(el.dataset.i18n) })
+  document.title = m('title')
+  post({ type: 'title', text: m('title') })
+  renderPlans(); renderList(); syncOutput(); renderSettings(); syncPin()
+  if (!$('detailMask').hidden && S.detailId) openDetail(S.detailId)
+}
+function renderPlans() {
+  $('plans').innerHTML = PLANS.map((p) => {
+    const tag = p.tagKey ? `<span class="tag ${p.tag}">${m(p.tagKey)}</span>` : ''
+    const on = S.plan === p.id ? ' on' : ''
+    return `<div class="plan${on}" data-plan="${p.id}">
+      <div class="plan-ico">${p.icon}</div>
+      <div class="plan-main"><div class="plan-title">${m(p.nameKey)}${tag}</div><div class="plan-desc">${m(p.descKey)}</div></div>
+    </div>`
+  }).join('')
+  $('plans').querySelectorAll('.plan').forEach((el) => el.onclick = () => {
+    S.plan = el.dataset.plan; S.auto = false; syncAuto(); renderPlans()
+  })
+  syncAuto()
+}
+function syncAuto() { $('btnAuto').classList.toggle('on', S.auto) }
+function renderConcOptions() {
+  const sel = $('concSel')
+  if (!sel) return
+  const cap = (S.summary && S.summary.capacity) || {}
+  const max = Math.max(1, Math.min(64, Number(cap.deviceMax) || Number(cap.maxCount) || 4))
+  const rec = Math.max(1, Math.min(max, Number(cap.recommended) || max))
+  const stamp = max + '|' + rec + '|' + S.lang
+  if (sel.dataset.stamp !== stamp) {
+    let html = '<option value="auto">' + esc(m('autoConc')) + '</option>'
+    for (let i = 1; i <= max; i++) html += '<option value="' + i + '">' + i + '</option>'
+    sel.innerHTML = html
+    sel.dataset.stamp = stamp
+  }
+  const cur = S.settings.concurrency || 'auto'
+  const val = cur === 'auto' ? 'auto' : String(Math.min(max, Math.max(1, parseInt(cur, 10) || 1)))
+  sel.value = val
+  sel.title = m('concMaxHint').replace('{n}', max) + ' · ' + m('concAutoHint').replace('{n}', rec)
+}
+function syncOutput() {
+  const custom = S.settings.outputMode === 'custom'
+  $('setOutMode').value = S.settings.outputMode || 'source'
+  $('outCustomRow').hidden = !custom
+  $('qualityHint').textContent = m(custom ? 'hintCustom' : 'hintSource')
+  $('outBadge').textContent = m(custom ? 'sameDirCustom' : 'sameDirSource')
+  $('fSuffix').value = S.settings.outputSuffix || '_1'
+  renderConcOptions()
+  $('setOutDir').value = S.settings.outputDir || ''
+  $('setFfmpeg').value = S.settings.ffmpegPath || ''
+  S.verify = Boolean(S.settings.verifyQuality)
+  $('setVerify').classList.toggle('on', S.verify)
+  S.hw = Boolean(S.settings.hwAccel)
+  $('setHw').classList.toggle('on', S.hw)
+  renderSettings()
+}
+function renderSettings() {
+  const cmd = (S.engine && S.engine.installCommand) || (S.lang === 'en'
+    ? 'winget install Gyan.FFmpeg / brew install ffmpeg / sudo apt install ffmpeg'
+    : 'winget install Gyan.FFmpeg\nbrew install ffmpeg\nsudo apt install ffmpeg')
+  $('offlineCode').innerHTML = esc(cmd).replace(/\n/g, '<br/>')
+  renderHwHint()
+}
+function renderHwHint() {
+  const el = $('hwHint')
+  if (!el) return
+  const hw = (S.engine && S.engine.hw) || {}
+  let text
+  if (!S.hw) text = m('hwOff')
+  else if (hw.available && hw.available.length) {
+    text = m('hwDetected').replace('{name}', hw.available.map((f) => f.label).join(S.lang === 'en' ? ', ' : '、'))
+  } else if (hw.enabled) text = m('hwNone')
+  else text = m('hwDesc')
+  el.textContent = text
+  el.title = (hw.available || []).map((f) => f.label + ': ' + [f.hevc, f.h264].filter(Boolean).join(', ')).join(' | ')
+}
+function planLabel(id) {
+  const p = PLANS.find((x) => x.id === id)
+  return p ? m(p.nameKey) : (id === 'convert' ? m('tabConvert') : id === 'audio' ? m('audioOnly') : id)
+}
+function targetLabel(j) {
+  const p = j.plan
+  const o = j.options || {}
+  if (p === 'remux') return 'copy .mp4'
+  if (p === 'crf0') return 'CRF 0 .mp4'
+  if (p === 'visual') return `H.265 CRF ${o.visualCrf || '18'} .mp4`
+  if (p === 'audio') {
+    const ext = { mp3:'mp3', aac:'m4a', opus:'opus', flac:'flac', copy:'原样' }[o.audioCodec || 'mp3'] || 'mp3'
+    return `${String(o.audioCodec || 'mp3').toUpperCase()} .${ext}`
+  }
+  const c = String(o.container || 'mp4').toUpperCase()
+  return `${c}${o.resolution ? ' · ' + o.resolution : ''}`
+}
+function fmtEta(sec) {
+  const s = Math.max(0, Math.round(Number(sec) || 0))
+  const mm = String(Math.floor(s / 60)).padStart(2, '0')
+  const ss = String(s % 60).padStart(2, '0')
+  return `${mm}:${ss}`
+}
+function statusText(j) {
+  if (j.status === 'run') {
+    const parts = [`${m('statusRun')} ${Math.round(j.progress || 0)}%`]
+    if (j.speed > 0) parts.push(Number(j.speed).toFixed(1) + 'x')
+    if (j.eta > 0) parts.push(m('eta') + ' ' + fmtEta(j.eta))
+    return parts.join(' · ')
+  }
+  if (j.status === 'done') return `${m('statusDone')}${j.savedPct !== null && j.savedPct !== undefined ? ' · ' + m('saved') + ' ' + j.savedPct + '%' : ''}`
+  if (j.status === 'fail') return m('statusFail')
+  if (j.status === 'cancel') return m('statusCancel')
+  if (j.status === 'pause') return m('statusPause')
+  return m('statusWait')
+}
+function renderList() {
+  $('qCount').textContent = `(${S.jobs.length})`
+  if (!S.jobs.length) { $('list').innerHTML = `<div class="empty">${m('empty')}</div>`; return }
+  $('list').innerHTML = S.jobs.map((j) => {
+    const p = j.probe || {}
+    const bar = (j.status === 'run' || j.status === 'done')
+      ? `<div class="pbar"><i class="${j.status === 'done' ? 'done' : ''}" style="width:${Math.round(j.progress || 0)}%"></i></div>` : ''
+    const badge = j.status === 'done'
+      ? (j.qualityFallback ? `<span class="tag warn">${m('qualityWarn')}</span>` : (j.savedPct != null ? `<span class="tag ok">-${j.savedPct}%</span>` : ''))
+      : j.status === 'fail' ? `<span class="tag err">${m('statusFail')}</span>`
+      : j.status === 'pause' ? `<span class="tag warn">${m('statusPause')}</span>`
+      : ''
+    const meta = `${p.sizeText || fmtSize(j.size)} · ${p.codec || '-'} → ${targetLabel(j)}`
+    const canPause = j.status === 'run' || j.status === 'wait'
+    const canAct = j.status !== 'run'
+    return `<div class="job" data-id="${esc(j.id)}">
+      <div class="job-top"><div class="fico">${esc((j.name.split('.').pop() || 'VID').slice(0,3).toUpperCase())}</div>
+        <div class="job-name"><div class="fn">${esc(j.name)}</div><div class="meta">${esc(meta)}</div></div>
+        <div class="job-right">${badge}<span class="job-stat">${esc(statusText(j))}</span></div>
+      </div>${bar}
+      <div class="job-actions">
+        ${canPause ? `<button class="act-btn" data-act="pause" data-id="${esc(j.id)}">${m('actPause')}</button>` : ''}
+        ${j.status === 'pause' ? `<button class="act-btn" data-act="resume" data-id="${esc(j.id)}">${m('actResume')}</button>` : ''}
+        ${canAct ? `<button class="act-btn" data-act="apply" data-id="${esc(j.id)}">${m('applyPlan')}</button>` : ''}
+        ${(j.status === 'fail' || j.status === 'cancel') ? `<button class="act-btn" data-act="retry" data-id="${esc(j.id)}">${m('retry')}</button>` : ''}
+        ${(j.status === 'wait' || j.status === 'pause' || j.status === 'run') ? `<button class="act-btn danger" data-act="cancel" data-id="${esc(j.id)}">${m('actCancel')}</button>` : ''}
+        ${j.status !== 'run' ? `<button class="act-btn danger" data-act="remove" data-id="${esc(j.id)}">${m('actRemove')}</button>` : ''}
+      </div>
+    </div>`
+  }).join('')
+}
+function fmtSize(n) {
+  const v = Number(n) || 0
+  if (v < 1048576) return (v / 1024).toFixed(0) + ' KB'
+  if (v < 1073741824) return (v / 1048576).toFixed(1) + ' MB'
+  return (v / 1073741824).toFixed(2) + ' GB'
+}
+function openDetail(id) {
+  const j = S.jobs.find((x) => x.id === id)
+  if (!j) return
+  S.detailId = id
+  const p = j.probe || {}
+  const encText = j.hw
+    ? `${j.hw} · ${m('hwGpu')}`
+    : (j.hwFallback ? m('hwFallback') : ((j.status === 'wait' || j.status === 'pause') ? '-' : m('hwCpu')))
+  const rows = [
+    [m('src'), j.name], [m('target'), j.target],
+    [m('codec'), p.codec || '-'], [m('encoder'), encText], [m('bitrate'), p.bitrate || '-'], [m('resolution'), p.resolution || '-'],
+    [m('duration'), p.durationText || '-'], [m('streams'), p.streamCount || '-'], [m('meta'), p.metaRatio || '-'],
+    [m('est'), p.estReduction || '-'], [m('recommend'), planLabel(p.recommendation || 'visual')],
+    [m('quality'), j.qualityText || (j.ssim ? `${m('ssim')} ${j.ssim}` : '-')]
+  ]
+  $('detailBody').innerHTML = rows.map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('') +
+    (j.error ? `<div class="kv"><span>${esc(m('failed'))}</span><b>${esc(j.error)}</b></div>` : '')
+  const showFallback = !!(j.qualityFallback || j.status === 'fail')
+  $('btnFallback').hidden = !showFallback
+  $('detailActions').hidden = !showFallback
+  $('detailMask').hidden = false
+}
+function syncEngineBadge() {
+  const e = S.engine
+  const el = $('engineBadge')
+  if (!e) { el.className = 'status'; el.textContent = '…'; return }
+  if (e.ready) { el.className = 'status ok'; el.textContent = m('engineOk') + (e.version ? ' ' + e.version.split(' ')[0] : '') }
+  else { el.className = 'status err'; el.textContent = m('engineNone') }
+}
+function applyHostButtons() {
+  // 新版宿主标题栏已接管置顶/最小化/设置（与标题同一行）；不支持的旧宿主保留面板内按钮
+  ;['btnPin', 'btnMin', 'btnSettings'].forEach((id) => {
+    const el = $(id)
+    if (el) el.hidden = S.hostTitlebar
+  })
+}
+function syncPin() {
+  // 向宿主标题栏声明：置顶（pin）、最小化（minimize）、设置动作（titlebar-action: settings）
+  post({ type: 'pin', on: S.pinned })
+  post({ type: 'titlebar', minimize: true, actions: [{ id: 'settings', icon: 'settings', title: m('settings') }] })
+  applyHostButtons()
+  const p = $('btnPin')
+  if (p) {
+    p.classList.toggle('on', S.pinned)
+    p.title = S.pinned ? m('unpin') : m('pin')
+    p.setAttribute('aria-label', p.title)
+  }
+  const mn = $('btnMin')
+  if (mn) { mn.title = m('minimize'); mn.setAttribute('aria-label', mn.title) }
+  const st = $('btnSettings')
+  if (st) { st.title = m('settings'); st.setAttribute('aria-label', st.title) }
+}
+function openSettings() {
+  syncOutput()
+  $('settingsMask').hidden = false
+  refreshEngine(true)
+}
+async function refreshEngine(silent) {
+  try {
+    const r = await invoke('vc_ui_engine_check', {}, 60000)
+    if (r && r.engine) { S.engine = r.engine; syncEngineBadge(); renderSettings(); renderHwHint() }
+    if (!silent) toast(m('engineChecked'))
+  } catch (e) { if (!silent) toast(e.message) }
+}
+async function togglePin() {
+  S.pinned = !S.pinned
+  post({ type: 'topmost', on: S.pinned })
+  syncPin()
+  toast(S.pinned ? m('pinned') : m('unpinned'))
+  try { await savePartial({ alwaysOnTop: S.pinned }) } catch {}
+}
+function currentPlanArgs() {
+  if (S.tab === 'quality') return { plan: S.auto ? 'auto' : S.plan, options: {} }
+  const container = $('fContainer').value
+  if (container === 'audio') return { plan: 'audio', options: { audioCodec: $('fAudioCodec').value || 'mp3' } }
+  return { plan: 'convert', options: {
+    container, codec: $('fCodec').value, resolution: $('fSize').value,
+    crf: $('fQuality').value, audio: $('fAudio').value
+  } }
+}
+async function startAsync(kind, name) {
+  if (S.async || S.busy) { toast(m('busy')); return }
+  const r = await invoke(name, { kind }, 10000)
+  if (!r || !r.started) throw new Error(m('busy'))
+  S.async = { kind, token: r.token }
+  S.asyncAt = Date.now()
+  toast(m(kind === 'pick_folder' ? 'selectFolder' : kind === 'pick_files' ? 'selectFiles' : kind === 'engine_install' ? 'engineFetch' : 'selectFolder'))
+}
+async function handleAsync(st) {
+  if (!st || st.status === 'running' || S.handlingAsync) return
+  const cur = S.async
+  if (!cur || cur.token !== st.token) {
+    invoke('vc_ui_async_ack', { token: st.token }).catch(() => {})
+    return
+  }
+  S.handlingAsync = true
+  S.async = null
+  try {
+    invoke('vc_ui_async_ack', { token: st.token }).catch(() => {})
+    if (st.status === 'error') { toast(m('pickError') + (st.error || '')); return }
+    const res = st.result || {}
+    if (cur.kind === 'pick_files') {
+      if (!res.files || !res.files.length) { toast(m('noFiles')); return }
+      await addPaths(res.files)
+    } else if (cur.kind === 'pick_folder' || cur.kind === 'browse_out') {
+      if (!res.folder) { toast(m('noFiles')); return }
+      if (cur.kind === 'browse_out') {
+        $('setOutDir').value = res.folder
+        await savePartial({ outputMode: 'custom', outputDir: res.folder })
+        toast(m('savedSettings'))
+      } else await addFolderPath(res.folder)
+    } else if (cur.kind === 'engine_install') {
+      S.engine = res.engine
+      syncEngineBadge()
+      renderSettings()
+      toast(res.engine && res.engine.ready ? m('installed') : ((res.engine && res.engine.error) || m('engineNone')))
+    }
+  } finally { S.handlingAsync = false }
+}
+async function refreshState() {
+  const r = await invoke('vc_ui_state', {})
+  S.engine = r.engine; S.settings = r.settings || {}; S.jobs = r.jobs || []; S.summary = r.summary || null
+  syncEngineBadge(); syncOutput(); renderList()
+  S.pinned = Boolean(S.settings.alwaysOnTop)
+  post({ type: 'topmost', on: S.pinned })
+  syncPin()
+  if (r.async && r.async.status === 'running' && !S.async) { S.async = { kind: r.async.kind, token: r.async.token }; S.asyncAt = Date.now() }
+  if (!$('detailMask').hidden && S.detailId) openDetail(S.detailId)
+}
+async function poll() {
+  try {
+    const r = await invoke('vc_ui_progress', {})
+    S.pollErrors = 0
+    S.jobs = r.jobs || []
+    S.summary = r.summary || null
+    renderConcOptions()
+    renderList()
+    if (!$('detailMask').hidden && S.detailId) openDetail(S.detailId)
+    if (S.async && Date.now() - S.asyncAt > 600000) { S.async = null; toast(m('pickTimeout')) }
+    await handleAsync(r.async)
+  } catch (e) {
+    S.pollErrors++
+    if (S.pollErrors === 4) toast(m('bridgeError') + e.message)
+  }
+}
+async function addPaths(paths) {
+  const p = currentPlanArgs()
+  const r = await invoke('vc_ui_queue_add', Object.assign({ paths }, p))
+  S.jobs = S.jobs.concat(r.added || [])
+  renderList()
+  toast(m('added').replace('{n}', (r.added || []).length).replace('{s}', (r.skipped || []).length))
+}
+async function addFolderPath(folder) {
+  const p = currentPlanArgs()
+  const r = await invoke('vc_ui_queue_add', Object.assign({ folder }, p))
+  S.jobs = S.jobs.concat(r.added || [])
+  renderList()
+  toast(m('added').replace('{n}', (r.added || []).length).replace('{s}', (r.skipped || []).length))
+}
+async function jobAction(act, id) {
+  try {
+    if (act === 'pause') { await invoke('vc_ui_pause', { id }); toast(m('paused')) }
+    else if (act === 'resume') { await invoke('vc_ui_resume', { id }); toast(m('resumed')) }
+    else if (act === 'cancel') { await invoke('vc_ui_cancel', { id }); toast(m('cancelled')) }
+    else if (act === 'remove') { await invoke('vc_ui_queue_remove', { id }); toast(m('removed')) }
+    else if (act === 'retry') { await invoke('vc_ui_retry', { id }); toast(m('retried')) }
+    else if (act === 'apply') {
+      const r = await invoke('vc_ui_queue_apply', Object.assign({ id }, currentPlanArgs()))
+      if (!r.ok) throw new Error(r.error || m('busy'))
+      toast(m('applied').replace('{n}', 1))
+    }
+    await poll()
+  } catch (e) { toast(e.message) }
+}
+function syncAudioFields() {
+  const audioOnly = $('fContainer').value === 'audio'
+  $('audioCodecField').hidden = !audioOnly
+  $('fAudioField').hidden = audioOnly
+}
+
+function bind() {
+  $('tabs').querySelectorAll('button').forEach((b) => b.onclick = () => {
+    S.tab = b.dataset.tab
+    $('tabs').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b))
+    $('qualityView').hidden = S.tab !== 'quality'
+    $('convertView').hidden = S.tab !== 'convert'
+  })
+  $('fContainer').onchange = syncAudioFields
+  $('btnAuto').onclick = () => { S.auto = true; syncAuto(); renderPlans() }
+  $('fSuffix').onchange = () => savePartial({ outputSuffix: $('fSuffix').value })
+  $('concSel').onchange = () => savePartial({ concurrency: $('concSel').value })
+  $('list').onclick = (e) => {
+    const btn = e.target.closest('[data-act]')
+    if (btn) { e.stopPropagation(); jobAction(btn.dataset.act, btn.dataset.id); return }
+    const row = e.target.closest('.job')
+    if (row) openDetail(row.dataset.id)
+  }
+  $('btnAddFiles').onclick = async () => {
+    try { await startAsync('pick_files', 'vc_ui_pick_files') } catch (e) { toast(m('pickError') + e.message) }
+  }
+  $('btnAddFolder').onclick = async () => {
+    try { await startAsync('pick_folder', 'vc_ui_pick_folder') } catch (e) { toast(m('pickError') + e.message) }
+  }
+  $('btnStart').onclick = async () => {
+    try {
+      const r = await invoke('vc_ui_start', {})
+      if (!r.ok) throw new Error(m('engineNone'))
+      toast(m('started'))
+      await poll()
+    } catch (e) { toast(e.message) }
+  }
+  $('btnClear').onclick = async () => { try { await invoke('vc_ui_queue_clear', {}); toast(m('cleared')); await poll() } catch (e) { toast(e.message) } }
+  $('btnPin').onclick = () => { togglePin() }
+  $('btnMin').onclick = async () => {
+    try {
+      const r = await invoke('vc_ui_minimize', {})
+      if (!r || !r.ok) toast(m('minFailed'))
+    } catch (e) { toast(m('minFailed') + (e && e.message ? ': ' + e.message : '')) }
+  }
+  $('btnSettings').onclick = openSettings
+  $('setOutMode').onchange = () => { $('outCustomRow').hidden = $('setOutMode').value !== 'custom'; savePartial({ outputMode: $('setOutMode').value }) }
+  $('btnBrowseOut').onclick = async () => {
+    try { await startAsync('browse_out', 'vc_ui_pick_folder') } catch (e) { toast(m('pickError') + e.message) }
+  }
+  $('setVerify').onclick = () => { S.verify = !S.verify; $('setVerify').classList.toggle('on', S.verify) }
+  $('setHw').onclick = () => { S.hw = !S.hw; $('setHw').classList.toggle('on', S.hw); renderHwHint() }
+  $('btnProbeEngine').onclick = () => refreshEngine(false)
+  $('btnInstallEngine').onclick = async () => {
+    try { await startAsync('engine_install', 'vc_ui_engine_install') } catch (e) { toast(e.message) }
+  }
+  $('btnSaveSettings').onclick = async () => {
+    try {
+      const r = await invoke('vc_ui_settings_save', {
+        outputMode: $('setOutMode').value,
+        outputDir: $('setOutDir').value.trim(),
+        ffmpegPath: $('setFfmpeg').value.trim(),
+        verifyQuality: S.verify,
+        hwAccel: S.hw,
+        concurrency: $('concSel').value,
+        outputSuffix: $('fSuffix').value
+      })
+      S.settings = r.settings; syncOutput(); toast(m('savedSettings'))
+      $('settingsMask').hidden = true
+      refreshEngine(true)
+    } catch (e) { toast(e.message) }
+  }
+  $('btnFallback').onclick = async () => {
+    if (!S.detailId) return
+    try { await invoke('vc_ui_retry', { id: S.detailId, lowerCrf: true }); $('detailMask').hidden = true; await poll() }
+    catch (e) { toast(e.message) }
+  }
+  document.querySelectorAll('[data-close]').forEach((b) => b.onclick = () => { $(b.dataset.close).hidden = true })
+}
+async function savePartial(values) {
+  try { const r = await invoke('vc_ui_settings_save', values); S.settings = r.settings; syncOutput() } catch {}
+}
+window.addEventListener('message', (e) => {
+  const d = e.data
+  if (!d || d.vrc !== true) return
+  if (d.type === 'theme') { applyTheme(d.theme); return }
+  if (d.type === 'language') { S.lang = d.language === 'en' ? 'en' : 'zh'; applyI18n(); return }
+  if (d.type === 'pin-toggle') { togglePin(); return }
+  if (d.type === 'titlebar-ack') { S.hostTitlebar = true; applyHostButtons(); return }
+  if (d.type === 'titlebar-action') { if (d.id === 'settings') openSettings(); return }
+  if (d.type === 'init') {
+    if (d.theme) applyTheme(d.theme)
+    if (d.language) S.lang = d.language === 'en' ? 'en' : 'zh'
+    applyI18n()
+    // 宿主会在 iframe load 与 ready 时各发一次 init；只在首次初始化拉取状态并启动轮询。
+    // 切勿在 init 中回发 ready，否则宿主会再次发 init，形成无限消息循环。
+    if (!S.inited) {
+      S.inited = true
+      refreshState().catch((err) => toast(err.message))
+      if (!S.polling) S.polling = setInterval(poll, 700)
+    } else {
+      post({ type: 'topmost', on: S.pinned })
+      syncPin()
+    }
+    return
+  }
+  if (d.type !== 'result') return
+  const p = S.pending.get(d.id)
+  if (!p) return
+  S.pending.delete(d.id)
+  if (d.error) { p.reject(new Error(d.error)); return }
+  try { p.resolve(d.text ? JSON.parse(d.text) : {}) }
+  catch { p.resolve({ text: d.text || '' }) }
+})
+applyTheme('light')
+applyI18n()
+syncAudioFields()
+bind()
+post({ type: 'ready' })
+</script>
+</body>
+</html>

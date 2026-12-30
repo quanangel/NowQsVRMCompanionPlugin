@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "notice": "FFmpeg binaries are downloaded from upstream at runtime into the plugin data directory, never bundled in the install zip. Each binary is verified with SHA256 (inline or via sha256Url) before execution. Keep license notices from upstream builds.",
+  "targets": {
+    "windows-x64": {
+      "label": "Windows x64 (gyan.dev essentials, LGPL/GPL)",
+      "kind": "combined",
+      "url": "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip",
+      "sha256Url": "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip.sha256",
+      "sha256": "",
+      "archive": "zip",
+      "installCommand": "winget install Gyan.FFmpeg",
+      "note": "Requires a working HTTPS connection on first use; Windows Defender may briefly scan the downloaded binary."
+    },
+    "darwin-x64": {
+      "label": "macOS x64 (evermeet.cx 9.1 static)",
+      "kind": "split",
+      "ffmpeg": {
+        "url": "https://evermeet.cx/ffmpeg/ffmpeg-9.1.zip",
+        "sha256": "9962f7b3c01af9ac89673c91df9ef998343a280ac0857c295e2d2a301820598a"
+      },
+      "ffprobe": {
+        "url": "https://evermeet.cx/ffmpeg/ffprobe-9.1.zip",
+        "sha256": "fe81b028c213d6387a5c6b315692b3ceddcd31eb6dae55bbcae257a862573918"
+      },
+      "archive": "zip",
+      "installCommand": "brew install ffmpeg",
+      "note": "Remove quarantine attribute after download (handled automatically if xattr is available)."
+    },
+    "darwin-arm64": {
+      "label": "macOS arm64 (evermeet.cx 9.1 static via Rosetta 2)",
+      "kind": "split",
+      "ffmpeg": {
+        "url": "https://evermeet.cx/ffmpeg/ffmpeg-9.1.zip",
+        "sha256": "9962f7b3c01af9ac89673c91df9ef998343a280ac0857c295e2d2a301820598a"
+      },
+      "ffprobe": {
+        "url": "https://evermeet.cx/ffmpeg/ffprobe-9.1.zip",
+        "sha256": "fe81b028c213d6387a5c6b315692b3ceddcd31eb6dae55bbcae257a862573918"
+      },
+      "archive": "zip",
+      "installCommand": "brew install ffmpeg",
+      "note": "This upstream build is x64; on Apple Silicon Rosetta 2 is required. For native arm64, run brew install ffmpeg and set ffmpegPath manually."
+    },
+    "linux-x64": {
+      "label": "Linux x64 static build",
+      "kind": "combined",
+      "url": "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz",
+      "sha256Url": "",
+      "sha256": "",
+      "archive": "tar.xz",
+      "installCommand": "sudo apt install ffmpeg  # or: sudo dnf install ffmpeg",
+      "note": "Automatic download requires a verified SHA256 in this manifest or sha256Url; otherwise install via your package manager or set ffmpegPath manually."
+    },
+    "linux-arm64": {
+      "label": "Linux arm64 static build",
+      "kind": "combined",
+      "url": "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-arm64-static.tar.xz",
+      "sha256Url": "",
+      "sha256": "",
+      "archive": "tar.xz",
+      "installCommand": "sudo apt install ffmpeg",
+      "note": "Automatic download requires a verified SHA256 in this manifest or sha256Url; otherwise install via your package manager or set ffmpegPath manually."
+    }
+  }
+}
