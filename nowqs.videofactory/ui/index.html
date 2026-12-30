@@ -71,6 +71,12 @@
   .queue-head { flex: none; display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--sub); padding: 0 2px; }
   .queue-head b { color: var(--text); font-weight: 600; }
   .queue-head .grow { flex: 1; }
+  .queue-head .qstat { font-size: 10px; color: var(--sub); margin-left: 2px; white-space: nowrap; }
+  .loading { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 24px 10px; color: var(--sub); font-size: 11px; }
+  .loading.inline { justify-content: flex-start; padding: 8px 8px 10px; }
+  .spinner { width: 14px; height: 14px; flex: none; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--accent); animation: vfspin .8s linear infinite; }
+  @keyframes vfspin { to { transform: rotate(360deg); } }
+  .link-btn:disabled:hover { background: transparent; }
   .link-btn { color: var(--accent); padding: 3px 5px; font-size: 11px; }
   .link-btn:hover { background: var(--accent-soft); }
   #list { flex: 1 1 auto; min-height: 0; overflow-y: auto; border-radius: 11px; background: var(--card); border: 1px solid var(--border); padding: 4px; }
@@ -153,7 +159,7 @@
 
   <div class="queue">
     <div class="queue-head">
-      <b data-i18n="queue">任务队列</b><span id="qCount">(0)</span>
+      <b data-i18n="queue">任务队列</b><span id="qCount">(0)</span><span id="qStat" class="qstat"></span>
       <span class="grow"></span>
       <button class="link-btn" id="btnAddFiles" data-i18n="addFiles">＋ 添加文件</button>
       <button class="link-btn" id="btnAddFolder" data-i18n="addFolder">＋ 添加文件夹</button>
@@ -219,6 +225,7 @@ const I18N = {
     fContainer:'容器格式', fCodec:'视频编码', fSize:'分辨率', fQuality:'质量控制', fAudio:'音频', fAudioCodec:'提取音频格式',
     fSuffix:'重名后缀', audioOnly:'仅提取音频',
     queue:'任务队列', concurrency:'并发', autoConc:'自动', addFiles:'＋ 添加文件', addFolder:'＋ 添加文件夹',
+    qUnfinished:'未完成', qFinished:'已完成',
     concMaxHint:'最高 {n}（本机 CPU 线程 / 内存上限）', concAutoHint:'自动并发按本机性能调度，建议 {n}',
     start:'开始转换', clearDone:'清空已完成', probeTitle:'源文件评估', settings:'设置', close:'关闭',
     pin:'置顶', unpin:'取消置顶', minimize:'最小化', pinned:'已置顶', unpinned:'已取消置顶', minFailed:'无法最小化窗口',
@@ -235,12 +242,13 @@ const I18N = {
     planVisualName:'视觉无损', planVisualDesc:'H.265 CRF 18 肉眼无差，同画质常省 25–50%',
     rec:'推荐', avoid:'高压缩源将变大', statusWait:'等待中', statusRun:'转换中', statusDone:'已完成',
     statusFail:'失败', statusCancel:'已取消', statusPause:'已暂停',
-    saved:'节省', ssim:'SSIM', recommend:'建议档位', est:'预计可缩减', codec:'视频编码', bitrate:'码率', meta:'元数据占比',
+    saved:'节省', grown:'涨', ssim:'SSIM', recommend:'建议档位', est:'预计可缩减', codec:'视频编码', bitrate:'码率', meta:'元数据占比',
     src:'源文件', target:'输出文件', duration:'时长', resolution:'分辨率', streams:'轨道数', quality:'质量校验',
     fallback:'高质量重跑', applyPlan:'套用当前方案', retry:'重试', actPause:'暂停', actResume:'继续', actCancel:'取消', actRemove:'移除',
     engineOk:'FFmpeg 已就绪', engineNone:'引擎未就绪', engineFetch:'正在下载引擎…',
     empty:'还没有任务，点右上角「添加文件」或「添加文件夹」', selectFiles:'正在打开系统文件选择器…',
     selectFolder:'正在打开系统文件夹选择器…', added:'已加入 {n} 项，跳过 {s} 项', noFiles:'未选择文件',
+    analyzing:'正在分析视频信息…', scanningFolder:'正在扫描文件夹并分析视频…',
     started:'已开始转换', cancelled:'已取消任务', cleared:'已清空完成项', installed:'引擎下载完成（SHA256 校验通过）',
     engineChecked:'引擎检测完成', savedSettings:'设置已保存', pickError:'选择失败：', busy:'请稍候…', noTarget:'没有可执行的等待任务', pickTimeout:'选择超时，请重试',
     failed:'转换失败', qualityWarn:'质量未达目标，可点「高质量重跑」', bridgeError:'与插件引擎连接异常：',
@@ -254,6 +262,7 @@ const I18N = {
     fContainer:'Container', fCodec:'Video codec', fSize:'Resolution', fQuality:'Quality', fAudio:'Audio', fAudioCodec:'Extract codec',
     fSuffix:'Name suffix', audioOnly:'Audio only',
     queue:'Queue', concurrency:'Workers', autoConc:'Auto', addFiles:'＋ Add files', addFolder:'＋ Add folder',
+    qUnfinished:'Unfinished', qFinished:'Completed',
     concMaxHint:'Up to {n} (this device CPU / memory limit)', concAutoHint:'Auto concurrency tuned to this device; suggested {n}',
     start:'Start', clearDone:'Clear done', probeTitle:'Source assessment', settings:'Settings', close:'Close',
     pin:'Keep on top', unpin:'Unpin', minimize:'Minimize', pinned:'Pinned on top', unpinned:'Unpinned', minFailed:'Cannot minimize window',
@@ -270,12 +279,13 @@ const I18N = {
     planVisualName:'Visually lossless', planVisualDesc:'H.265 CRF 18, indistinguishable, typically 25–50% smaller',
     rec:'Recommended', avoid:'Grows on compressed source', statusWait:'Queued', statusRun:'Running', statusDone:'Done',
     statusFail:'Failed', statusCancel:'Cancelled', statusPause:'Paused',
-    saved:'saved', ssim:'SSIM', recommend:'Suggested', est:'Est. reduction', codec:'Codec', bitrate:'Bitrate', meta:'Metadata',
+    saved:'saved', grown:'grew', ssim:'SSIM', recommend:'Suggested', est:'Est. reduction', codec:'Codec', bitrate:'Bitrate', meta:'Metadata',
     src:'Source', target:'Output', duration:'Duration', resolution:'Resolution', streams:'Streams', quality:'Quality check',
     fallback:'Higher quality retry', applyPlan:'Apply current plan', retry:'Retry', actPause:'Pause', actResume:'Resume', actCancel:'Cancel', actRemove:'Remove',
     engineOk:'FFmpeg ready', engineNone:'Engine not ready', engineFetch:'Downloading engine…',
     empty:'No jobs yet; click "Add files" or "Add folder" above', selectFiles:'Opening native file picker…',
     selectFolder:'Opening native folder picker…', added:'Added {n}, skipped {s}', noFiles:'No files selected',
+    analyzing:'Reading video info…', scanningFolder:'Scanning folder and reading video info…',
     started:'Conversion started', cancelled:'Cancelled', cleared:'Completed items cleared', installed:'Engine downloaded (SHA256 verified)',
     engineChecked:'Engine check finished', savedSettings:'Settings saved', pickError:'Picker failed: ', busy:'Please wait…', noTarget:'No queued jobs to start', pickTimeout:'Selection timed out; please retry',
     failed:'Failed', qualityWarn:'Below quality target; click "Higher quality retry"', bridgeError:'Plugin engine connection error: ',
@@ -288,7 +298,7 @@ const PLANS = [
   { id:'visual', icon:'◇', nameKey:'planVisualName', descKey:'planVisualDesc', tagKey:'', tag:'' }
 ]
 const S = { lang:'zh', theme:'light', tab:'quality', plan:'remux', auto:true, jobs:[], settings:{}, engine:null,
-  summary:null, detailId:null, verify:false, hw:true, toastTimer:null, polling:null, busy:false, inited:false, pollErrors:0, seq:0, pending:new Map(),
+  summary:null, detailId:null, verify:false, hw:true, adding:null, toastTimer:null, polling:null, busy:false, inited:false, pollErrors:0, seq:0, pending:new Map(),
   async:null, asyncAt:0, handlingAsync:false, pinned:false, hostTitlebar:false }
 const $ = (id) => document.getElementById(id)
 const m = (k) => (I18N[S.lang] && I18N[S.lang][k]) || k
@@ -309,6 +319,10 @@ function toast(text) {
   el.hidden = false
   clearTimeout(S.toastTimer)
   S.toastTimer = setTimeout(() => { el.hidden = true }, 3200)
+}
+function hideToast() {
+  $('toast').hidden = true
+  clearTimeout(S.toastTimer)
 }
 function applyTheme(v) { S.theme = v === 'dark' ? 'dark' : 'light'; document.body.dataset.theme = S.theme }
 function applyI18n() {
@@ -410,6 +424,9 @@ function fmtEta(sec) {
   const ss = String(s % 60).padStart(2, '0')
   return `${mm}:${ss}`
 }
+function savedText(pct) {
+  return pct < 0 ? `${m('grown')} ${Math.abs(pct)}%` : `${m('saved')} ${pct}%`
+}
 function statusText(j) {
   if (j.status === 'run') {
     const parts = [`${m('statusRun')} ${Math.round(j.progress || 0)}%`]
@@ -417,21 +434,28 @@ function statusText(j) {
     if (j.eta > 0) parts.push(m('eta') + ' ' + fmtEta(j.eta))
     return parts.join(' · ')
   }
-  if (j.status === 'done') return `${m('statusDone')}${j.savedPct !== null && j.savedPct !== undefined ? ' · ' + m('saved') + ' ' + j.savedPct + '%' : ''}`
+  if (j.status === 'done') return `${m('statusDone')}${j.savedPct !== null && j.savedPct !== undefined ? ' · ' + savedText(j.savedPct) : ''}`
   if (j.status === 'fail') return m('statusFail')
   if (j.status === 'cancel') return m('statusCancel')
   if (j.status === 'pause') return m('statusPause')
   return m('statusWait')
 }
 function renderList() {
+  const doneCount = S.jobs.filter((j) => j.status === 'done').length
   $('qCount').textContent = `(${S.jobs.length})`
-  if (!S.jobs.length) { $('list').innerHTML = `<div class="empty">${m('empty')}</div>`; return }
-  $('list').innerHTML = S.jobs.map((j) => {
+  $('qStat').textContent = `${m('qUnfinished')} ${S.jobs.length - doneCount} · ${m('qFinished')} ${doneCount}`
+  const loadingText = S.adding === 'folder' ? m('scanningFolder') : (S.adding === 'files' ? m('analyzing') : '')
+  const loadingRow = loadingText ? `<div class="loading${S.jobs.length ? ' inline' : ''}"><span class="spinner"></span><span>${esc(loadingText)}</span></div>` : ''
+  if (!S.jobs.length) { $('list').innerHTML = loadingRow || `<div class="empty">${m('empty')}</div>`; return }
+  $('list').innerHTML = loadingRow + S.jobs.map((j) => {
     const p = j.probe || {}
     const bar = (j.status === 'run' || j.status === 'done')
       ? `<div class="pbar"><i class="${j.status === 'done' ? 'done' : ''}" style="width:${Math.round(j.progress || 0)}%"></i></div>` : ''
+    const savedTag = j.savedPct == null ? '' : (j.savedPct < 0
+      ? `<span class="tag warn">${m('grown')} ${Math.abs(j.savedPct)}%</span>`
+      : `<span class="tag ok">-${j.savedPct}%</span>`)
     const badge = j.status === 'done'
-      ? (j.qualityFallback ? `<span class="tag warn">${m('qualityWarn')}</span>` : (j.savedPct != null ? `<span class="tag ok">-${j.savedPct}%</span>` : ''))
+      ? (j.qualityFallback ? `<span class="tag warn">${m('qualityWarn')}</span>` : savedTag)
       : j.status === 'fail' ? `<span class="tag err">${m('statusFail')}</span>`
       : j.status === 'pause' ? `<span class="tag warn">${m('statusPause')}</span>`
       : ''
@@ -453,6 +477,13 @@ function renderList() {
       </div>
     </div>`
   }).join('')
+}
+function setAdding(kind) {
+  S.adding = kind || null
+  const on = Boolean(S.adding)
+  $('btnAddFiles').disabled = on
+  $('btnAddFolder').disabled = on
+  renderList()
 }
 function fmtSize(n) {
   const v = Number(n) || 0
@@ -547,6 +578,8 @@ async function startAsync(kind, name) {
   S.async = { kind, token: r.token }
   S.asyncAt = Date.now()
   toast(m(kind === 'pick_folder' ? 'selectFolder' : kind === 'pick_files' ? 'selectFiles' : kind === 'engine_install' ? 'engineFetch' : 'selectFolder'))
+  if (kind === 'pick_files') setAdding('files')
+  else if (kind === 'pick_folder') setAdding('folder')
 }
 async function handleAsync(st) {
   if (!st || st.status === 'running' || S.handlingAsync) return
@@ -557,6 +590,7 @@ async function handleAsync(st) {
   }
   S.handlingAsync = true
   S.async = null
+  if (cur.kind === 'pick_files' || cur.kind === 'pick_folder') hideToast()
   try {
     invoke('vc_ui_async_ack', { token: st.token }).catch(() => {})
     if (st.status === 'error') { toast(m('pickError') + (st.error || '')); return }
@@ -577,7 +611,12 @@ async function handleAsync(st) {
       renderSettings()
       toast(res.engine && res.engine.ready ? m('installed') : ((res.engine && res.engine.error) || m('engineNone')))
     }
-  } finally { S.handlingAsync = false }
+  } catch (e) {
+    toast(e && e.message ? e.message : String(e))
+  } finally {
+    S.handlingAsync = false
+    if (cur.kind === 'pick_files' || cur.kind === 'pick_folder') setAdding(null)
+  }
 }
 async function refreshState() {
   const r = await invoke('vc_ui_state', {})
@@ -586,7 +625,11 @@ async function refreshState() {
   S.pinned = Boolean(S.settings.alwaysOnTop)
   post({ type: 'topmost', on: S.pinned })
   syncPin()
-  if (r.async && r.async.status === 'running' && !S.async) { S.async = { kind: r.async.kind, token: r.async.token }; S.asyncAt = Date.now() }
+  if (r.async && r.async.status === 'running' && !S.async) {
+    S.async = { kind: r.async.kind, token: r.async.token }; S.asyncAt = Date.now()
+    if (r.async.kind === 'pick_files') setAdding('files')
+    else if (r.async.kind === 'pick_folder') setAdding('folder')
+  }
   if (!$('detailMask').hidden && S.detailId) openDetail(S.detailId)
 }
 async function poll() {

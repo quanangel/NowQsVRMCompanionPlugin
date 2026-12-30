@@ -13,7 +13,7 @@
 | [`nowqs.screen`](nowqs.screen/) | `nowqs.screen` | 1.24.1 | Windows / Linux / macOS | 截屏（确认后自动复制到剪贴板）、贴图、离线 OCR、屏幕翻译、录屏 + 编辑器（Linux 已移植核心链路；macOS 已移植截屏/标注/贴图/OCR/翻译/搜图核心链，首次需屏幕录制授权；摄像头/光标击键提示/滚动截屏待移植） |
 | [`nowqs.audiostation`](nowqs.audiostation/) | `nowqs.audiostation` | 1.2.4 | 全平台 | Audio Station 播放器：在面板内播放群晖 NAS Audio Station 与本机音乐，支持面板内设置 NAS、共享/个人/本地曲库、自建歌单、搜索与专辑 |
 | [`nowqs.newsnow`](nowqs.newsnow/) | `nowqs.newsnow` | 1.0.29 | 全平台 | NewsNow 热榜：面板内实时热榜聚合阅读，单源独立弹窗，支持栏目筛选、搜索、刷新与关注；52 个数据源全部内置直连抓取器，并保留 `apiBaseUrl` 兜底与自定义 RSS |
-| [`nowqs.videofactory`](nowqs.videofactory/) | `nowqs.videofactory` | 1.2.1 | Windows / Linux / macOS | 视频工厂：跨平台批量视频转换与画质不变压缩，支持原生选择文件/文件夹、无损瘦身/无损重编码/视觉无损三档、同目录或指定目录输出、自动并发与实时进度；默认启用硬件加速（NVENC / QSV / AMF / VideoToolbox，失败自动回退软件编码），FFmpeg 按平台自动探测或下载校验 |
+| [`nowqs.videofactory`](nowqs.videofactory/) | `nowqs.videofactory` | 1.2.3 | Windows / Linux / macOS | 视频工厂：跨平台批量视频转换与画质不变压缩，支持原生选择文件/文件夹、无损瘦身/无损重编码/视觉无损三档、同目录或指定目录输出、自动并发与实时进度；默认启用硬件加速（NVENC / QSV / AMF / VideoToolbox，失败自动回退软件编码），FFmpeg 按平台自动探测或下载校验 |
 | [`nowqs.notes`](nowqs.notes/) | `nowqs.notes` | 2.0.0 | 全平台 | Markdown 便签 + 面板 UI（「窗口」独立显示 / 独立编辑窗；记录 189 拆分自原便签待办提醒） |
 | [`nowqs.todos`](nowqs.todos/) | `nowqs.todos` | 1.0.0 | 全平台 | 待办清单：截止日期、优先级、完成状态 + 面板 UI |
 | [`nowqs.reminders`](nowqs.reminders/) | `nowqs.reminders` | 1.0.0 | 全平台 | 定时提醒：到点气泡与对话通知、可选朗读 + 面板 UI |
@@ -22,9 +22,9 @@
 
 每个顶层目录都是一个可直接安装的插件（`manifest.json` + `plugin.js` + 可选 `ui/`）。`plugin-template` 是开发起点，复制并修改后使用。完整的插件开发指南（清单 schema、RPC 协议、生命周期、权限、UI 面板桥与调试技巧）提供中文 [`PLUGINS.zh-CN.md`](PLUGINS.zh-CN.md) 与英文 [`PLUGINS.md`](PLUGINS.md) 两份。
 
-## 与主程序进度同步（截至主程序记录 229）
+## 与主程序进度同步（截至主程序记录 232）
 
-- 当前主程序版本线：v0.112；本仓库 9 个官方插件的 `apiVersion` 均为 `"1"`，官方市场索引 `market/index.json` 与各插件 `manifest.json` / `market.json` 版本一致。`nowqs.screen` 1.24.1 的 `minAppVersion` 为 `0.109.0`：macOS 选区覆盖层依赖该版本宿主的 `pluginfull_darwin.go`（光标所在显示器落位）。
+- 当前主程序版本线：v0.113；本仓库 9 个官方插件的 `apiVersion` 均为 `"1"`，官方市场索引 `market/index.json` 与各插件 `manifest.json` / `market.json` 版本一致。`nowqs.screen` 1.24.1 的 `minAppVersion` 为 `0.109.0`：macOS 选区覆盖层依赖该版本宿主的 `pluginfull_darwin.go`（光标所在显示器落位）。
 - 主程序记录 188：`nowqs.notes` / `nowqs.screen` / `demo.echo` / `plugin-template` 的 UI 完成浅/深主题与中/英双语适配，本仓库同步补充「UI 主题与多语言」规范。
 - 主程序记录 189：原 `nowqs.notes` 拆分为 `nowqs.notes` 2.0.0（便签）、`nowqs.todos` 1.0.0（待办）、`nowqs.reminders` 1.0.0（提醒），各自独立数据并在首次启动时从旧 `plugin-data/nowqs.notes/data.json` 过滤迁移；官方市场索引更新为 6 个插件。
 - 主程序记录 190：宿主插件管理页的「面板」「设置」按钮改为开关切换（对应窗口已打开时再次点击关闭，否则打开/聚焦）；插件清单、sidecar 协议与面板 UI 无需改动。
@@ -49,6 +49,9 @@
 - 记录 218 增补（`nowqs.newsnow` 1.0.28）：修复 Linux/macOS 上数据源弹窗无法拖动——无标题栏弹窗（`chrome=false`）的卡片头按下时，UI 立即经面板桥向宿主发送 `drag` 消息，宿主调用 Wails 原生窗口拖动（Linux GTK `gtk_window_begin_move_drag`，macOS `performWindowDragWithEvent`），不再依赖仅 Windows 可用的 Win32 辅助进程；Windows 仍沿用原有拖动/圆角裁剪路径，非 Windows 下不再弹出「仅 Windows 支持无边框拖动」提示；同步 `manifest.json` / `market.json` 并重新生成市场索引。
 - 记录 218 增补（`nowqs.newsnow` 1.0.27）：数据源弹窗改为跟随各源自身节奏自动刷新——弹窗轮询取数（`nn_ui_source_items`）不再只等 `cacheMinutes` 缓存过期才真正抓取，缓存超过该源的抓取间隔（`intervalFor`，仍受最小抓取间隔约束）即视为过期并联网更新，因此 `autoRefreshMinutes=0`（默认）时弹窗也会按各源 2/5/10/30/60 分钟的节奏自动刷新，最长等待由 30 分钟降到各源自己的间隔；`autoRefreshMinutes>0` 的强制刷新路径与面板/命令行的 `cacheMinutes` 缓存有效期语义保持不变；同时修复每 2 分钟的静默轮询重建卡片导致列表回弹顶部的问题——数据未变化时只刷新「x 分钟前更新」文案，数据变化需要重建时保留原滚动位置；同步 `manifest.json` / `market.json` 并重新生成市场索引。
 - 记录 229：新增官方插件 `nowqs.videofactory` 1.2.1（视频工厂，Node.js sidecar + 面板 UI，权限 `network` / `notify`，`keepAlive: true`，`platforms: ["windows","linux","darwin"]`，`minAppVersion: "0.107.0"`，浅/深主题与中/英双语）：跨平台批量视频转换与画质不变压缩，支持原生选择文件/文件夹、无损瘦身/无损重编码/视觉无损三档、同目录或指定目录输出、自动并发与实时进度；默认启用硬件加速（NVENC / QSV / AMF / VideoToolbox，失败自动回退软件编码）；`bin/sources.json` 记录各平台 FFmpeg 下载源与 SHA-256 校验（二进制不随插件打包，运行时下载到插件数据目录）；重新生成市场索引，官方市场现为 9 个插件。
+- 记录 230：主程序 v0.113.0 支持插件安装/更新/卸载免重启热更新——仅停止并替换目标插件运行时，其他运行中插件不中断；更新后已打开面板自动重载、设置窗保留未保存输入，卸载关闭对应窗口并保留插件配置与 `plugin-data`；插件协议与官方插件无需改动。
+- 记录 231：主程序 v0.113.1 修复插件管理窗口滚动——仅插件列表区域内部滚动，顶部标签页、搜索/筛选/操作按钮与底部状态栏保持固定；插件无需改动。
+- 记录 232：`nowqs.videofactory` 更新至 1.2.3（视频工厂面板：v1.2.2 任务队列标题新增「未完成 N · 已完成 M」计数，输出体积变大时显示「涨 X%」；v1.2.3 添加文件/文件夹加载提示——选择器打开及分析文件、扫描文件夹期间在队列内显示旋转指示与「正在分析视频信息…」/「正在扫描文件夹并分析视频…」，同时禁用两个添加按钮，分析开始自动隐藏旧选择器提示，分析失败弹出错误）；同步 `manifest.json` / `market.json` / `ui/index.html`，重新生成市场索引，官方市场仍为 9 个插件。
 
 ## 环境要求
 
