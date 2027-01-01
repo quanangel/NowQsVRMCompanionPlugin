@@ -138,7 +138,7 @@ rl.on('line', (line) => {
 
 - 取值 `windows` / `linux` / `darwin`（匹配 `runtime.GOOS`，忽略大小写）；**缺省=全平台**
 - 不匹配当前系统时：插件在管理窗可见但标记「此插件仅支持 …」，**不启动进程**，命令/工具栏/快捷键/事件钩子/LLM 工具全部不生效
-- 插件仓库中的 `nowqs.screen`（截屏/录屏/离线 OCR）声明 `["windows","linux","darwin"]`（Windows 全功能；Linux 记录 127 起截屏核心链、139 标注编辑器、144 录屏；macOS 记录 218 起截屏核心链，录屏/摄像头/滚动截屏待移植，见下）；`nowqs.notes`（便签）、`nowqs.todos`（待办）、`nowqs.reminders`（提醒）、`demo.echo` 为纯 Node 实现，全平台可用
+- 插件仓库中的 `nowqs.screen`（截屏/录屏/离线 OCR）与 `nowqs.videofactory`（批量视频转换/压缩；FFmpeg 引擎按平台自动探测/下载校验，Linux 上面板最小化按钮需要 `xdotool` 或 `wmctrl`）声明 `["windows","linux","darwin"]`（Windows 全功能；Linux 记录 127 起截屏核心链、139 标注编辑器、144 录屏；macOS 记录 218 起截屏核心链，录屏/摄像头/滚动截屏待移植，见下）；`nowqs.audiostation`、`nowqs.newsnow`、`nowqs.notes`、`nowqs.todos`、`nowqs.reminders` 与 `demo.echo` 为纯 Node 实现，全平台可用
 - 跨平台插件注意宿主能力差异：Linux 系统语音需 `espeak-ng`、剪贴板需 `wl-clipboard`/`xclip`/`xsel`；macOS 用系统 `say`/`pbpaste`；本地语音识别（SAPI）仅 Windows，其余平台走云端 Whisper；视线跟随/空闲打盹在非 Windows 降级关闭
 
 ### nowqs.screen 的 Linux / macOS 边界（v0.109，插件 1.24.1）
@@ -408,6 +408,7 @@ parent.postMessage({ vrc: true, type: 'help', visible: true, on: false }, '*') /
 - 多源出现同一插件 ID 时：版本号高者优先；版本相同官方源优先，其次按来源顺序靠前优先。
 - 安装/更新按 `sourceId + pluginId` 定位 `download` zip：支持仓库归档（按 `subdir` 抽取插件目录）或根目录/单层子目录含 `manifest.json` 的单插件 zip；仍校验清单 ID、`apiVersion`、平台门禁、32MB 上限与 zip-slip。
 - 卸载会停止插件进程并删除 `plugins/<id>/` 程序文件，**默认保留**插件配置（启用状态/配置项/快捷键/工具栏设置）与 `plugin-data/<id>/` 用户数据。
+- **免重启热更新（v0.113.0+）**：安装、更新或卸载插件无需重启应用——仅停止并替换目标插件的运行时，其他运行中的插件继续运行。更新后已打开的面板自动重载，插件设置窗保留未保存的输入；卸载会关闭该插件的窗口，仍保留其配置与 `plugin-data/<id>/` 数据。`plugins:changed` 事件载荷为 `{id, action, version}`。v0.113.1 起插件管理窗口仅插件列表区域内部滚动（标签页、搜索/筛选/操作行与状态栏保持固定）。
 - 第三方市场源索引格式见本仓库的 [`market/index.json`](market/index.json) 与 [`README.zh-CN.md`](README.zh-CN.md)（`schemaVersion: 1`，条目包含双语名称/描述、版本、平台、标签、命令/权限摘要、`ref`、`subdir`、`download`、`changelog`、`minAppVersion`）。添加第三方源前请确认其可信，安装时宿主仍会做完整校验。
 
 ### 方式二：目录安装

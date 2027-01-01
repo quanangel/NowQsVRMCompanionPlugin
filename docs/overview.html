@@ -545,6 +545,7 @@ node scripts/build-market-index.js
     <div class="note" style="margin-top:18px">
       <b>数据与升级互不干扰：</b>用户数据在宿主配置目录下的 <code>plugin-data/&lt;插件 ID&gt;/</code>，升级只替换
       <code>manifest.json</code> / <code>plugin.js</code> / <code>ui/</code> 等程序文件；卸载默认保留配置与该数据目录。
+      宿主 v0.113.0 起安装/更新/卸载免重启热更新（仅重启目标插件，其他运行中插件不中断；更新后已打开面板自动重载、设置窗保留未保存输入，卸载关闭对应窗口），v0.113.1 起插件管理窗口仅插件列表区域内部滚动、标签页/工具栏/状态栏固定。
     </div>
   </section>
 
